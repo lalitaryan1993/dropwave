@@ -26,6 +26,7 @@
   .card:active { transform:scale(.99); }
   .av { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; color:#fff; font-weight:700; flex:none; }
   .meta { flex:1; min-width:0; }
+  .meta .n, .meta .s { display:block; }
   .meta .n { font-weight:600; font-size:15.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .meta .s { font-size:12.5px; color:var(--faint); margin-top:2px; }
   .dot { width:8px; height:8px; border-radius:50%; background:var(--line2); flex:none; }
@@ -89,6 +90,11 @@
   <button class="card" onclick="location.href='tv.html'">
     <span class="av" style="background:linear-gradient(140deg,#6366f1,#06b6d4)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
     <span class="meta"><span class="n">TV remote</span><span class="s">Android TV and Google TV. No PC needed.</span></span>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint)"><path d="M9 18l6-6-6-6"/></svg>
+  </button>
+  <button class="card" onclick="location.href='cast.html'">
+    <span class="av" style="background:linear-gradient(140deg,#ff8a4c,#e83e8c)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M10 8.5v5l4-2.5z" fill="#fff"/></svg></span>
+    <span class="meta"><span class="n">Show on TV</span><span class="s">Photos and videos from this phone on the big screen.</span></span>
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint)"><path d="M9 18l6-6-6-6"/></svg>
   </button>
   <div id="vaultBox" class="hidden"></div>
@@ -338,6 +344,8 @@
 
   // Start: go straight to the last PC if it's reachable and still unlocked.
   (async () => {
+    // On an Android TV this app is DropWave TV: ready to show a PC's or phone's screen.
+    if ((await DW?.isTv().catch(() => null))?.tv) return location.replace('tvhome.html');
     renderMine();
     const pick = new URLSearchParams(location.search).has('pick');
     await Promise.all(pcs.map(async (pc) => {
@@ -378,22 +386,39 @@
     }));
     savePcs();
     renderMine();
-    const last = [...pcs].sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0))[0];
-    if (!pick && last && last.ok) return open(last);
+    // Open the most recently used PC that answers (the last one may be off while another is on).
+    const recent = (a, b) => (b.lastUsed || 0) - (a.lastUsed || 0);
+    const ready = pcs.filter((p) => p.ok).sort(recent)[0];
+    if (!pick && ready) return open(ready);
     // No PC to open: an item shared into the app now goes in the Vault instead of getting lost.
     keepShared();
     DW?.addListener('shared', keepShared);
     if (!pcs.length) $('#scan').click();
-    // Saved PCs but none reachable (PC asleep or DropWave closed): look again every 10 s while this
-    // screen is in front, and connect by itself as soon as the PC is back.
-    else if (!pick && !pcs.some((p) => p.ok)) {
-      const again = () => {
-        const busy = !$('#pinSheet').classList.contains('hidden') || $('#scan').disabled || document.visibilityState !== 'visible' || $('#addr') === document.activeElement;
-        if (busy) setTimeout(again, 10000); else location.reload();
-      };
-      setTimeout(again, 10000);
-    }
+    // Saved PCs but none reachable (PC restarting, asleep, DropWave closed, or a new IP): keep looking,
+    // also while the phone is locked in a pocket, and connect by itself as soon as one is back.
+    else if (!pick) watchForPcs();
   })();
+
+  // Looks for the saved PCs every 10 s while this screen is in front, and every 15–60 s in the
+  // background (the background service keeps the app running). Reloads to connect when one answers.
+  function watchForPcs() {
+    const back = new URLSearchParams(location.search).has('back');
+    if (back) DW?.keepAlive({ on: true, text: 'Reconnecting to your PC…' }).catch(() => {});
+    let tries = 0;
+    const tick = async () => {
+      const visible = document.visibilityState === 'visible';
+      const busy = !$('#pinSheet').classList.contains('hidden') || $('#scan').disabled || $('#addr') === document.activeElement;
+      if (!(visible && busy)) {
+        tries++;
+        let found = (await Promise.all(pcs.map((pc) => hello(pc.base, null, 1500).then((h) => h?.pc.id === pc.id)))).some(Boolean);
+        // The PC may have come back with a new address: listen for it on the Wi-Fi too.
+        if (!found && tries % 2 === 0) found = (await discover(2000)).some((f) => pcs.some((p) => p.id === f.id));
+        if (found) return location.reload();
+      }
+      setTimeout(tick, visible ? 10000 : Math.min(60000, 15000 * Math.ceil(tries / 4) || 15000));
+    };
+    setTimeout(tick, document.visibilityState === 'visible' ? 10000 : 15000);
+  }
 })();
 </script>
 </body>

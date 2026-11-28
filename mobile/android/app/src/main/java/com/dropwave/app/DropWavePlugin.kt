@@ -1002,6 +1002,91 @@ class DropWavePlugin : Plugin() {
         call.resolve()
     }
 
+    // ---------- DropWave on the TV (this app running on an Android TV) ----------
+
+    @PluginMethod
+    fun isTv(call: PluginCall) {
+        val ui = context.getSystemService(android.content.Context.UI_MODE_SERVICE) as android.app.UiModeManager
+        val tv = ui.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION || context.packageManager.hasSystemFeature("android.software.leanback")
+        call.resolve(JSObject().put("tv", tv))
+    }
+
+    @PluginMethod
+    fun tvHostStart(call: PluginCall) {
+        try { TvHost.start(context) } catch (e: Exception) { return call.reject(e.message ?: "Couldn’t start") }
+        TvHost.pageReady = true
+        // Stay ready while another app is on the TV.
+        runCatching { context.startForegroundService(Intent(context, KeepAliveService::class.java).putExtra("tvhost", true)) }
+        activity.runOnUiThread { activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        call.resolve(JSObject().put("name", TvHost.name(context)).put("port", TvHost.PORT))
+    }
+
+    @PluginMethod
+    fun tvHostAnswer(call: PluginCall) { TvHost.answer(call.getInt("id", 0)!!, call.getString("sdp"), call.getString("error")); call.resolve() }
+
+    /** DropWave TVs on this Wi-Fi (for "Phone screen on TV"). */
+    @PluginMethod
+    fun tvScreensFind(call: PluginCall) { TvHost.discover(context, (call.getInt("ms", 2500) ?: 2500).toLong()) { call.resolve(JSObject().put("tvs", JSArray(it))) } }
+
+    /** Shows this phone's screen on a DropWave TV (Android's "Start recording or casting?" first). */
+    @PluginMethod
+    fun tvPhoneScreen(call: PluginCall) {
+        val host = call.getString("host") ?: return call.reject("No TV")
+        val port = call.getInt("port", TvHost.PORT)!!
+        val me = android.provider.Settings.Global.getString(context.contentResolver, android.provider.Settings.Global.DEVICE_NAME) ?: Build.MODEL
+        MirrorService.pending = MirrorService.Request("http://$host:$port", "", "", me, tv = true)
+        context.startActivity(Intent(context, MirrorConsentActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun tvPhoneScreenStop(call: PluginCall) { MirrorService.stop(context); call.resolve() }
+
+    // ---------- Show on TV (Chromecast built-in) ----------
+
+    @PluginMethod
+    fun castPick(call: PluginCall) {
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true).putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+        startActivityForResult(call, i, "castPicked")
+    }
+
+    @com.getcapacitor.annotation.ActivityCallback
+    private fun castPicked(call: PluginCall?, result: androidx.activity.result.ActivityResult) {
+        val uris = pickedUris(result)
+        scope.launch {
+            val list = CastServer.add(context, uris)
+            call?.resolve(JSObject().put("items", JSArray(list)))
+        }
+    }
+
+    @PluginMethod
+    fun castFind(call: PluginCall) { Cast.find(context) { call.resolve(it) } }
+
+    @PluginMethod
+    fun castStopFind(call: PluginCall) { Cast.stopFind(); call.resolve() }
+
+    @PluginMethod
+    fun castConnect(call: PluginCall) { Cast.connect(call.getString("id", "")!!) { ok -> if (ok) call.resolve() else call.reject("That TV isn’t there any more") } }
+
+    @PluginMethod
+    fun castDisconnect(call: PluginCall) { Cast.disconnect(context); call.resolve() }
+
+    @PluginMethod
+    fun castShow(call: PluginCall) { Cast.show(context, call.getInt("id", 0)!!) { err -> if (err == null) call.resolve() else call.reject(err) } }
+
+    @PluginMethod
+    fun castControl(call: PluginCall) { Cast.control(context, call.getString("action", "")!!, call.getDouble("value", 0.0)!!); call.resolve() }
+
+    @PluginMethod
+    fun castStatus(call: PluginCall) { Cast.status(context); call.resolve() }
+
+    @PluginMethod
+    fun castRemove(call: PluginCall) { CastServer.remove(call.getInt("id", 0)!!); call.resolve() }
+
+    @PluginMethod
+    fun castClear(call: PluginCall) { CastServer.clear(); call.resolve() }
+
     // ---------- TV remote (Android TV / Google TV) ----------
 
     @PluginMethod

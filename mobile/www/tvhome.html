@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DropWave TV</title>
+<style>
+  :root { --accent:#8b7dff; --accent2:#2cc8ea; --fg:#e9ebf4; --muted:#a1a7be; --faint:#6d7490; --line:rgba(255,255,255,.08); --good:#3ddc97; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { height:100%; background:#07080d; color:var(--fg); font-family:system-ui,Roboto,sans-serif; overflow:hidden; cursor:none; }
+  .bg { position:fixed; inset:0; background:radial-gradient(60vw 50vh at 85% 10%, rgba(139,125,255,.28), transparent 60%), radial-gradient(55vw 50vh at 10% 95%, rgba(44,200,234,.18), transparent 60%); }
+  .idle { position:fixed; inset:0; display:grid; grid-template-columns:1.1fr 1fr; align-items:center; gap:6vw; padding:0 8vw; animation:fade .8s ease both; }
+  @keyframes fade { from { opacity:0; transform:translateY(2vh) } to { opacity:1; transform:none } }
+  .brand { display:flex; align-items:center; gap:1.6vw; margin-bottom:4vh; }
+  .brand img { width:6.2vw; height:6.2vw; border-radius:1.5vw; box-shadow:0 2vh 5vh -2vh rgba(139,125,255,.6); }
+  .brand b { font-size:3.2vw; font-weight:800; letter-spacing:-.03em; }
+  .brand b span { background:linear-gradient(120deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  h1 { font-size:4.4vw; line-height:1.08; font-weight:820; letter-spacing:-.035em; }
+  .sub { margin-top:2.4vh; font-size:1.55vw; color:var(--muted); line-height:1.5; max-width:40vw; }
+  .ready { display:inline-flex; align-items:center; gap:.8vw; margin-top:4.5vh; padding:1.2vh 1.4vw; border-radius:1.2vw; background:rgba(255,255,255,.05); border:1px solid var(--line); font-size:1.3vw; font-weight:650; }
+  .ready i { width:.75vw; height:.75vw; border-radius:50%; background:var(--good); box-shadow:0 0 0 .5vw rgba(61,220,151,.18); animation:pulse 2s infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 1vw rgba(61,220,151,0) } }
+  .steps { display:grid; gap:2.2vh; }
+  .step { display:flex; gap:1.4vw; align-items:flex-start; padding:2.4vh 1.6vw; border-radius:1.4vw; background:rgba(255,255,255,.04); border:1px solid var(--line); }
+  .step .n { flex:none; width:2.6vw; height:2.6vw; border-radius:.8vw; display:grid; place-items:center; font-weight:800; font-size:1.3vw; color:#fff; background:linear-gradient(140deg,var(--accent),var(--accent2)); }
+  .step b { display:block; font-size:1.45vw; font-weight:720; }
+  .step span { display:block; margin-top:.6vh; font-size:1.15vw; color:var(--muted); line-height:1.45; }
+  .foot { position:fixed; left:8vw; right:8vw; bottom:5vh; display:flex; justify-content:space-between; font-size:1.05vw; color:var(--faint); }
+  video { position:fixed; inset:0; width:100%; height:100%; object-fit:contain; background:#000; display:none; }
+  body.live video { display:block; }
+  body.live .idle, body.live .foot { display:none; }
+  .pill { position:fixed; top:4vh; left:50%; transform:translateX(-50%); padding:1.2vh 1.6vw; border-radius:1.2vw; background:rgba(10,12,20,.82); border:1px solid var(--line); font-size:1.3vw; font-weight:650; opacity:0; transition:opacity .4s; z-index:5; display:flex; gap:.8vw; align-items:center; }
+  .pill.show { opacity:1; }
+  .pill i { width:.7vw; height:.7vw; border-radius:50%; background:#ff4d6d; }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="idle">
+  <div>
+    <div class="brand"><img src="icon-192.png" alt=""><b>DropWave <span>TV</span></b></div>
+    <h1>Show your PC or phone on this TV</h1>
+    <p class="sub">The picture comes straight over your Wi-Fi with its sound. No cable, no account, no internet needed.</p>
+    <div class="ready"><i></i><span id="ready">Ready as “TV”</span></div>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><div><b>On your PC</b><span>DropWave › TV › Show on TV › pick this TV under “Screen to TV”.</span></div></div>
+    <div class="step"><span class="n">2</span><div><b>On your phone</b><span>DropWave › Show on TV › “Phone screen”, then pick this TV.</span></div></div>
+    <div class="step"><span class="n">3</span><div><b>Stop any time</b><span>Press Back on the TV remote, or Stop on the PC or phone.</span></div></div>
+  </div>
+</div>
+<div class="foot"><span id="addr"></span><span>Same Wi-Fi as your PC and phone</span></div>
+<video id="v" autoplay playsinline poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+<div class="pill" id="pill"><i></i><span id="pillText"></span></div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const DW = window.Capacitor?.Plugins?.DropWave;
+  const AppP = window.Capacitor?.Plugins?.App;
+  let pc = null, from = '', pillT = null;
+
+  const pill = (t, ms = 4000) => { $('#pillText').textContent = t; $('#pill').classList.add('show'); clearTimeout(pillT); pillT = setTimeout(() => $('#pill').classList.remove('show'), ms); };
+  function stop(note) {
+    try { pc?.close(); } catch {}
+    pc = null;
+    const v = $('#v'); v.srcObject = null;
+    document.body.classList.remove('live');
+    if (note) pill(note);
+  }
+
+  // A PC or phone sends its screen: answer the offer here, the picture flows device to device.
+  DW?.addListener('tvhost', async (e) => {
+    if (e.type === 'stop') return stop(from ? `${from} stopped sharing` : '');
+    if (e.type !== 'offer') return;
+    stop();
+    from = e.from || 'A device';
+    try {
+      pc = new RTCPeerConnection({ iceServers: [] });
+      pc.ontrack = (ev) => {
+        // A small buffer (~0.15 s) evens out Wi-Fi hiccups without a noticeable delay.
+        try { ev.receiver.jitterBufferTarget = 150; } catch {}
+        const v = $('#v');
+        if (v.srcObject !== ev.streams[0]) { v.srcObject = ev.streams[0]; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }
+        document.body.classList.add('live');
+        pill(`Showing ${from}`, 3000);
+      };
+      // The picture must start: if nothing decodes in a few seconds, say so instead of a stuck icon.
+      const check = setTimeout(async () => {
+        if (!pc) return;
+        let decoded = 0; (await pc.getStats().catch(() => new Map())).forEach((s) => { if (s.type === 'inbound-rtp' && s.kind === 'video') decoded = s.framesDecoded || 0; });
+        if (!decoded) pill(`This TV couldn’t play the picture from ${from}. Update “Android System WebView” on the TV and try again.`, 9000);
+      }, 5000);
+      pc.addEventListener('connectionstatechange', () => { if (pc?.connectionState === 'closed') clearTimeout(check); });
+      pc.onconnectionstatechange = () => { if (['failed', 'closed', 'disconnected'].includes(pc?.connectionState)) stop(`${from} disconnected`); };
+      await pc.setRemoteDescription({ type: 'offer', sdp: e.sdp });
+      await pc.setLocalDescription(await pc.createAnswer());
+      // Send the answer with every local address in it (no trickle on this simple channel).
+      await new Promise((r) => { if (pc.iceGatheringState === 'complete') return r(); const t = setTimeout(r, 2000); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }; });
+      await DW.tvHostAnswer({ id: e.id, sdp: pc.localDescription.sdp });
+    } catch (err) {
+      DW.tvHostAnswer({ id: e.id, error: String(err?.message || err) });
+      stop('Couldn’t show that screen');
+    }
+  });
+
+  AppP?.addListener('backButton', () => { if (document.body.classList.contains('live')) stop('Stopped'); else DW?.minimize?.(); });
+
+  DW?.tvHostStart().then((r) => { $('#ready').textContent = `Ready as “${r.name}”`; }).catch((e) => { $('#ready').textContent = e.message || 'Couldn’t get ready'; });
+  // Clock in the corner, handy on a TV.
+  const tick = () => { $('#addr').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+  tick(); setInterval(tick, 15000);
+})();
+</script>
+</body>
+</html>

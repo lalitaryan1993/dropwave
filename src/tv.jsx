@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { api } from './lib.js';
 import { Button } from './components.jsx';
+import { CastView } from './cast.jsx';
 
 // Android key codes (what the TV understands).
 const K = { UP: 19, DOWN: 20, LEFT: 21, RIGHT: 22, OK: 23, BACK: 4, HOME: 3, MENU: 82, VOL_UP: 24, VOL_DOWN: 25, MUTE: 164, POWER: 26, PLAY_PAUSE: 85, PLAY: 126, PAUSE: 127,
@@ -84,7 +85,26 @@ function MousePad({ send }) {
   );
 }
 
+// The TV page: the remote, or "Show on TV" (photos, videos and music from this PC).
 export function TvView({ toast }) {
+  const [tab, setTab] = useState(() => { try { return localStorage.getItem('dw_tv_tab') || 'remote'; } catch { return 'remote'; } });
+  const pickTab = (t) => { setTab(t); try { localStorage.setItem('dw_tv_tab', t); } catch {} };
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex shrink-0 items-center gap-1 border-b border-line px-4 py-2">
+        {[['remote', 'Remote'], ['cast', 'Show on TV']].map(([id, label]) => (
+          <button key={id} onClick={() => pickTab(id)} className={`relative rounded-xl px-3.5 py-1.5 text-[13px] font-semibold transition ${tab === id ? 'text-fg' : 'text-faint hover:text-fg'}`}>
+            {tab === id && <motion.span layoutId="tvtab" className="absolute inset-0 rounded-xl bg-[var(--line)]" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+            <span className="relative">{label}{id === 'cast' && <span className="ml-1.5 rounded-md bg-gradient-to-r from-[#ff8a4c] to-[#e83e8c] px-1.5 py-0.5 text-[9.5px] font-extrabold text-white">NEW</span>}</span>
+          </button>
+        ))}
+      </div>
+      <div className="min-h-0 flex-1">{tab === 'cast' ? <CastView toast={toast} /> : <RemoteView toast={toast} />}</div>
+    </div>
+  );
+}
+
+function RemoteView({ toast }) {
   const [list, setList] = useState({ saved: [], found: [], active: null, state: {} });
   const [pair, setPair] = useState(null); // { host, name, stage: 'asking'|'code', err }
   const [code, setCode] = useState('');

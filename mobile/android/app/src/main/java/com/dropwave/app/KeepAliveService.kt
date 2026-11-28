@@ -16,12 +16,17 @@ import androidx.core.app.NotificationCompat
 class KeepAliveService : Service() {
     private var wifiLock: WifiManager.WifiLock? = null
 
+    private var tv = false
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val text = intent?.getStringExtra("text")?.takeIf { it.isNotEmpty() } ?: "Connected"
+        Notifs.ensureChannels(this)
+        // On a TV: keep DropWave TV findable on the Wi-Fi while another app is on screen.
+        if (intent?.getBooleanExtra("tvhost", false) == true) { tv = true; runCatching { TvHost.start(this) } }
+        val text = intent?.getStringExtra("text")?.takeIf { it.isNotEmpty() } ?: if (tv) "DropWave TV is ready" else "Connected"
         val n = NotificationCompat.Builder(this, Notifs.CH_STATUS)
             .setSmallIcon(R.drawable.ic_stat_dropwave)
             .setContentTitle(text)
-            .setContentText("Ready to receive files and messages")
+            .setContentText(if (tv) "Show a PC or phone screen here from DropWave" else "Ready to receive files and messages")
             .setOngoing(true)
             .setSilent(true)
             .setShowWhen(false)
@@ -39,10 +44,11 @@ class KeepAliveService : Service() {
                 acquire()
             }
         }
-        return START_NOT_STICKY // if Android kills us the page is gone too; nothing to restore
+        // A TV stays ready (Android restarts us); a phone's link dies with its page anyway.
+        return if (tv) START_STICKY else START_NOT_STICKY
     }
 
-    override fun onTaskRemoved(rootIntent: Intent?) = stopSelf() // the user swiped DropWave away: they want it closed
+    override fun onTaskRemoved(rootIntent: Intent?) { if (!tv) stopSelf() } // a phone user swiped DropWave away: they want it closed
 
     override fun onDestroy() {
         running = false

@@ -13,6 +13,13 @@ The reasoning and sources behind this plan: [reports/DropWave growth and earning
 
 ## Done, not released yet
 
+- **Show on TV** (phone and PC): photos, videos and music to TVs with Chromecast built-in, with slideshow, seek and volume
+- **DropWave TV** (the app on Android TV, Android 9+ build for older sticks): shows a PC's or phone's whole screen with sound; stays ready in the background and starts with the TV
+  - PC screen → TV over WebRTC (VP8; pick a screen or one window; Smooth / Balanced / Sharp)
+  - Phone screen → TV: the phone's hardware H.264 played by the TV's own hardware decoder
+- Locked phone reconnects to the PC by itself (README "Stays connected")
+- Store build: updates come from the Microsoft Store
+
 - PC TV remote: responsive layout and a mouse pad
 - TV apps open through https links (no more disconnects) and auto-reconnect
 - WhatsApp / app call popup that stayed after the call ended, plus a hide button
@@ -26,14 +33,17 @@ The biggest thing stopping people is **install warnings**, not missing features.
 
 - [x] Back up the release keystore offline (losing it blocks Google registration forever)
 - [x] Build Windows + Android in GitHub Actions, with SignPath signing ready for release tags (`.github/workflows/build.yml`)
-- [x] Apply to SignPath Foundation (free code signing for open source), applied 28 Nov 2026; waiting for their reply. Steps after approval in `docs/distribution.md`
+- [x] Apply to SignPath Foundation (free code signing for open source), applied 28 Nov 2026; not approved this time (see below)
 - [x] Microsoft Store package, tiles, listing text and privacy policy
 - [x] Microsoft Store developer account and the name "DropWave" reserved (28 Nov 2026, Store ID 9MT1LJ95VB1H; submit within 3 months)
-- [ ] First Microsoft Store submission (free for individuals; the Store signs it, so no SmartScreen warning)
+- [x] First Microsoft Store submission (1.11.0, sent for certification 28 Nov 2026; English + Hindi listings) (free for individuals; the Store signs it, so no SmartScreen warning)
 - [ ] Play Console account ($25, also covers Android developer verification)
 - [ ] Release the done-but-unreleased fixes (1.11.1)
-- [ ] Reliability check: reconnect after reboot, sleep and Windows update, published as a table in the README
+- [x] Reconnect fix: the locked phone keeps looking for the PC and rejoins by itself; opens any saved PC that is on (README "Stays connected")
+- [ ] Reliability check on a real Windows restart, sleep and Windows update (needs the user's PC restart)
+- [ ] SignPath: not approved yet (28 Nov 2026, too little public visibility). Reapply after stars, users and a few articles/videos
 - [ ] Donations: GitHub Sponsors + UPI QR, and a "free features stay free" pledge
+- [x] Website: [dropwave.lalitaryan.com](https://dropwave.lalitaryan.com) (GitHub Pages, deploys from `site/`)
 - [ ] AlternativeTo listings (alternative to SHAREit, Xender, Phone Link, AirDroid)
 
 ## Phase 2: 3 months (grow)

@@ -86,9 +86,12 @@ class UsbLink extends EventEmitter {
       const next = [];
       for (const [serial, state] of seen) {
         const old = this.devices.find((d) => d.serial === serial);
-        const d = { serial, state, wireless: serial.includes(':') || serial.includes('._adb-tls'), model: old?.model || '', reversed: !!old?.reversed && old.state === 'device' && state === 'device' && old.ports === ports.join(','), ports: ports.join(',') };
+        const d = { serial, state, wireless: serial.includes(':') || serial.includes('._adb-tls'), model: old?.model || '', tv: old?.tv, reversed: !!old?.reversed && old.state === 'device' && state === 'device' && old.ports === ports.join(','), ports: ports.join(',') };
         if (state === 'device') {
           if (!d.model) d.model = (await run(this.adb, ['-s', serial, 'shell', 'getprop', 'ro.product.model'])).out.trim();
+          // A TV with adb on (e.g. to install DropWave TV) is not a phone: leave it alone.
+          if (d.tv == null) d.tv = /\btv\b/i.test((await run(this.adb, ['-s', serial, 'shell', 'getprop', 'ro.build.characteristics'])).out);
+          if (d.tv) continue;
           if (!d.reversed && ports.length) {
             let ok = true;
             for (const p of ports) ok = (await run(this.adb, ['-s', serial, 'reverse', `tcp:${p}`, `tcp:${p}`])).ok && ok;

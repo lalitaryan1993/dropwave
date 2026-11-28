@@ -73,6 +73,9 @@ dependencies {
     implementation 'com.google.zxing:core:3.5.3'
     // Phone to phone, receiving: Google's QR scanner (no camera permission; needs Play services)
     implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
+    // "Show on TV": Google Cast to TVs with Chromecast built-in
+    implementation 'com.google.android.gms:play-services-cast-framework:22.1.0'
+    implementation 'androidx.mediarouter:mediarouter:1.7.0'
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

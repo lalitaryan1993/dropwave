@@ -261,6 +261,18 @@ DropWave covers what you would otherwise need several apps for:
 
 </details>
 
+## 🔌 Stays connected
+
+Dropped links are the most common complaint about phone-to-PC apps, so DropWave is tested for it. The phone finds the PC again by itself, **even while it is locked in your pocket**, and also when the PC comes back with a new IP address.
+
+| What happened | Phone locked? | Back by itself? | Time to reconnect |
+|---|---|---|---|
+| DropWave on the PC closed for a minute, then opened again (like a PC restart) | Yes | ✅ | 31 s after the PC app was back |
+| Phone Wi-Fi off for a minute, then on | Yes | ✅ | 43 s after Wi-Fi was back |
+| Last-used PC is off, another saved PC is on | – | ✅ | Opens the PC that is on |
+
+<sub>Tested 28 Nov 2026 on a Realme RMX3392 (Android 14) and Windows 11, with the reconnect fix that ships in the next release. A full Windows restart, sleep and a Windows update go through the same path (the PC app comes back); results for those will be added here after testing them on a real PC restart.</sub>
+
 ## ❓ FAQ
 
 <details>

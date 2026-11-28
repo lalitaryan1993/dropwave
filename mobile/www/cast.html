@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#0b0d14" />
+<title>Show on TV · DropWave</title>
+<script src="look.js"></script>
+<style>
+  :root { --bg:#f4f5fa; --panel:#ffffffdb; --raised:#fff; --sunk:rgba(20,24,40,.04); --line:rgba(20,24,40,.08); --line2:rgba(20,24,40,.15); --fg:#141726; --muted:#5d6278; --faint:#8a8fa3;
+    --accent:#6d5dfc; --accent2:#19b5d8; --good:#12a36b; --bad:#e5484d; --glow:rgba(109,93,252,.30); --a1:rgba(109,93,252,.14); --a2:rgba(25,181,216,.12);
+    --grad:linear-gradient(120deg,var(--accent),var(--accent2)); --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.56,.64,1); }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0a0c13; --panel:#151927d9; --raised:#1a1f30; --sunk:rgba(255,255,255,.03); --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.13); --fg:#e9ebf4; --muted:#a1a7be; --faint:#6d7490;
+    --accent:#8b7dff; --accent2:#2cc8ea; --good:#3ddc97; --bad:#ff6369; --glow:rgba(139,125,255,.38); --a1:rgba(139,125,255,.16); --a2:rgba(44,200,234,.10); } }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+  html,body { margin:0; min-height:100%; overscroll-behavior:none; }
+  body { font-family:system-ui,-apple-system,Roboto,sans-serif; color:var(--fg); font-size:15px; -webkit-font-smoothing:antialiased;
+    background:radial-gradient(700px 460px at 105% -10%,var(--a1),transparent 60%),radial-gradient(640px 460px at -15% 110%,var(--a2),transparent 60%),var(--bg); background-attachment:fixed; }
+  button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; padding:0; touch-action:manipulation; }
+  .wrap { max-width:520px; margin:0 auto; padding:max(12px, env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); }
+  .i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .hidden { display:none !important; }
+  @keyframes rise { from { opacity:0; transform:translateY(12px) } to { opacity:1; transform:none } }
+  @keyframes pop { 0% { transform:scale(.6); opacity:0 } 70% { transform:scale(1.06) } 100% { transform:scale(1); opacity:1 } }
+  @keyframes ripple { from { transform:scale(.7); opacity:.8 } to { transform:scale(2.2); opacity:0 } }
+  @keyframes blink { 0%,100% { opacity:.25; transform:scale(.8) } 50% { opacity:1; transform:none } }
+  @keyframes shine { 0%,50% { transform:translateX(-120%) } 100% { transform:translateX(120%) } }
+  @keyframes spin { to { transform:rotate(360deg) } }
+  .rise { animation:rise .45s var(--ease) both; }
+
+  .top { display:flex; align-items:center; gap:4px; margin:2px -8px 12px; }
+  .top b { flex:1; font-size:18px; font-weight:780; letter-spacing:-.015em; }
+  .iconbtn { width:44px; height:44px; display:grid; place-items:center; border-radius:14px; transition:background .2s, transform .15s; }
+  .iconbtn:active { background:var(--line); transform:scale(.92); }
+  h2 { display:flex; align-items:center; justify-content:space-between; font-size:12px; text-transform:uppercase; letter-spacing:.09em; color:var(--faint); margin:24px 4px 10px; font-weight:720; }
+  h2 button { text-transform:none; letter-spacing:0; font-size:13px; color:var(--accent); font-weight:700; }
+
+  .hero { position:relative; overflow:hidden; border-radius:28px; padding:20px; color:#fff; min-height:140px;
+    background:radial-gradient(120% 140% at 100% 0%, color-mix(in oklab, #ff7a59 70%, transparent), transparent 55%), linear-gradient(140deg, var(--accent), color-mix(in oklab, var(--accent) 52%, #0b0d14)); box-shadow:0 26px 52px -28px var(--glow); }
+  .hero h1 { margin:0; font-size:22px; line-height:1.15; letter-spacing:-.025em; font-weight:820; max-width:calc(100% - 140px); }
+  .hero p { margin:10px 0 0; font-size:13.5px; color:#ffffffd9; line-height:1.45; max-width:calc(100% - 20px); }
+  .art { position:absolute; right:16px; top:20px; width:96px; }
+  .art .scr { height:60px; border-radius:10px; border:3px solid #fff; position:relative; overflow:hidden; background:linear-gradient(160deg,#ffb36b,#ff5d8f 55%,#7a5cff); }
+  .art .scr::before { content:""; position:absolute; left:18px; bottom:-10px; width:34px; height:34px; border-radius:50%; background:#fff8; }
+  .art .scr::after { content:""; position:absolute; inset:0; background:linear-gradient(110deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%); animation:shine 3s ease-in-out infinite; }
+  .art .leg { width:30px; height:6px; margin:4px auto 0; border-radius:3px; background:#fff; }
+  .art .ph { position:absolute; left:-26px; bottom:-14px; width:24px; height:40px; border-radius:6px; border:2.5px solid #fff; background:#ffffff33; }
+  .art .wave { position:absolute; left:-10px; top:20px; width:22px; height:22px; border-radius:50%; border:2px solid #fff; animation:ripple 2.4s var(--ease) infinite; }
+
+  .list { border-radius:22px; background:var(--panel); border:1px solid var(--line); overflow:hidden; backdrop-filter:blur(16px); }
+  .it { display:flex; align-items:center; gap:12px; padding:12px 10px 12px 12px; width:100%; text-align:left; animation:pop .45s var(--spring) both; }
+  .it:active { background:var(--sunk); }
+  .it + .it { border-top:1px solid var(--line); }
+  .tvic { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; flex:none; color:#fff; background:var(--grad); box-shadow:0 10px 20px -12px var(--glow); }
+  .n { flex:1; min-width:0; } .n b { display:block; font-size:15px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .n span { font-size:12.5px; color:var(--faint); }
+  .act { font-size:13px; font-weight:700; color:var(--accent); padding:8px 12px; border-radius:11px; background:var(--a1); flex:none; }
+  .act.off { color:var(--muted); background:var(--sunk); }
+  .empty { padding:18px 16px; text-align:center; color:var(--faint); font-size:13.5px; line-height:1.55; }
+  .looking { display:inline-flex; gap:4px; } .looking i { width:6px; height:6px; border-radius:50%; background:var(--accent); animation:blink 1.2s infinite; }
+  .looking i:nth-child(2) { animation-delay:.2s } .looking i:nth-child(3) { animation-delay:.4s }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--good); box-shadow:0 0 0 4px color-mix(in oklab, var(--good) 22%, transparent); display:inline-block; margin-right:6px; }
+
+  /* stage: what's on the TV */
+  .stage { border-radius:26px; background:var(--panel); border:1px solid var(--line); padding:14px; backdrop-filter:blur(16px); animation:rise .4s var(--ease) both; }
+  .screen { position:relative; aspect-ratio:16/9; border-radius:18px; overflow:hidden; background:#05060a; display:grid; place-items:center; box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); }
+  .screen img { width:100%; height:100%; object-fit:contain; transition:opacity .35s; }
+  .screen .ph { color:#ffffff66; font-size:13px; text-align:center; padding:0 20px; }
+  .screen .badge { position:absolute; left:10px; top:10px; font-size:11.5px; font-weight:700; color:#fff; background:rgba(0,0,0,.55); padding:5px 9px; border-radius:10px; display:flex; align-items:center; gap:6px; backdrop-filter:blur(6px); }
+  .screen .badge .live { width:7px; height:7px; border-radius:50%; background:#ff4d6d; animation:blink 1.4s infinite; }
+  .screen .spin { position:absolute; width:34px; height:34px; border:3px solid #ffffff44; border-top-color:#fff; border-radius:50%; animation:spin .8s linear infinite; }
+  .cap { display:flex; align-items:center; gap:8px; margin:12px 4px 4px; font-size:14px; font-weight:650; }
+  .cap span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cap small { color:var(--faint); font-weight:600; font-size:12.5px; }
+  .seek { display:flex; align-items:center; gap:10px; margin:8px 4px 2px; font-size:12px; color:var(--faint); font-variant-numeric:tabular-nums; }
+  input[type=range] { -webkit-appearance:none; appearance:none; flex:1; height:6px; border-radius:3px; background:linear-gradient(90deg,var(--accent) var(--p,0%),var(--line2) var(--p,0%)); outline:none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); }
+  .ctl { display:flex; align-items:center; justify-content:center; gap:18px; margin:10px 0 4px; }
+  .ctl button { width:52px; height:52px; border-radius:18px; display:grid; place-items:center; background:var(--sunk); border:1px solid var(--line); transition:transform .15s var(--spring); }
+  .ctl button:active { transform:scale(.88); }
+  .ctl .big { width:66px; height:66px; border-radius:22px; color:#fff; background:var(--grad); border:0; box-shadow:0 14px 28px -12px var(--glow); }
+  .ctl .big .i { width:28px; height:28px; }
+  .row { display:flex; align-items:center; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); flex-wrap:wrap; }
+  .chip { height:36px; padding:0 13px; border-radius:12px; border:1px solid var(--line2); background:var(--raised); font-size:13px; font-weight:650; display:inline-flex; align-items:center; gap:6px; }
+  .chip.on { color:#fff; background:var(--grad); border-color:transparent; }
+  .chip.ghost { margin-left:auto; color:var(--bad); }
+
+  /* the queue */
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .tile { position:relative; aspect-ratio:1; border-radius:16px; overflow:hidden; background:var(--sunk); border:1px solid var(--line); animation:pop .4s var(--spring) both; }
+  .tile img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tile .vid { position:absolute; right:6px; bottom:6px; width:26px; height:26px; border-radius:9px; background:rgba(0,0,0,.55); color:#fff; display:grid; place-items:center; }
+  .tile .vid .i { width:14px; height:14px; fill:#fff; stroke:none; }
+  .tile .x { position:absolute; right:5px; top:5px; width:26px; height:26px; border-radius:9px; background:rgba(0,0,0,.5); color:#fff; display:grid; place-items:center; }
+  .tile .x .i { width:14px; height:14px; }
+  .tile.cur { outline:3px solid var(--accent); outline-offset:-3px; }
+  .tile.cur::after { content:"On TV"; position:absolute; left:6px; bottom:6px; font-size:10.5px; font-weight:800; color:#fff; background:var(--grad); padding:3px 7px; border-radius:8px; }
+  .tile.add { display:grid; place-items:center; color:var(--accent); background:var(--a1); border:1.5px dashed color-mix(in oklab, var(--accent) 55%, transparent); }
+  .tile.add .i { width:28px; height:28px; }
+  .noimg { width:100%; height:100%; display:grid; place-items:center; color:var(--faint); font-size:11px; padding:6px; text-align:center; word-break:break-all; }
+
+  .btn { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; height:54px; border-radius:18px; font-weight:740; font-size:16px; transition:transform .18s var(--ease); }
+  .btn:active { transform:scale(.97); }
+  .btn.primary { color:#fff; background:var(--grad); box-shadow:0 16px 32px -14px var(--glow); }
+  .note { font-size:12.5px; color:var(--faint); line-height:1.5; margin:12px 4px 0; }
+  .toast { position:fixed; left:50%; bottom:calc(26px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--raised); border:1px solid var(--line2); padding:11px 16px; border-radius:14px; box-shadow:0 14px 40px rgba(0,0,0,.25); font-size:14px; z-index:50; max-width:90vw; animation:rise .3s var(--ease); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <button class="iconbtn" id="back" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <b>Show on TV</b>
+  </div>
+
+  <div class="hero rise">
+    <h1>Your photos and videos on the big screen</h1>
+    <p>Straight from this phone over the Wi-Fi. No internet, no cable, nothing to install on the TV.</p>
+    <div class="art"><div class="scr"></div><div class="leg"></div><div class="ph"></div><div class="wave"></div></div>
+  </div>
+
+  <h2>This phone's screen</h2>
+  <div class="list" id="screens"><div class="empty">Looking for DropWave TV…</div></div>
+
+  <h2><span id="tvTitle">Pick a TV</span><span class="looking" id="looking"><i></i><i></i><i></i></span></h2>
+  <div class="list" id="tvs"></div>
+
+  <div id="stageWrap" class="hidden">
+    <h2>On the TV now</h2>
+    <div class="stage">
+      <div class="screen" id="screen"><div class="ph">Tap a photo or video below to show it on the TV</div></div>
+      <div class="cap"><span id="capName">Nothing on the TV yet</span><small id="capPos"></small></div>
+      <div class="seek hidden" id="seek"><span id="tNow">0:00</span><input type="range" id="seekBar" min="0" max="1000" value="0" /><span id="tDur">0:00</span></div>
+      <div class="ctl">
+        <button id="prev" aria-label="Previous"><svg class="i" viewBox="0 0 24 24"><path d="M19 20L9 12l10-8v16zM5 19V5"/></svg></button>
+        <button class="big" id="play" aria-label="Play or pause"><svg class="i" viewBox="0 0 24 24" id="playIc"><path d="M7 4l13 8-13 8V4z"/></svg></button>
+        <button id="next" aria-label="Next"><svg class="i" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg></button>
+      </div>
+      <div class="row">
+        <button class="chip" id="slide"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Slideshow</button>
+        <button class="chip hidden" data-secs="3">3 s</button>
+        <button class="chip hidden" data-secs="5">5 s</button>
+        <button class="chip hidden" data-secs="10">10 s</button>
+        <button class="chip ghost" id="stop">Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <h2>Photos and videos <button id="addTop" class="hidden">+ Add</button></h2>
+  <div id="pickEmpty">
+    <button class="btn primary" id="pick"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>Pick photos and videos</button>
+    <p class="note">Works with TVs that have Chromecast built-in: most Android TV and Google TV sets, Chromecast and the Mi TV Stick. The phone and the TV need to be on the same Wi-Fi.</p>
+  </div>
+  <div class="grid hidden" id="grid"></div>
+</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const DW = window.Capacitor?.Plugins?.DropWave;
+  const AppP = window.Capacitor?.Plugins?.App;
+  const buzz = (ms = 10) => { try { navigator.vibrate?.(ms); } catch {} };
+  const toast = (t) => { $$('.toast').forEach((x) => x.remove()); const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 3000); };
+  const fmt = (s) => { s = Math.max(0, Math.round(s || 0)); const m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
+  const TV = '<svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>';
+  const PLAY = '<path d="M7 4l13 8-13 8V4z"/>', PAUSE = '<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>';
+
+  let routes = [], tvName = null, connecting = null;
+  let items = [], cur = -1, state = 'idle', pos = 0, dur = 0, seeking = false;
+  const slide = { on: false, secs: 5, timer: null };
+  try { slide.secs = Number(localStorage.getItem('dw_cast_secs')) || 5; } catch {}
+
+  // ---------- TVs ----------
+  function renderTvs() {
+    $('#looking').classList.toggle('hidden', !!tvName);
+    $('#tvTitle').textContent = tvName ? 'Your TV' : 'Pick a TV';
+    if (tvName) {
+      $('#tvs').innerHTML = `<div class="it"><span class="tvic">${TV}</span><span class="n"><b>${esc(tvName)}</b><span><i class="dot"></i>Connected</span></span><button class="act off" id="leave">Disconnect</button></div>`;
+      $('#leave').onclick = () => { buzz(); DW.castDisconnect(); };
+    } else if (!routes.length) {
+      $('#tvs').innerHTML = `<div class="empty">Looking for TVs on this Wi-Fi…<br>Turn the TV on. It needs Chromecast built-in and the same Wi-Fi as this phone.</div>`;
+    } else {
+      $('#tvs').innerHTML = routes.map((r) => `<button class="it" data-id="${esc(r.id)}"><span class="tvic">${TV}</span><span class="n"><b>${esc(r.name)}</b><span>Chromecast built-in</span></span><span class="act">${connecting === r.id ? 'Connecting…' : 'Connect'}</span></button>`).join('');
+      $$('#tvs [data-id]').forEach((b) => b.onclick = async () => {
+        buzz(); connecting = b.dataset.id; renderTvs();
+        try { await DW.castConnect({ id: b.dataset.id }); } catch (e) { connecting = null; renderTvs(); return toast(e.message || 'Couldn’t connect to the TV'); }
+        // No answer from the TV: let the person try again.
+        const tried = b.dataset.id;
+        setTimeout(() => { if (connecting === tried && !tvName) { connecting = null; renderTvs(); toast('The TV didn’t answer. Is it on and on this Wi-Fi?'); } }, 25000);
+      });
+    }
+    $('#stageWrap').classList.toggle('hidden', !tvName);
+  }
+
+  // ---------- the queue ----------
+  function renderGrid() {
+    const has = items.length > 0;
+    $('#pickEmpty').classList.toggle('hidden', has);
+    $('#grid').classList.toggle('hidden', !has);
+    $('#addTop').classList.toggle('hidden', !has);
+    $('#grid').innerHTML = items.map((it, i) => `<button class="tile ${i === cur ? 'cur' : ''}" data-i="${i}" style="animation-delay:${Math.min(i, 12) * 25}ms">
+      ${it.thumb ? `<img src="${it.thumb}" alt="">` : `<span class="noimg">${esc(it.name)}</span>`}
+      ${it.photo ? '' : '<span class="vid"><svg class="i" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8V4z"/></svg></span>'}
+      ${i === cur ? '' : '<span class="x" data-x aria-label="Remove"><svg class="i" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>'}
+    </button>`).join('') + '<button class="tile add" id="addTile" aria-label="Add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>';
+    $$('#grid [data-i]').forEach((t) => t.onclick = (e) => {
+      const i = Number(t.dataset.i);
+      if (e.target.closest('[data-x]')) { DW.castRemove({ id: items[i].id }); items.splice(i, 1); if (cur > i) cur--; renderGrid(); renderStage(); return; }
+      if (!tvName) return toast('Pick a TV first');
+      showAt(i);
+    });
+    $('#addTile').onclick = pick;
+  }
+
+  async function pick() {
+    buzz();
+    try {
+      const r = await DW.castPick();
+      const added = r.items || [];
+      if (!added.length) return;
+      const first = items.length;
+      items.push(...added);
+      renderGrid();
+      if (tvName && cur < 0) showAt(first);
+      else if (!tvName) toast(`${added.length} added. Now pick a TV above.`);
+    } catch (e) { if (e?.message) toast(e.message); }
+  }
+  $('#pick').onclick = pick;
+  $('#addTop').onclick = pick;
+
+  // ---------- on the TV ----------
+  function renderStage() {
+    const it = items[cur];
+    $('#screen').innerHTML = it
+      ? `${it.thumb ? `<img src="${it.thumb}" alt="">` : ''}<span class="badge"><i class="live"></i>On ${esc(tvName || 'TV')}</span>${state === 'loading' ? '<span class="spin"></span>' : ''}`
+      : '<div class="ph">Tap a photo or video below to show it on the TV</div>';
+    $('#capName').textContent = it ? it.name : 'Nothing on the TV yet';
+    $('#capPos').textContent = it ? `${cur + 1} of ${items.length}` : '';
+    const video = it && !it.photo;
+    $('#seek').classList.toggle('hidden', !video);
+    $('#playIc').innerHTML = state === 'playing' && video ? PAUSE : PLAY;
+    $('#play').style.opacity = video ? 1 : .45;
+    $('#slide').classList.toggle('on', slide.on);
+    $$('[data-secs]').forEach((b) => { b.classList.toggle('hidden', !slide.on); b.classList.toggle('on', Number(b.dataset.secs) === slide.secs); });
+    renderSeek();
+  }
+  function renderSeek() {
+    if (seeking) return;
+    const p = dur > 0 ? Math.min(1000, (pos / dur) * 1000) : 0;
+    $('#seekBar').value = p; $('#seekBar').style.setProperty('--p', p / 10 + '%');
+    $('#tNow').textContent = fmt(pos); $('#tDur').textContent = fmt(dur);
+  }
+
+  async function showAt(i) {
+    if (i < 0 || i >= items.length) return;
+    clearTimeout(slide.timer);
+    cur = i; state = 'loading'; pos = 0; dur = 0;
+    renderGrid(); renderStage();
+    try { await DW.castShow({ id: items[i].id }); }
+    catch (e) { state = 'idle'; renderStage(); return toast(e.message || 'The TV couldn’t open it'); }
+    if (items[i]?.photo) { state = 'shown'; renderStage(); armSlide(); }
+  }
+  function armSlide() {
+    clearTimeout(slide.timer);
+    const it = items[cur];
+    if (slide.on && it?.photo) slide.timer = setTimeout(() => next(true), slide.secs * 1000);
+  }
+  const next = (auto) => { if (!items.length) return; if (cur < items.length - 1) showAt(cur + 1); else if (auto && slide.on) showAt(0); else toast('That was the last one'); };
+  const prev = () => { if (cur > 0) showAt(cur - 1); };
+
+  $('#next').onclick = () => { buzz(); next(false); };
+  $('#prev').onclick = () => { buzz(); prev(); };
+  $('#play').onclick = () => { const it = items[cur]; if (!it || it.photo) return; buzz(); DW.castControl({ action: state === 'playing' ? 'pause' : 'play' }); };
+  $('#stop').onclick = () => { buzz(); clearTimeout(slide.timer); DW.castControl({ action: 'stop' }); cur = -1; state = 'idle'; renderGrid(); renderStage(); };
+  $('#slide').onclick = () => { buzz(); slide.on = !slide.on; renderStage(); armSlide(); toast(slide.on ? `Slideshow on: photos change every ${slide.secs} s, videos play to the end` : 'Slideshow off'); };
+  $$('[data-secs]').forEach((b) => b.onclick = () => { buzz(); slide.secs = Number(b.dataset.secs); try { localStorage.setItem('dw_cast_secs', slide.secs); } catch {} renderStage(); armSlide(); });
+  $('#seekBar').addEventListener('input', (e) => { seeking = true; const v = e.target.value; e.target.style.setProperty('--p', v / 10 + '%'); $('#tNow').textContent = fmt((v / 1000) * dur); });
+  $('#seekBar').addEventListener('change', (e) => { seeking = false; DW.castControl({ action: 'seek', value: (e.target.value / 1000) * dur }); });
+
+  // Video position while it plays.
+  setInterval(() => { if (tvName && state === 'playing' && document.visibilityState === 'visible') DW.castStatus(); }, 1000);
+
+  DW?.addListener('cast', (e) => {
+    if (e.type === 'routes') { routes = e.routes || []; if (!tvName) renderTvs(); }
+    if (e.type === 'session') {
+      if (e.starting) return;
+      connecting = null;
+      if (e.on) {
+        const first = !tvName;
+        tvName = e.tv || 'TV'; renderTvs(); renderStage();
+        if (first) { buzz(20); toast(`Connected to ${tvName}`); if (items.length) showAt(cur >= 0 ? cur : 0); }
+      } else {
+        if (tvName && !e.suspended) toast(e.error || 'Disconnected from the TV');
+        if (e.error) toast(e.error);
+        tvName = null; state = 'idle'; clearTimeout(slide.timer); renderTvs();
+      }
+    }
+    if (e.type === 'status') {
+      const it = items[cur];
+      if (!it || e.id !== it.id) return;
+      if (e.error) { toast(`The TV couldn’t play ${it.name}`); state = 'idle'; renderStage(); return; }
+      if (!it.photo) {
+        state = e.state; pos = e.pos || 0; dur = e.dur || dur;
+        renderStage();
+        if (e.ended && slide.on) next(true);
+      }
+    }
+  });
+
+  const back = () => {
+    DW?.castStopFind().catch(() => {});
+    if (history.length > 1) history.back(); else location.href = 'index.html?pick=1';
+  };
+  $('#back').onclick = back;
+  AppP?.addListener('backButton', back);
+
+  // ---------- this phone's whole screen on a DropWave TV ----------
+  const SCR = '<svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><rect x="9" y="7" width="6" height="8" rx="1"/></svg>';
+  let screens = [], mirroring = null; // host while this phone is on a TV
+  function renderScreens() {
+    if (!screens.length) {
+      $('#screens').innerHTML = `<div class="empty">No DropWave TV on this Wi-Fi yet.<br>Install DropWave on your Android TV and open it, then this phone's whole screen can go there, with its sound.</div>`;
+      return;
+    }
+    $('#screens').innerHTML = screens.map((t) => `<button class="it" data-h="${esc(t.host)}"><span class="tvic">${SCR}</span><span class="n"><b>${esc(t.name)}</b><span>${mirroring === t.host ? '<i class="dot"></i>Showing this phone' : 'DropWave TV · whole screen with sound'}</span></span><span class="act ${mirroring === t.host ? 'off' : ''}">${mirroring === t.host ? 'Stop' : 'Show phone'}</span></button>`).join('');
+    $$('#screens [data-h]').forEach((b) => b.onclick = async () => {
+      buzz();
+      const t = screens.find((x) => x.host === b.dataset.h);
+      if (mirroring === t.host) { await DW.tvPhoneScreenStop().catch(() => {}); mirroring = null; return renderScreens(); }
+      mirroring = t.host; renderScreens();
+      try { await DW.tvPhoneScreen({ host: t.host, port: t.port }); toast('Allow “Start recording or casting” to show this phone on the TV'); }
+      catch (e) { mirroring = null; renderScreens(); toast(e.message || 'Couldn’t start'); }
+    });
+  }
+  const findScreens = () => DW?.tvScreensFind({ ms: 3000 }).then((r) => { screens = r.tvs || []; renderScreens(); }).catch(() => {});
+  DW?.addListener('mirror', (e) => {
+    if (!e.on) { if (mirroring) toast(e.error || 'Stopped showing this phone'); mirroring = null; renderScreens(); }
+  });
+  findScreens(); setInterval(() => { if (document.visibilityState === 'visible') findScreens(); }, 12000);
+
+  renderTvs(); renderGrid(); renderStage();
+  DW?.castFind().then((r) => {
+    if (!r.ok) { $('#tvs').innerHTML = `<div class="empty">${esc(r.error || 'This phone can’t cast')}</div>`; $('#looking').classList.add('hidden'); return; }
+    routes = r.routes || []; tvName = r.tv || null; renderTvs();
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>

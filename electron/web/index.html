@@ -295,6 +295,7 @@
   .p2pcard .new { font-size:10px; font-weight:800; letter-spacing:.04em; color:#fff; padding:3px 7px; border-radius:999px; background:linear-gradient(120deg,#ff8a5b,#ff3d77); margin-left:6px; vertical-align:2px; }
   .p2pcard > svg { width:20px; height:20px; color:var(--faint); flex:none; }
   .tvcard { margin-top:10px; } .tvcard .orb b { background:linear-gradient(140deg,#6366f1,#06b6d4); box-shadow:0 10px 22px -10px rgba(99,102,241,.6); } .tvcard .orb span { border-color:#6366f1; } .tvcard .new { background:linear-gradient(120deg,#6366f1,#06b6d4); }
+  .castcard .orb b { background:linear-gradient(140deg,#ff8a4c,#e83e8c); box-shadow:0 10px 22px -10px rgba(232,62,140,.6); } .castcard .orb span { border-color:#e83e8c; } .castcard .new { background:linear-gradient(120deg,#ff8a4c,#e83e8c); }
 
   /* sections and colour-coded action buttons */
   .sec-h { font-size:11.5px; font-weight:760; letter-spacing:.1em; margin:26px 6px 10px; }
@@ -375,6 +376,11 @@
       <button class="p2pcard tvcard hidden" id="tvCard">
         <span class="orb"><span></span><span></span><b><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></b></span>
         <span class="tx"><b>TV remote<span class="new">NEW</span></b><small>Control your Android or Google TV. Type, apps, volume.</small></span>
+        <svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <button class="p2pcard tvcard castcard hidden" id="castCard">
+        <span class="orb"><span></span><span></span><b><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M10 8.5v5l4-2.5z" fill="#fff"/></svg></b></span>
+        <span class="tx"><b>Show on TV<span class="new">NEW</span></b><small>Photos and videos from this phone on the TV, with a slideshow.</small></span>
         <svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
       </button>
 
@@ -622,7 +628,7 @@
       // In the Android app: still unreachable after 20 s? The PC may have a new address: go back to
       // the start screen, which finds it again on the Wi-Fi and reconnects.
       if (!lostSince) lostSince = Date.now();
-      else if (APP && Date.now() - lostSince > 20000 && /client\.html/.test(location.pathname)) { es.close(); vaultShared().finally(() => { location.href = 'index.html'; }); return; }
+      else if (APP && Date.now() - lostSince > 20000 && /client\.html/.test(location.pathname)) { es.close(); vaultShared().finally(() => { location.href = 'index.html?back=1'; }); return; }
       window.dwPhone?.disconnected();
       // A locked response (PIN changed) also lands here: re-check.
       api('/api/hello').then((x) => x.json()).then((r) => { if (!r.authed) { es.close(); boot(); } }).catch(() => {});
@@ -671,6 +677,7 @@
   // Phone to phone (Android app only): its own Wi-Fi + QR, no PC needed.
   if (APP) { $('#p2pCard').classList.remove('hidden'); $('#p2pCard').addEventListener('click', () => { location.href = 'p2p.html'; }); }
   if (APP) { $('#tvCard').classList.remove('hidden'); $('#tvCard').addEventListener('click', () => { location.href = 'tv.html'; }); }
+  if (APP) { $('#castCard').classList.remove('hidden'); $('#castCard').addEventListener('click', () => { location.href = 'cast.html'; }); }
   $('#lookBtn').addEventListener('click', () => window.DWLook?.open());
   if (APP) { $('#switchBtn').classList.remove('hidden'); $('#switchBtn').addEventListener('click', () => APP.switchPC()); }
 

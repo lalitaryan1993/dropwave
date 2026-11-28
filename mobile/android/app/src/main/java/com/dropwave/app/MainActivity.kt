@@ -12,5 +12,12 @@ class MainActivity : BridgeActivity() {
         // Keep the page's renderer as important as the app (which runs a foreground service), so it
         // keeps answering the PC while the phone is locked or another app is on screen.
         bridge.webView.setRendererPriorityPolicy(android.webkit.WebView.RENDERER_PRIORITY_IMPORTANT, false)
+        // On a TV, a screen that arrives plays with its sound straight away.
+        bridge.webView.settings.mediaPlaybackRequiresUserGesture = false
     }
+
+    // DropWave TV: knows when it's on screen, to come forward when a screen arrives.
+    override fun onResume() { super.onResume(); TvHost.visible = true }
+    override fun onPause() { TvHost.visible = false; super.onPause() }
+    override fun onDestroy() { TvHost.pageReady = false; super.onDestroy() }
 }

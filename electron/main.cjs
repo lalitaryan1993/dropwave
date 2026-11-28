@@ -52,6 +52,7 @@ function save(name, value) {
 let settings;
 let history; // { items: [] }
 let win = null;
+let nextShareSource = null; // a screen/window id chosen for the next screen share
 let tray = null;
 let engine = null;
 let web = null;
@@ -831,6 +832,45 @@ function registerIpc() {
   ipcMain.handle('tv:rename', tvCall((host, name) => { tv().rename(String(host), String(name)); return tv().list(); }));
   ipcMain.handle('tv:forget', tvCall((host) => { tv().forget(String(host)); return tv().list(); }));
 
+  // Screens and windows to choose from for "Screen to TV" (with small previews).
+  ipcMain.handle('screen:sources', async () => {
+    const list = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 180 }, fetchWindowIcons: true });
+    const own = new Set(BrowserWindow.getAllWindows().map((w) => w.getMediaSourceId?.()).filter(Boolean));
+    const screens = list.filter((s) => s.id.startsWith('screen:'));
+    return list.filter((s) => !own.has(s.id) && s.name && !/^(Program Manager|Default IME|MSCTFIME UI)$/.test(s.name))
+      .map((s) => {
+        const screen = s.id.startsWith('screen:');
+        return { id: s.id, screen, name: screen ? (screens.length > 1 ? `Screen ${screens.indexOf(s) + 1}` : 'Whole screen') : s.name,
+          thumb: s.thumbnail?.isEmpty() ? null : s.thumbnail.toDataURL(), icon: s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.toDataURL() : null };
+      });
+  });
+  ipcMain.handle('screen:choose', (_e, id) => { nextShareSource = typeof id === 'string' ? id : null; });
+
+  // "Show on TV": photos, videos and music from this PC on a TV with Chromecast built-in.
+  let castHub = null;
+  const cast = () => {
+    if (castHub) return castHub;
+    const { CastHub } = require('./cast.cjs');
+    castHub = new CastHub();
+    castHub.on('changed', () => push('cast', { type: 'list', ...castHub.list() }));
+    castHub.on('state', (s) => push('cast', { type: 'state', state: s }));
+    castHub.on('closed', () => push('cast', { type: 'closed' }));
+    app.on('before-quit', () => castHub?.stop());
+    return castHub;
+  };
+  ipcMain.handle('cast:find', tvCall((on) => { cast().find(!!on); return cast().list(); }));
+  ipcMain.handle('cast:connect', tvCall((host) => cast().connect(String(host))));
+  ipcMain.handle('cast:disconnect', tvCall(() => { cast().disconnect(); return cast().list(); }));
+  ipcMain.handle('cast:pick', tvCall(async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Show on TV', properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Photos, videos and music', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'mp4', 'm4v', 'mov', 'webm', 'mkv', 'mp3', 'm4a', 'aac', 'wav', 'ogg', 'flac', 'opus'] }] });
+    return r.canceled ? [] : cast().add(r.filePaths);
+  }));
+  ipcMain.handle('cast:add', tvCall((paths) => cast().add((Array.isArray(paths) ? paths : []).map(String))));
+  ipcMain.handle('cast:remove', tvCall((id) => cast().remove(Number(id))));
+  ipcMain.handle('cast:show', tvCall((id) => cast().show(Number(id))));
+  ipcMain.handle('cast:control', tvCall((action, value) => cast().control(String(action), value)));
+
   ipcMain.handle('vault:list', () => vaultList());
   ipcMain.handle('vault:remove', (_e, id) => {
     const it = vault.find((x) => x.id === id || (x.msgId && x.msgId === id));
@@ -1165,9 +1205,12 @@ app.whenReady().then(async () => {
   // text instead of the whole screen, so a demo never shows someone's real desktop.
   const demoSource = process.env.DROPWAVE_SHARE_SOURCE;
   session.defaultSession.setDisplayMediaRequestHandler((_req, callback) => {
-    desktopCapturer.getSources({ types: demoSource ? ['window'] : ['screen'] })
+    // A screen or window picked in DropWave ("Screen to TV" › choose), used once.
+    const want = nextShareSource; nextShareSource = null;
+    desktopCapturer.getSources({ types: demoSource || want?.startsWith('window:') ? ['window'] : ['screen'] })
       .then((sources) => {
-        const src = demoSource ? sources.find((s) => s.name.includes(demoSource)) : sources[0];
+        const src = demoSource ? sources.find((s) => s.name.includes(demoSource)) : (want && sources.find((s) => s.id === want)) || sources[0];
+        // Sound: the PC's whole output (Windows can't take one window's sound alone).
         callback(src ? { video: src, ...(process.platform === 'win32' && !demoSource ? { audio: 'loopback' } : {}) } : {});
       })
       .catch(() => callback({}));

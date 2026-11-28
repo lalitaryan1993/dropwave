@@ -1,5 +1,7 @@
 ext {
-    minSdkVersion = 29
+    // -PtvBuild: the DropWave TV build for older Android TV sticks (Android 9). Only the TV screen
+    // runs there; the phone app stays Android 10+.
+    minSdkVersion = project.hasProperty('tvBuild') ? 28 : 29
     compileSdkVersion = 35
     targetSdkVersion = 35
     androidxActivityVersion = '1.9.2'

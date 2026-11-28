@@ -40,7 +40,7 @@ import kotlin.math.roundToInt
 class MirrorService : Service() {
 
     /** What the PC asked for, waiting for the user's consent. */
-    data class Request(val base: String, val key: String, val token: String, val from: String)
+    data class Request(val base: String, val key: String, val token: String, val from: String, val tv: Boolean = false)
 
     private var projection: MediaProjection? = null
     @Volatile private var stopping = false
@@ -59,7 +59,7 @@ class MirrorService : Service() {
         val stopPi = PendingIntent.getService(this, 7310, Intent(this, MirrorService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(this, Notifs.CH_STATUS)
             .setSmallIcon(R.drawable.ic_stat_dropwave)
-            .setContentTitle("Showing this screen on your PC")
+            .setContentTitle(if (req.tv) "Showing this screen on your TV" else "Showing this screen on your PC")
             .setContentText("Tap Stop to end")
             .setOngoing(true).setSilent(true)
             .addAction(0, "Stop", stopPi)
@@ -100,12 +100,16 @@ class MirrorService : Service() {
         super.onDestroy()
     }
 
-    /** Capture size: the real screen scaled so the long side is at most 1280 (even numbers, for the encoder). */
+    /** Sharper picture for a TV (bigger screen, hardware decoder there). */
+    @Volatile private var maxSide = 1280f
+
+    /** Capture size: the real screen scaled so the long side is at most 1280, or 1920 for a TV (even numbers, for the encoder). */
     private fun size(): Triple<Int, Int, Int> {
         val wm = getSystemService(WindowManager::class.java)
         val b = wm.maximumWindowMetrics.bounds
         val w0 = b.width(); val h0 = b.height()
-        val scale = minOf(1f, 1280f / maxOf(w0, h0))
+        // A TV's decoder takes at most 1920×1080 (a portrait 1080×1920 is refused): fit in that box.
+        val scale = if (maxSide > 1280f) minOf(1f, 1920f / w0, 1080f / h0) else minOf(1f, maxSide / maxOf(w0, h0))
         val w = ((w0 * scale).roundToInt() / 2) * 2
         val h = ((h0 * scale).roundToInt() / 2) * 2
         return Triple(w, h, resources.displayMetrics.densityDpi)
@@ -130,7 +134,7 @@ class MirrorService : Service() {
                 setRequestProperty("Content-Type", "application/octet-stream")
             }
             val out = DataOutputStream(conn.outputStream.buffered(256 * 1024))
-            listenForInput(req)
+            if (req.tv) maxSide = 1920f else listenForInput(req) // a TV only shows; no taps come back
             // Video and audio threads share the stream: one whole frame at a time.
             fun frame(type: Int, pts: Long, data: ByteArray, off: Int = 0, len: Int = data.size) = synchronized(out) {
                 out.writeInt(len); out.writeByte(type); out.writeLong(pts); out.write(data, off, len); out.flush()
@@ -142,7 +146,7 @@ class MirrorService : Service() {
             fun startEncoder() {
                 val f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
                     setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-                    setInteger(MediaFormat.KEY_BIT_RATE, 6_000_000)
+                    setInteger(MediaFormat.KEY_BIT_RATE, if (req.tv) 10_000_000 else 6_000_000)
                     setInteger(MediaFormat.KEY_FRAME_RATE, 60)
                     setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
                     setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 250_000) // a still screen still sends frames

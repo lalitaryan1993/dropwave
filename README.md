@@ -14,6 +14,8 @@
 &nbsp;
 [![Get the Android app](https://img.shields.io/badge/Android%20app-APK-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
 
+🌐 **[dropwave.lalitaryan.com](https://dropwave.lalitaryan.com)** · [हिंदी में देखें](https://dropwave.lalitaryan.com/hi/)
+
 [![Release](https://img.shields.io/github/v/release/lalitaryan1993/dropwave?color=19b5d8&label=release)](https://github.com/lalitaryan1993/dropwave/releases)
 [![Downloads](https://img.shields.io/github/downloads/lalitaryan1993/dropwave/total?color=6d5dfc)](https://github.com/lalitaryan1993/dropwave/releases)
 [![Stars](https://img.shields.io/github/stars/lalitaryan1993/dropwave?style=flat&color=ffb02e)](https://github.com/lalitaryan1993/dropwave/stargazers)

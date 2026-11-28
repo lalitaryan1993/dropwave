@@ -6,6 +6,9 @@
 <title>DropWave: your phone on your PC, files to any phone or TV. Free, no cloud.</title>
 <meta name="description" content="Free, open-source app for Windows and Android. See phone notifications, SMS, OTPs and calls on your PC, send files between PCs, phones and TVs, share phone to phone without internet, and use your phone as a TV remote. Everything stays on your own Wi-Fi: no cloud, no account, no ads." />
 <link rel="canonical" href="https://dropwave.lalitaryan.com/" />
+<link rel="alternate" hreflang="en" href="https://dropwave.lalitaryan.com/" />
+<link rel="alternate" hreflang="hi" href="https://dropwave.lalitaryan.com/hi/" />
+<link rel="alternate" hreflang="x-default" href="https://dropwave.lalitaryan.com/" />
 <meta name="theme-color" content="#07080f" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="favicon.png" />
@@ -685,7 +688,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const hasGsap = !!(window.gsap && window.ScrollTrigger);
 
   // ---- English / हिंदी ----
-  $$('[data-hi]').forEach((el) => { el.dataset.en = el.innerHTML; });
+  // The Hindi page (/hi/) ships its English in data-en; the English page reads it from the HTML.
+  $$('[data-hi]').forEach((el) => { if (el.dataset.en === undefined) el.dataset.en = el.innerHTML; });
   $$('[data-hi-fmt]').forEach((el) => { el.dataset.enFmt = el.textContent; });
   let lang = 'en', version = '';
   const fill = () => $$('.ver').forEach((el) => { el.textContent = (lang === 'hi' ? el.dataset.hiFmt : el.dataset.enFmt).replace('{v}', version || 'latest'); });
@@ -700,7 +704,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   $$('[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
   let saved = null; try { saved = localStorage.getItem('dw_lang'); } catch {}
-  setLang(saved || (/^hi\b/i.test(navigator.language) ? 'hi' : 'en'));
+  // /hi/ always opens in Hindi; the main page remembers your choice, or follows the browser's language.
+  setLang(document.documentElement.dataset.page === 'hi' ? 'hi' : (saved || (/^hi\b/i.test(navigator.language) ? 'hi' : 'en')));
 
   // ---- download buttons go straight to the newest files ----
   fetch('https://api.github.com/repos/lalitaryan1993/dropwave/releases/latest').then((r) => r.json()).then((rel) => {

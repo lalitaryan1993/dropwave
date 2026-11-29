@@ -24,6 +24,7 @@
       local: s.local, remote: s.remote, muted: s.muted, camOff: s.camOff, sharing: s.sharing(),
       control: s.control, controlAsked: s.controlAsked, controlPending: s.controlPending, dataReady: s.dc?.readyState === 'open',
       hasMic: !!s.micTrack || (s.media !== 'screen' && !!s.local?.getAudioTracks().length),
+      facing: s.facing || 'user',
     };
     const changed = () => onChange(snapshot());
     const msg = (type, extra = {}) => send(s.peer.id, { type, call: s.id, ...extra }).catch((e) => fail(e.message || 'Could not reach the other device'));
@@ -67,6 +68,7 @@
         return new MediaStream([...screen.getVideoTracks(), out.stream.getAudioTracks()[0]]);
       }
       if (!md?.getUserMedia) throw new Error('Calls need the DropWave app (this browser blocks the microphone on plain HTTP)');
+      s.facing = 'user';
       return md.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true },
         video: s.media === 'video' ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } : false,
@@ -182,6 +184,36 @@
       changed();
     }
 
+    /** Front ↔ back camera during a video call (phones). The other side keeps receiving. */
+    async function switchCamera() {
+      if (!s?.local || s.media !== 'video' || s.switching) return;
+      const mine = s;
+      const want = s.facing === 'environment' ? 'user' : 'environment';
+      const old = s.local.getVideoTracks()[0];
+      s.switching = true;
+      // Many phones can't open two cameras at once: let go of this one first.
+      old?.stop();
+      let track = null;
+      try {
+        const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: want }, width: { ideal: 1280 }, height: { ideal: 720 } } })
+          .catch(() => navigator.mediaDevices.getUserMedia({ video: { facingMode: want } }));
+        track = st.getVideoTracks()[0];
+      } catch { /* no other camera: reopen the same one below */ }
+      if (!track) {
+        const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mine.facing } }).catch(() => null);
+        track = st?.getVideoTracks()[0] || null;
+      } else mine.facing = want;
+      mine.switching = false;
+      if (s !== mine || !track) { track?.stop(); return; }
+      track.enabled = !s.camOff;
+      if (old) s.local.removeTrack(old);
+      s.local.addTrack(track);
+      // The sender still holds the stopped track; give it the new one (no renegotiation needed).
+      const sender = s.pc?.getSenders().find((x) => x.track === old) || s.pc?.getSenders().find((x) => x.track?.kind === 'video');
+      await sender?.replaceTrack(track).catch(() => {});
+      changed();
+    }
+
     async function handle(peer, m) {
       if (!m || !m.type) return;
       if (m.type === 'ring') {
@@ -265,7 +297,7 @@
     /** Viewer: send one mouse/keyboard event (only does anything while control is allowed). */
     function sendInput(e) { if (s && s.control && !s.sharing()) sendData(e); }
 
-    return { start, accept, decline, end, toggleMute, toggleCam, handle, stats, requestControl, setControl, sendInput, get state() { return snapshot(); } };
+    return { start, accept, decline, end, toggleMute, toggleCam, switchCamera, handle, stats, requestControl, setControl, sendInput, get state() { return snapshot(); } };
   }
 
   window.DWCalls = createCalls;

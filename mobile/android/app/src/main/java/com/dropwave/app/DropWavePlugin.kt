@@ -1012,6 +1012,33 @@ class DropWavePlugin : Plugin() {
     }
 
     /**
+     * During a DropWave call: sound from the loudspeaker (on=true) or the earpiece (on=false);
+     * reset=true hands the choice back to Android when the call ends.
+     */
+    @PluginMethod
+    fun callSpeaker(call: PluginCall) {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val reset = call.getBoolean("reset", false) == true
+        val on = call.getBoolean("on", true) == true
+        try {
+            if (Build.VERSION.SDK_INT >= 31) {
+                if (reset) am.clearCommunicationDevice()
+                else {
+                    val want = if (on) android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+                    val dev = am.availableCommunicationDevices.firstOrNull { it.type == want }
+                    if (dev != null) am.setCommunicationDevice(dev)
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                am.isSpeakerphoneOn = if (reset) false else on
+            }
+            call.resolve(JSObject().put("speaker", !reset && on))
+        } catch (e: Exception) {
+            call.reject(e.message ?: "Couldn’t change the speaker")
+        }
+    }
+
+    /**
      * Wakes a PC that is switched off or asleep (Wake-on-LAN): the "magic packet" (6 × 0xFF, then the
      * PC's MAC 16 times) as a UDP broadcast on ports 9 and 7. Needs Wake-on-LAN on in the PC's BIOS
      * and network card, and usually a cable to the router.

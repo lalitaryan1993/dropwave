@@ -28,6 +28,8 @@
     // Full screen for viewing / controlling a PC: landscape, no system bars, screen stays on.
     setImmersive(on) { DW?.setImmersive({ on: !!on }).catch(() => {}); },
     clearNotify(id) { DW?.cancelNotify(id ? { id } : {}).catch(() => {}); },
+    // Calls: loudspeaker (on) or earpiece (off); reset hands the sound back to Android after a call.
+    callSpeaker(o) { return DW?.callSpeaker ? DW.callSpeaker(o) : Promise.reject(new Error('Not available')); },
     // Connected: keep the connection alive in the background (quiet "Connected to …" notification).
     connected(pcName) { DW?.keepAlive({ on: true, text: `Connected to ${pcName}` }).catch(() => {}); },
     sharedFiles: [],

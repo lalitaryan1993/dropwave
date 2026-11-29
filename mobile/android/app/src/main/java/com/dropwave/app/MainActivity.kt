@@ -14,6 +14,21 @@ class MainActivity : BridgeActivity() {
         bridge.webView.setRendererPriorityPolicy(android.webkit.WebView.RENDERER_PRIORITY_IMPORTANT, false)
         // On a TV, a screen that arrives plays with its sound straight away.
         bridge.webView.settings.mediaPlaybackRequiresUserGesture = false
+        notifTapped(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        notifTapped(intent)
+    }
+
+    /** "Answer" on the ringing call notification opened the app: tell the page to answer. */
+    private fun notifTapped(i: android.content.Intent?) {
+        val id = i?.getStringExtra("notifId") ?: return
+        val action = i.getStringExtra("notifAction") ?: return
+        i.removeExtra("notifId"); i.removeExtra("notifAction") // only once, not again on rotation
+        Notifs.cancel(this, id)
+        DropWavePlugin.fireAction(id, action)
     }
 
     // DropWave TV: knows when it's on screen, to come forward when a screen arrives.

@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Smartphone, BatteryCharging, BellRing, Bell, ClipboardPaste, ClipboardCopy, Send, Phone, MessageSquare,
   Play, Pause, SkipBack, SkipForward, Music2, X, Copy, Reply, MousePointer2, Lock, History, QrCode, Download,
-  Check, ArrowUpRight, ArrowDownLeft, ShieldCheck, Keyboard, Sparkles, BellOff, Volume2, Volume1, VolumeX, Plus, Minus, MonitorSmartphone,
+  Check, ArrowUpRight, ArrowDownLeft, ShieldCheck, Keyboard, Sparkles, BellOff, Volume2, Volume1, VolumeX, Plus, Minus, MonitorSmartphone, Video,
 } from 'lucide-react';
 import { api, timeAgo } from './lib.js';
 import { Avatar, Button, Modal } from './components.jsx';
@@ -294,6 +294,7 @@ function Tiles({ phone, onPick, onText, onCall, toast }) {
     { Icon: ClipboardCopy, label: 'Clipboard', sub: 'send what you copied', onClick: sendClip },
     { Icon: BellRing, label: phone.ringing ? 'Stop' : 'Find phone', sub: phone.ringing ? 'ringing now…' : 'even on silent', onClick: ring, on: phone.ringing },
     { Icon: Phone, label: 'Call', sub: 'voice over Wi-Fi', onClick: () => onCall(peer, 'audio') },
+    { Icon: Video, label: 'Video call', sub: 'camera to camera', onClick: () => onCall(peer, 'video') },
   ];
   return (
     <div className="@container"><div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(96px,1fr))]">

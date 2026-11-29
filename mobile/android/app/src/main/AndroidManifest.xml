@@ -253,6 +253,8 @@
     <!-- "Work when locked": Android asks the user before DropWave may skip battery limits -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- A call from the PC shows full screen over the lock screen, like a phone call -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Runs on TVs too (no touch screen, no phone) -->
     <uses-feature android:name="android.software.leanback" android:required="false" />

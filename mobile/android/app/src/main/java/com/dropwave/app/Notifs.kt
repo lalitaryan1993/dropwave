@@ -26,6 +26,7 @@ object Notifs {
         }
     }
 
+    const val CH_CALLS = "calls"
     const val CH_TRANSFERS = "transfers"
     const val CH_STATUS = "status"
     const val CH_DOWNLOADS = "downloads"
@@ -36,6 +37,17 @@ object Notifs {
         val nm = c.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(NotificationChannel(CH_TRANSFERS, "Files and messages", NotificationManager.IMPORTANCE_HIGH).apply {
             description = "Files and messages sent to this phone"
+        })
+        // Calls from a PC: the phone's ringtone, like a normal call (follows silent / vibrate mode).
+        nm.createNotificationChannel(NotificationChannel(CH_CALLS, "Calls", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Voice and video calls and screen requests from your PC"
+            setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE),
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 800, 600, 800, 600)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         })
         nm.createNotificationChannel(NotificationChannel(CH_STATUS, "Connection", NotificationManager.IMPORTANCE_LOW).apply {
             description = "Shown while DropWave stays connected to your PC in the background"
@@ -66,7 +78,42 @@ object Notifs {
         return PendingIntent.getBroadcast(c, (id + act).hashCode(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
+    /**
+     * A PC is calling (or asking for the screen): rings with the phone's ringtone until answered,
+     * declined or 60 s pass, and shows full screen over the lock screen where Android allows it.
+     */
+    private fun ringing(c: Context, id: String, title: String, body: String) {
+        val answer = PendingIntent.getActivity(c, (id + "accept").hashCode(),
+            Intent(c, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("notifId", id).putExtra("notifAction", "accept"),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val b = NotificationCompat.Builder(c, CH_CALLS)
+            .setSmallIcon(R.drawable.ic_stat_dropwave)
+            .setColor(ACCENT)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setAutoCancel(true)
+            .setTimeoutAfter(60_000)
+            .setContentIntent(openApp(c))
+            .setFullScreenIntent(openApp(c), true)
+            .addAction(0, "Decline", action(c, id, "decline"))
+            .addAction(0, "Answer", answer)
+        try {
+            val n = b.build()
+            n.flags = n.flags or android.app.Notification.FLAG_INSISTENT // keep ringing, like a call
+            NotificationManagerCompat.from(c).notify(num(id), n)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "notifications not allowed")
+        }
+    }
+
     fun show(c: Context, id: String, kind: String, title: String, body: String) {
+        if (kind == "call") return ringing(c, id, title, body)
         val b = NotificationCompat.Builder(c, CH_TRANSFERS)
             .setSmallIcon(R.drawable.ic_stat_dropwave)
             .setColor(ACCENT)

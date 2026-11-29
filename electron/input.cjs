@@ -31,8 +31,22 @@ public static class DWInput {
   }
   public static void Wheel(int dy) { Send(Mouse(0, 0, (uint)dy, 0x0800)); }
   public static void KeyVk(ushort vk, bool down) { Send(Key(vk, 0, down ? 0u : 0x0002u)); }
+  // Each character goes as one down+up pair, a few milliseconds apart: Word copes with a burst of
+  // separate key events, but the Windows 11 Notepad (and other modern text boxes) drop or reorder
+  // characters when they arrive that fast. A surrogate pair (emoji) goes as one unit.
   public static void Text(string s) {
-    foreach (char c in s) { Send(Key(0, c, 0x0004)); Send(Key(0, c, 0x0004 | 0x0002)); }
+    int size = Marshal.SizeOf(typeof(INPUT));
+    for (int i = 0; i < s.Length; i++) {
+      int n = (char.IsHighSurrogate(s[i]) && i + 1 < s.Length) ? 2 : 1;
+      var batch = new INPUT[n * 2];
+      for (int k = 0; k < n; k++) {
+        batch[k] = Key(0, s[i + k], 0x0004);
+        batch[n + k] = Key(0, s[i + k], 0x0004 | 0x0002);
+      }
+      SendInput((uint)batch.Length, batch, size);
+      i += n - 1;
+      System.Threading.Thread.Sleep(4);
+    }
   }
 }
 '@

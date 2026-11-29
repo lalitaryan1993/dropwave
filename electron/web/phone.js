@@ -25,6 +25,7 @@
     task: '<path d="M3 12h4l3 8 4-16 3 8h4"/>', copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     paste: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-1"/>',
     lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>', restart: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', stop: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
     sl: '<path d="m15 18-6-6 6-6"/>', sr: '<path d="m9 18 6-6-6-6"/>', present: '<path d="M2 3h20M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3M7 21l5-5 5 5"/>',
   };
 
@@ -75,6 +76,15 @@
   .deck button svg { color:var(--accent); width:24px; height:24px; }
   .deck button.warn svg { color:var(--bad); }
   @media (orientation: landscape) { .deck .g { grid-template-columns:repeat(6, 1fr); } }
+  .pstat { margin:4px 0 2px; padding:14px; border-radius:18px; background:var(--raised); border:1px solid var(--line); }
+  .pstat .ph { display:flex; justify-content:space-between; align-items:baseline; font-size:12.5px; color:var(--faint); margin-bottom:10px; }
+  .pstat .ph b { color:var(--text, inherit); font-size:13.5px; }
+  .pstat .m { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px 14px; }
+  .pstat .m div { font-size:12px; color:var(--faint); }
+  .pstat .m div b { display:block; font-size:15px; color:var(--text, inherit); font-variant-numeric:tabular-nums; margin:1px 0 5px; }
+  .pstat .bar { height:5px; border-radius:5px; background:var(--line2); overflow:hidden; }
+  .pstat .bar i { display:block; height:100%; border-radius:5px; background:var(--accent); transition:width .5s; }
+  .pstat .bar i.hot { background:var(--bad); }
   `;
   document.head.appendChild(css);
 
@@ -153,11 +163,12 @@
 
   // Lock / Sleep from Home: straight to the PC (it asks its user the first time).
   async function quickAction(a) {
-    if (!confirm(a === 'sleep' ? `Put ${P().pcName()} to sleep?` : `Lock ${P().pcName()}?`)) return;
+    const p = POWER[a];
+    if (!p || (p.ask && !confirm(p.ask(P().pcName())))) return;
     try {
       const r = await post('/api/remote', { ev: { t: 'action', a } });
       const b = await r.json().catch(() => ({}));
-      if (r.ok) P().toast(a === 'sleep' ? 'Going to sleep…' : 'Locked');
+      if (r.ok) P().toast(p.done);
       else if (b.ask) P().toast(`Press Allow on ${P().pcName()}, then tap again`);
       else P().toast(b.error || 'Couldn’t do that');
     } catch { P().toast('Couldn’t reach the PC'); }
@@ -491,8 +502,44 @@
       ['Screenshot', ICONS.shot, { t: 'key', key: 'S', mods: ['Meta', 'Shift'] }], ['Task Manager', ICONS.task, { t: 'key', key: 'Escape', mods: ['Control', 'Shift'] }], ['Task view', ICONS.grid, { t: 'key', key: 'Tab', mods: ['Meta'] }]]],
     ['Edit', [['Copy', ICONS.copy, { t: 'key', key: 'C', mods: ['Control'] }], ['Paste', ICONS.paste, { t: 'key', key: 'V', mods: ['Control'] }], ['Undo', ICONS.undo, { t: 'key', key: 'Z', mods: ['Control'] }]]],
     ['Slides', [['Previous slide', ICONS.sl, { t: 'key', key: 'ArrowLeft' }], ['Start show', ICONS.present, { t: 'key', key: 'F5' }], ['Next slide', ICONS.sr, { t: 'key', key: 'ArrowRight' }]]],
-    ['Power', [['Lock PC', ICONS.lock, { t: 'action', a: 'lock' }, 'warn'], ['Sleep', ICONS.moon, { t: 'action', a: 'sleep' }, 'warn']]],
+    ['Power', [['Lock PC', ICONS.lock, { t: 'action', a: 'lock' }, 'warn'], ['Sleep', ICONS.moon, { t: 'action', a: 'sleep' }, 'warn'], ['Restart', ICONS.restart, { t: 'action', a: 'restart' }, 'warn'],
+      ['Shut down', ICONS.power, { t: 'action', a: 'shutdown' }, 'warn'], ['Cancel shutdown', ICONS.stop, { t: 'action', a: 'abort' }]]],
   ];
+  // What to ask before a power button does anything, and what to say once it's sent.
+  const POWER = {
+    lock: { ask: (n) => `Lock ${n}?`, done: 'Locked' },
+    sleep: { ask: (n) => `Put ${n} to sleep?`, done: 'Going to sleep…' },
+    restart: { ask: (n) => `Restart ${n}?\n\nIt restarts in 30 seconds. Anyone at the PC sees a warning, and Cancel shutdown stops it.`, done: 'Restarting in 30 seconds' },
+    shutdown: { ask: (n) => `Shut down ${n}?\n\nIt shuts down in 30 seconds. Anyone at the PC sees a warning, and Cancel shutdown stops it.`, done: 'Shutting down in 30 seconds' },
+    abort: { ask: null, done: 'Cancelled' },
+  };
+
+  // PC status at the top of the Deck: refreshed every 3 s while the Deck is on screen.
+  const gb = (n) => (n / 1073741824).toFixed(n >= 10 * 1073741824 ? 0 : 1);
+  const since = (s) => (s < 3600 ? `${Math.max(1, Math.round(s / 60))} min` : s < 86400 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} days`);
+  let statusRun = 0;
+  async function pollStatus(run = ++statusRun) {
+    if (!remote || run !== statusRun) return; // closed, or reopened (a newer loop is running)
+    const box = $('#rStat', remote), pane = $('[data-pane="deck"]', remote);
+    if (box && pane.style.display !== 'none' && !document.hidden) {
+      try {
+        const r = await post('/api/remote', { ev: { t: 'status' } });
+        const b = await r.json().catch(() => ({}));
+        if (b.status) box.innerHTML = statusHtml(b.status);
+        else if (b.ask) box.innerHTML = `<div class="ph"><span>Press Allow on ${esc(P().pcName())} to see its status</span></div>`;
+      } catch { box.innerHTML = '<div class="ph"><span>Can’t reach the PC</span></div>'; }
+    }
+    setTimeout(() => pollStatus(run), 3000);
+  }
+  function statusHtml(s) {
+    // hot: a full processor, memory or disk, or a nearly empty battery
+    const meter = (label, value, pct, hot) => `<div>${label}<b>${value}</b><span class="bar"><i class="${hot ? 'hot' : ''}" style="width:${Math.max(2, Math.min(100, pct))}%"></i></span></div>`;
+    const memPct = (100 * s.mem.used) / s.mem.total;
+    const cells = [meter('Processor', `${s.cpu}%`, s.cpu, s.cpu >= 90), meter('Memory', `${gb(s.mem.used)} / ${gb(s.mem.total)} GB`, memPct, memPct >= 90)];
+    if (s.disk) { const usedPct = (100 * (s.disk.total - s.disk.free)) / s.disk.total; cells.push(meter('Disk', `${gb(s.disk.free)} GB free`, usedPct, usedPct >= 90)); }
+    if (s.battery) cells.push(meter(s.battery.charging ? 'Battery · charging' : 'Battery', `${s.battery.pct}%`, s.battery.pct, !s.battery.charging && s.battery.pct <= 15));
+    return `<div class="ph"><b>${esc(P().pcName())}</b><span>On for ${since(s.uptime)}</span></div><div class="m">${cells.join('')}</div>`;
+  }
 
   function openRemote(start = 'pad') {
     if (remote) return;
@@ -509,7 +556,7 @@
           .map(([l, k]) => `<button data-k="${k}">${l}</button>`).join('')}</div>
         <div class="rtype"><input id="rType" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type on the PC…" aria-label="Type on the PC" /><button id="rEnter" aria-label="Enter">${I('<path d="M9 10 4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>')}</button></div>
       </div>
-      <div data-pane="deck" class="deck" style="display:none">${DECK.map(([h, items]) => `<h3>${h}</h3><div class="g">${items.map(([l, ic, ev, cls], i) =>
+      <div data-pane="deck" class="deck" style="display:none"><h3>PC status</h3><div class="pstat" id="rStat"><div class="ph"><span>Checking…</span></div></div>${DECK.map(([h, items]) => `<h3>${h}</h3><div class="g">${items.map(([l, ic, ev, cls], i) =>
         `<button class="${cls || ''}" data-deck='${esc(JSON.stringify(ev))}'>${I(ic)}<span>${l}</span></button>`).join('')}</div>`).join('')}</div>`;
     document.body.appendChild(remote);
     $('#rClose', remote).addEventListener('click', closeRemote);
@@ -521,11 +568,11 @@
     remote.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => send({ t: 'key', key: b.dataset.k })));
     remote.querySelectorAll('[data-deck]').forEach((b) => b.addEventListener('click', () => {
       const ev = JSON.parse(b.dataset.deck);
-      if (ev.t === 'action' && ev.a === 'sleep' && !confirm(`Put ${P().pcName()} to sleep?`)) return;
-      if (ev.t === 'action' && ev.a === 'lock' && !confirm(`Lock ${P().pcName()}?`)) return;
       navigator.vibrate?.(12);
+      if (ev.t === 'action') return quickAction(ev.a);
       send(ev);
     }));
+    pollStatus();
     if (start === 'deck') remote.querySelector('.rtabs [data-tab="deck"]').click();
     setupPad($('#rPad', remote));
     setupTyping($('#rType', remote), $('#rEnter', remote));

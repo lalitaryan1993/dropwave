@@ -893,6 +893,7 @@ class PhoneHub {
       return { ok: false, ask: true, error: 'Waiting for the PC to allow it' };
     }
     if (!ev || typeof ev !== 'object' || ev.t === 'hello') return { ok: true };
+    if (ev.t === 'status') return this.#status(); // a glance, not control: doesn't mark the phone as "in control"
     const first = Date.now() - (this.lastRemote.get(from.id) || 0) > 4000;
     this.lastRemote.set(from.id, Date.now());
     if (first) { const p = this.phones.get(from.id); if (p) this.#emit(p); this.#pushRemote(); }
@@ -906,10 +907,30 @@ class PhoneHub {
   #action(a) {
     if (process.platform !== 'win32') return { ok: false, error: 'Works on Windows PCs for now' };
     const run = (cmd, args) => spawn(cmd, args, { windowsHide: true, detached: true, stdio: 'ignore' }).unref();
+    // Restart / Shut down give the person at the PC 30 seconds (Windows shows the countdown),
+    // and the phone's Cancel button stops it.
+    const why = 'DropWave: asked from a phone. Save your work.';
     if (a === 'lock') run('rundll32.exe', ['user32.dll,LockWorkStation']);
     else if (a === 'sleep') run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::SetSuspendState('Suspend', $false, $false)"]);
+    else if (a === 'restart') run('shutdown.exe', ['/r', '/t', '30', '/c', why]);
+    else if (a === 'shutdown') run('shutdown.exe', ['/s', '/t', '30', '/c', why]);
+    else if (a === 'abort') run('shutdown.exe', ['/a']);
     else return { ok: false, error: 'Unknown action' };
     return { ok: true };
+  }
+
+  /** CPU, memory, disk and battery, for the phone's Deck. */
+  async #status() {
+    const os = require('node:os');
+    const ticks = () => os.cpus().reduce((s, c) => { const t = c.times; s.idle += t.idle; s.all += t.user + t.nice + t.sys + t.idle + t.irq; return s; }, { idle: 0, all: 0 });
+    const a = ticks(); await new Promise((r) => setTimeout(r, 400)); const b = ticks();
+    const cpu = Math.round(100 * (1 - (b.idle - a.idle) / Math.max(1, b.all - a.all)));
+    const memTotal = os.totalmem(), memUsed = memTotal - os.freemem();
+    let disk = null;
+    try { const s = await fsp.statfs(process.env.SystemDrive ? process.env.SystemDrive + '\\' : '/'); disk = { total: s.blocks * s.bsize, free: s.bavail * s.bsize }; } catch {}
+    let battery = null;
+    if (this.o.battery) { try { battery = await this.o.battery(); } catch {} }
+    return { ok: true, status: { cpu, mem: { used: memUsed, total: memTotal }, disk, battery, uptime: Math.round(os.uptime()), name: os.hostname() } };
   }
 }
 

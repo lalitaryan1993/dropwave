@@ -18,6 +18,8 @@ The reasoning and sources behind this plan: [reports/DropWave growth and earning
   - PC screen → TV over WebRTC (VP8; pick a screen or one window; Smooth / Balanced / Sharp)
   - Phone screen → TV: the phone's hardware H.264 played by the TV's own hardware decoder
 - Locked phone reconnects to the PC by itself (README "Stays connected")
+- Phone's Deck: Restart and Shut down (30-second warning on the PC, Cancel from the phone), and a PC status card (processor, memory, disk, battery, time on)
+- Wake PC from the phone (Wake-on-LAN): a Wake button on a saved PC that's off; needs a cable to the router and Wake-on-LAN on in the BIOS
 - Store build: updates come from the Microsoft Store
 
 - PC TV remote: responsive layout and a mouse pad
@@ -52,6 +54,7 @@ The biggest thing stopping people is **install warnings**, not missing features.
 - [ ] Play Store build without the risky permissions (no remote control, all-files access, APK installs or self-updater); full build stays on GitHub
 - [ ] F-Droid build without Google libraries (IzzyOnDroid likely won't accept AI-assisted code)
 - [ ] Launch: Show HN, a Hindi demo video, one-line pitch "SHAREit without the ads, plus your PC and TV"
+- [ ] Phone as the PC's remote (ideas from PCLink, a phone-to-PC remote app): Now Playing on the phone (title and cover from the PC, with controls); browse and download the PC's files from the phone (only folders picked on the PC); Schedule and Scenes ("shut down at 1 AM", "Movie mode"), a good first Supporter unlock
 - [ ] Phone to phone: resume after a drop, skip files already received
 - [ ] Choose SIM for calls and SMS (dual SIM)
 - [ ] Windows on ARM build
@@ -85,7 +88,7 @@ Prices are starting points to test, not proven numbers.
 
 ## Other ideas (not scheduled)
 
-Scam Shield, Wake PC from phone, keep photo dates, Bluetooth mouse/keyboard, Help Mode for parents, tablet as second screen, clipboard history, battery alerts, taskbar panel, photo map, Samsung/LG TV remote, storage cleaner.
+Scam Shield, keep photo dates, Bluetooth mouse/keyboard, Help Mode for parents, tablet as second screen, clipboard history, battery alerts, taskbar panel, photo map, Samsung/LG TV remote, storage cleaner.
 
 ## Known limits
 

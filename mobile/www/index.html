@@ -32,6 +32,8 @@
   .dot { width:8px; height:8px; border-radius:50%; background:var(--line2); flex:none; }
   .dot.on { background:var(--good); box-shadow:0 0 8px var(--good); }
   .x { color:var(--faint); padding:8px; font-size:18px; }
+  .wake { flex:none; padding:8px 12px; border-radius:999px; font-size:13px; font-weight:700; color:var(--accent); border:1px solid var(--line2); }
+  .wake:active { transform:scale(.96); }
   .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:48px; padding:0 18px; border-radius:14px; font-weight:600; width:100%; }
   .btn.primary { color:#fff; background:linear-gradient(120deg,var(--accent),var(--accent2)); box-shadow:0 10px 26px -10px var(--glow); }
   .btn.soft { background:var(--raised); border:1px solid var(--line2); }
@@ -171,14 +173,27 @@
     location.href = 'client.html';
   }
 
+  // Wake a saved PC that's off or asleep (Wake-on-LAN), then keep looking until it answers.
+  async function wake(pc) {
+    try {
+      await DW.wakePc({ targets: pc.wake });
+      toast(`Waking ${pc.name}… It connects by itself when it’s on`);
+      watchForPcs();
+    } catch (e) { toast(e?.message || 'Couldn’t send the wake signal'); }
+  }
+
   function card(pc, { online, onClick, onRemove }) {
     const h = hue(pc.id);
     const b = document.createElement('button');
     b.className = 'card';
     b.innerHTML = `<span class="av" style="background:linear-gradient(140deg,hsl(${h} 80% 62%),hsl(${(h+50)%360} 85% 52%))"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
       <span class="meta"><div class="n">${esc(pc.name)}</div><div class="s">${pc.fp ? '🔒 ' : ''}${pc.base === USB ? 'USB cable' : esc(pc.base.replace('http://', ''))}</div></span>
-      <span class="dot ${online ? 'on' : ''}"></span>${onRemove ? '<span class="x" data-x>×</span>' : ''}`;
-    b.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) { e.stopPropagation(); onRemove(); } else onClick(); });
+      ${!online && DW && pc.wake?.length ? '<span class="wake" data-wake>Wake</span>' : ''}<span class="dot ${online ? 'on' : ''}"></span>${onRemove ? '<span class="x" data-x>×</span>' : ''}`;
+    b.addEventListener('click', (e) => {
+      if (e.target.closest('[data-x]')) { e.stopPropagation(); onRemove(); }
+      else if (e.target.closest('[data-wake]')) { e.stopPropagation(); wake(pc); }
+      else onClick();
+    });
     return b;
   }
 
@@ -229,7 +244,7 @@
     savePcs();
     const s = await hello(apiBase(pc), pc.key, 4000); // over HTTPS when the PC supports it
     if (!s) return toast('Couldn’t open an encrypted connection to that PC. Try again.');
-    if (s.authed) return open(pc);
+    if (s.authed) { if (s.wake) pc.wake = s.wake; return open(pc); }
     askPin(pc);
   }
 
@@ -356,7 +371,7 @@
       if (h.tls && pc.fp && pc.fp !== h.tls.fp) return;
       if (!(await secure(pc, h))) return;
       const s = await hello(apiBase(pc), pc.key, 3000);
-      if (s?.authed) pc.ok = true;
+      if (s?.authed) { pc.ok = true; if (s.wake) pc.wake = s.wake; }
     }));
     // A saved PC didn't answer: its address may have changed (new IP from the router). Find it again.
     const missing = pcs.filter((p) => !p.ok);
@@ -369,7 +384,7 @@
         const h = await hello(pc.base);
         if (!h || h.pc.id !== pc.id || (h.tls && pc.fp && pc.fp !== h.tls.fp) || !(await secure(pc, h))) continue;
         const s = await hello(apiBase(pc), pc.key, 3000);
-        if (s?.authed) pc.ok = true;
+        if (s?.authed) { pc.ok = true; if (s.wake) pc.wake = s.wake; }
       }
     }
     // Still missing: try the other addresses it had before (another network, Tailscale).
@@ -381,7 +396,7 @@
         if ((h.tls && pc.fp && pc.fp !== h.tls.fp) || !(await secure(pc, h))) { pc.base = was; continue; }
         online.add(pc.id);
         const s = await hello(apiBase(pc), pc.key, 3000);
-        if (s?.authed) { pc.ok = true; break; }
+        if (s?.authed) { pc.ok = true; if (s.wake) pc.wake = s.wake; break; }
       }
     }));
     savePcs();
@@ -401,7 +416,10 @@
 
   // Looks for the saved PCs every 10 s while this screen is in front, and every 15–60 s in the
   // background (the background service keeps the app running). Reloads to connect when one answers.
+  let watching = false;
   function watchForPcs() {
+    if (watching) return; // already looking (Wake also starts it)
+    watching = true;
     const back = new URLSearchParams(location.search).has('back');
     if (back) DW?.keepAlive({ on: true, text: 'Reconnecting to your PC…' }).catch(() => {});
     let tries = 0;

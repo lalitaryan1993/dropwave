@@ -291,6 +291,25 @@ const vcamExe = () => { const p = path.join(vcamDir(), 'dwcam.exe'); return proc
 const VCAM_FRAME = 1280 * 720 * 3 / 2;
 let vcam = null; // { child, ready }
 const vcamPush = (s) => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('vcam-state', s); };
+// A laptop's battery for the phone's "PC status" (null on desktops). Windows can take seconds to
+// answer, so the phone always gets the last known value at once and it refreshes in the background,
+// at most once a minute.
+let batteryCache = { at: 0, v: null, busy: false };
+function pcBattery() {
+  if (process.platform !== 'win32') return Promise.resolve(null);
+  if (Date.now() - batteryCache.at > 60000 && !batteryCache.busy) {
+    batteryCache.busy = true;
+    const ps = '$b = Get-CimInstance Win32_Battery | Select-Object -First 1; if ($b) { "$($b.EstimatedChargeRemaining) $($b.BatteryStatus)" }';
+    require('node:child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { windowsHide: true, timeout: 15000 }, (err, out) => {
+      const [pct, st] = String(out || '').trim().split(/\s+/).map(Number);
+      // BatteryStatus: 2 on mains, 3 full, 6–9 charging; the rest means running on battery
+      const v = !err && Number.isFinite(pct) ? { pct, charging: [2, 3, 6, 7, 8, 9].includes(st) } : null;
+      batteryCache = { at: Date.now(), v, busy: false };
+    });
+  }
+  return Promise.resolve(batteryCache.v);
+}
+
 function vcamStatus() {
   const exe = vcamExe();
   if (!exe) return Promise.resolve({ status: 'missing', on: false });
@@ -1248,6 +1267,7 @@ app.whenReady().then(async () => {
     mirrorFrame: (id, type, pts, data) => sendFrame(mirrorWins.get(id), type, pts, data),
     mirrorState: (id, s) => { const w = mirrorWins.get(id); if (w && !w.isDestroyed()) w.webContents.send('mirror-state', s); },
     inputLog: process.env.DROPWAVE_INPUT_LOG,
+    battery: pcBattery,
   });
   phoneHub.start();
   registerIpc();

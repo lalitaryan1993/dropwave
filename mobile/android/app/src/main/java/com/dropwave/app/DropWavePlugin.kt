@@ -1011,6 +1011,32 @@ class DropWavePlugin : Plugin() {
         call.resolve(JSObject().put("tv", tv))
     }
 
+    /**
+     * Wakes a PC that is switched off or asleep (Wake-on-LAN): the "magic packet" (6 × 0xFF, then the
+     * PC's MAC 16 times) as a UDP broadcast on ports 9 and 7. Needs Wake-on-LAN on in the PC's BIOS
+     * and network card, and usually a cable to the router.
+     */
+    @PluginMethod
+    fun wakePc(call: PluginCall) {
+        val targets = call.getArray("targets")?.toList<org.json.JSONObject>() ?: return call.reject("Nothing to wake")
+        Thread {
+            var sent = 0
+            java.net.DatagramSocket().use { s ->
+                s.broadcast = true
+                for (t in targets) {
+                    val mac = t.optString("mac").split(':', '-').mapNotNull { it.toIntOrNull(16)?.toByte() }
+                    if (mac.size != 6) continue
+                    val pkt = ByteArray(6) { 0xFF.toByte() } + List(16) { mac }.flatten()
+                    for (addr in listOf(t.optString("bcast"), "255.255.255.255").filter { it.isNotBlank() }.distinct())
+                        for (port in listOf(9, 7)) runCatching {
+                            s.send(java.net.DatagramPacket(pkt, pkt.size, java.net.InetAddress.getByName(addr), port)); sent++
+                        }
+                }
+            }
+            if (sent > 0) call.resolve(JSObject().put("sent", sent)) else call.reject("Couldn’t send the wake signal")
+        }.start()
+    }
+
     @PluginMethod
     fun tvHostStart(call: PluginCall) {
         try { TvHost.start(context) } catch (e: Exception) { return call.reject(e.message ?: "Couldn’t start") }

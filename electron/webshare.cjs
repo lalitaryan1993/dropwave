@@ -22,6 +22,21 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 
+/** This PC's network cards (MAC + broadcast address), so a paired phone can wake it later. Wired first. */
+function wakeTargets() {
+  const out = [];
+  for (const [name, list] of Object.entries(os.networkInterfaces())) {
+    if (/virtual|vmware|vbox|hyper-v|vethernet|loopback|tailscale|zerotier|bluetooth/i.test(name)) continue;
+    for (const a of list || []) {
+      if (a.family !== 'IPv4' || a.internal || !a.mac || a.mac === '00:00:00:00:00:00') continue;
+      const ip = a.address.split('.').map(Number), mask = a.netmask.split('.').map(Number);
+      const bcast = ip.map((b, i) => (b | (~mask[i] & 255))).join('.');
+      out.push({ mac: a.mac, bcast, wired: !/wi-?fi|wlan|wireless/i.test(name) });
+    }
+  }
+  return out.sort((x, y) => y.wired - x.wired).slice(0, 4);
+}
+
 const DEFAULT_WEB_PORT = 47823;
 const COOKIE = 'dropwave_key';
 const CLIENT_GRACE_MS = 6000;
@@ -279,7 +294,9 @@ class WebShare extends EventEmitter {
     if (p === '/api/hello') {
       const me = this.o.me();
       // tls: where the encrypted server is and the certificate fingerprint the app should pin.
-      return json(res, 200, { app: 'dropwave', pc: { id: me.id, name: me.name }, authed: this.#authed(req), tls: this.tlsInfo, secure: !!req.socket.encrypted });
+      const authed = this.#authed(req);
+      // wake: for a paired phone only, what it needs to switch this PC on later (Wake-on-LAN).
+      return json(res, 200, { app: 'dropwave', pc: { id: me.id, name: me.name }, authed, tls: this.tlsInfo, secure: !!req.socket.encrypted, ...(authed ? { wake: wakeTargets() } : {}) });
     }
     if (p === '/api/login' && req.method === 'POST') {
       const body = await readJson(req, 1024);

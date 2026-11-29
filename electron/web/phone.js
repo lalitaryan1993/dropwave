@@ -726,20 +726,26 @@
     if (on) { const t = $('#rDictT', remote); t.textContent = 'Listening…'; t.classList.add('idle'); }
   }
 
+  // Android's recognizer ends after a pause, and between sessions it can briefly report "busy" or
+  // "client" errors. Those (and silence) just start the next session; only real problems stop.
+  const PAUSE = new Set(['5', '6', '7', '8', '11']); // client, speech timeout, no match, busy, server disconnected
   async function dictLoop(gen) {
+    let fails = 0;
     while (remote && dict.on && gen === dict.gen) {
       try {
         const r = await DW.dictate({ lang: dictLang() });
         if (!remote || gen !== dict.gen) break;
+        fails = 0;
         if (r?.text) typeSpoken(r.text);
         const t = $('#rDictT', remote);
         if (t && dict.on) { t.textContent = 'Listening…'; t.classList.add('idle'); }
       } catch (e) {
         if (!remote || gen !== dict.gen) break;
-        const m = e?.message || '';
+        const m = e?.message || '', code = String(e?.code ?? '');
         if (m === 'mic') { P().toast('Allow the microphone, then tap the mic again'); stopDictation(); break; }
-        if (/Didn’t catch/.test(m)) { await new Promise((ok) => setTimeout(ok, 250)); continue; } // silence: keep listening
-        P().toast(m || 'Voice stopped'); stopDictation(); break;
+        const pause = PAUSE.has(code) || /Didn’t catch|Voice stopped \((5|6|7|8|11)\)/.test(m);
+        if (pause && ++fails < 8) { await new Promise((ok) => setTimeout(ok, code === '8' || /\(8\)/.test(m) ? 600 : 200)); continue; }
+        P().toast(pause ? 'Voice stopped. Tap the mic to start again' : m || 'Voice stopped'); stopDictation(); break;
       }
     }
   }

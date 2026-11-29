@@ -1243,7 +1243,7 @@ class DropWavePlugin : Plugin() {
     // Speech recognition, shared by the TV's voice search ("tv" events) and Dictate ("dictation" events).
     private var speech: android.speech.SpeechRecognizer? = null
 
-    private fun listenOnce(call: PluginCall, event: String, rich: Boolean) {
+    private fun listenOnce(call: PluginCall, event: String, rich: Boolean, dictation: Boolean = false) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.RECORD_AUDIO), 7350)
             return call.reject("mic", "mic")
@@ -1255,6 +1255,7 @@ class DropWavePlugin : Plugin() {
             val r = android.speech.SpeechRecognizer.createSpeechRecognizer(context)
             speech = r
             var done = false
+            var heard = "" // the latest partial text: some phones end with "no match" after showing words
             r.setRecognitionListener(object : android.speech.RecognitionListener {
                 override fun onReadyForSpeech(p: android.os.Bundle?) { if (rich) emitOnly(event, JSObject().put("type", "listening")) }
                 override fun onBeginningOfSpeech() {}
@@ -1263,19 +1264,29 @@ class DropWavePlugin : Plugin() {
                 override fun onEndOfSpeech() { if (rich) emitOnly(event, JSObject().put("type", "heard")) }
                 override fun onError(e: Int) {
                     if (done) return; done = true
-                    call.reject(when (e) { android.speech.SpeechRecognizer.ERROR_NO_MATCH, android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Didn’t catch that. Try again."; android.speech.SpeechRecognizer.ERROR_NETWORK, android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Voice needs internet on this phone"; android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Allow the microphone for DropWave"; else -> "Voice stopped ($e)" })
+                    if (dictation && heard.isNotBlank()) return call.resolve(JSObject().put("text", heard))
+                    // The code goes with the message, so the page can tell a pause from a real problem.
+                    call.reject(when (e) { android.speech.SpeechRecognizer.ERROR_NO_MATCH, android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Didn’t catch that. Try again."; android.speech.SpeechRecognizer.ERROR_NETWORK, android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Voice needs internet on this phone"; android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Allow the microphone for DropWave"; else -> "Voice stopped ($e)" }, e.toString())
                 }
                 override fun onResults(b: android.os.Bundle?) {
                     if (done) return; done = true
-                    val t = b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                    if (t.isBlank()) call.reject("Didn’t catch that. Try again.") else call.resolve(JSObject().put("text", t))
+                    val t = b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().ifBlank { heard }
+                    if (t.isBlank()) call.reject("Didn’t catch that. Try again.", "7") else call.resolve(JSObject().put("text", t))
                 }
                 override fun onPartialResults(b: android.os.Bundle?) {
-                    b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { emitOnly(event, JSObject().put("type", "partial").put("text", it)) }
+                    b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { heard = it; emitOnly(event, JSObject().put("type", "partial").put("text", it)) }
                 }
                 override fun onEvent(t: Int, p: android.os.Bundle?) {}
             })
-            r.startListening(Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            if (dictation) {
+                // Dictation: don't stop at the first short pause (many phones still end after a few seconds;
+                // the page then starts listening again).
+                intent.putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
+                intent.putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
+                intent.putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 6000L)
+            }
+            r.startListening(intent
                 .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
@@ -1292,7 +1303,7 @@ class DropWavePlugin : Plugin() {
 
     /** Dictate: listen once, partial text as "dictation" events, final text as the result. */
     @PluginMethod
-    fun dictate(call: PluginCall) = listenOnce(call, "dictation", false)
+    fun dictate(call: PluginCall) = listenOnce(call, "dictation", false, dictation = true)
 
     @PluginMethod
     fun dictateStop(call: PluginCall) { activity.runOnUiThread { speech?.stopListening() }; call.resolve() }

@@ -15,11 +15,21 @@ class MainActivity : BridgeActivity() {
         // On a TV, a screen that arrives plays with its sound straight away.
         bridge.webView.settings.mediaPlaybackRequiresUserGesture = false
         notifTapped(intent)
+        openTapped(intent)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         notifTapped(intent)
+        openTapped(intent)
+    }
+
+    /** The Scan code tile or shortcut: open the scanner in the page. */
+    private fun openTapped(i: android.content.Intent?) {
+        if (i?.getStringExtra("open") != "codes") return
+        i.removeExtra("open")
+        android.util.Log.i(TAG, "open: code scanner")
+        DropWavePlugin.openCodes()
     }
 
     /** "Answer" on the ringing call notification opened the app: tell the page to answer. */

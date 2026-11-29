@@ -447,6 +447,12 @@
         <svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
       </button>
 
+      <button class="p2pcard tvcard hidden" id="codesCard">
+        <span class="orb"><span></span><span></span><b><svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg></b></span>
+        <span class="tx"><b>Scan codes<span class="new">NEW</span></b><small>QR, barcodes, UPI, Wi-Fi · type into the PC</small></span>
+        <svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+
       <div class="sec-h">Send to</div>
       <div id="targets" class="targets"></div>
 
@@ -745,6 +751,7 @@
   // Phone to phone (Android app only): its own Wi-Fi + QR, no PC needed.
   if (APP) { $('#p2pCard').classList.remove('hidden'); $('#p2pCard').addEventListener('click', () => { location.href = 'p2p.html'; }); }
   if (APP) { $('#tvCard').classList.remove('hidden'); $('#tvCard').addEventListener('click', () => { location.href = 'tv.html'; }); }
+  if (APP) { $('#codesCard').classList.remove('hidden'); $('#codesCard').addEventListener('click', () => window.DWCodes?.open()); }
   if (APP) { $('#castCard').classList.remove('hidden'); $('#castCard').addEventListener('click', () => { location.href = 'cast.html'; }); }
   $('#lookBtn').addEventListener('click', () => window.DWLook?.open());
   if (APP) { $('#switchBtn').classList.remove('hidden'); $('#switchBtn').addEventListener('click', () => APP.switchPC()); }
@@ -1405,5 +1412,6 @@
 </script>
 <script src="phone.js?v=1.10.0"></script>
 <script src="scan.js?v=1.10.0"></script>
+<script src="codes.js?v=1.12"></script>
 </body>
 </html>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#6D5DFC"
+        android:pathData="M24,24m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0" />
+    <!-- glyph: 24 units scaled 1x, centered at 12..36 -->
+    <group
+        android:translateX="12"
+        android:translateY="12">
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M3,8V5a2,2 0,0 1,2 -2h3M16,3h3a2,2 0,0 1,2 2v3M21,16v3a2,2 0,0 1,-2 2h-3M8,21H5a2,2 0,0 1,-2 -2v-3" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M7,7h4v4H7ZM13,7h4v4h-4ZM7,13h4v4H7ZM13,13h2v2h-2ZM15,15h2v2h-2Z" />
+    </group>
+</vector>

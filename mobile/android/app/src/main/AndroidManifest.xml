@@ -26,6 +26,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <!-- On Android TV / Google TV: DropWave TV, ready to show a PC's or phone's screen -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -115,6 +116,16 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/dropwave_widget" />
         </receiver>
+        <service
+            android:name=".ScanTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_scan_code"
+            android:label="Scan code"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <service
             android:name=".ClipTile"
             android:exported="true"

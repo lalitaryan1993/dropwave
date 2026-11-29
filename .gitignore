@@ -7,6 +7,7 @@ release/
 mobile/www/client.html
 mobile/www/rtc.js
 mobile/www/ring.js
+mobile/www/codes.js
 mobile/www/phone.js
 mobile/www/*.png
 mobile/android/app/build/

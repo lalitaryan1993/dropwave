@@ -99,6 +99,11 @@
     <span class="meta"><span class="n">Show on TV</span><span class="s">Photos and videos from this phone on the big screen.</span></span>
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint)"><path d="M9 18l6-6-6-6"/></svg>
   </button>
+  <button class="card" id="codesCard" onclick="window.DWCodes && DWCodes.open()">
+    <span class="av" style="background:linear-gradient(140deg,#10b981,#06b6d4)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg></span>
+    <span class="meta"><span class="n">Scan a QR or barcode</span><span class="s">QR, barcodes, UPI, Wi-Fi. No PC needed.</span></span>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint)"><path d="M9 18l6-6-6-6"/></svg>
+  </button>
   <div id="vaultBox" class="hidden"></div>
   <details id="vaultAdd" class="hidden" style="margin:8px 0 4px">
     <summary style="font-size:13.5px;font-weight:600;cursor:pointer">🗄️ Keep something for the PC</summary>
@@ -140,12 +145,16 @@
 </div></div>
 
 <script src="vault.js"></script>
+<script src="codes.js"></script>
 <script>
 (() => {
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   const hue = (id = '') => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
   const DW = window.Capacitor?.Plugins?.DropWave;
+  // Opened from the "Scan code" tile or shortcut: show the scanner here, and stay on this screen.
+  let scanning = false;
+  DW?.addListener('openCodes', () => { scanning = true; const go = () => (window.DWCodes ? window.DWCodes.open() : setTimeout(go, 150)); go(); });
   const AppP = window.Capacitor?.Plugins?.App;
   const PORT = 47823;
   const USB = `http://127.0.0.1:${PORT}`; // a PC with USB on forwards the phone's 127.0.0.1 to itself (adb reverse)
@@ -404,7 +413,7 @@
     // Open the most recently used PC that answers (the last one may be off while another is on).
     const recent = (a, b) => (b.lastUsed || 0) - (a.lastUsed || 0);
     const ready = pcs.filter((p) => p.ok).sort(recent)[0];
-    if (!pick && ready) return open(ready);
+    if (!pick && !scanning && ready) return open(ready);
     // No PC to open: an item shared into the app now goes in the Vault instead of getting lost.
     keepShared();
     DW?.addListener('shared', keepShared);

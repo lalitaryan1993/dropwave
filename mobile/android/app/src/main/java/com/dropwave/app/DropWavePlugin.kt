@@ -1095,6 +1095,66 @@ class DropWavePlugin : Plugin() {
     @PluginMethod
     fun tvPhoneScreenStop(call: PluginCall) { MirrorService.stop(context); call.resolve() }
 
+    // ---------- Scan codes (QR, barcodes, UPI, Wi-Fi...) ----------
+
+    @PluginMethod
+    fun scanCode(call: PluginCall) {
+        CodeScan.scan(activity) { code, err ->
+            if (code != null) call.resolve(JSObject().put("code", code))
+            else if (err == "cancelled") call.reject("cancelled", "cancelled")
+            else call.reject(err ?: "Couldn’t open the scanner")
+        }
+    }
+
+    @PluginMethod
+    fun scanCodeImage(call: PluginCall) {
+        val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+        startActivityForResult(call, i, "codeImagePicked")
+    }
+
+    @com.getcapacitor.annotation.ActivityCallback
+    private fun codeImagePicked(call: PluginCall?, result: androidx.activity.result.ActivityResult) {
+        call ?: return
+        val uri = result.data?.data
+        if (result.resultCode != android.app.Activity.RESULT_OK || uri == null) return call.reject("cancelled", "cancelled")
+        CodeScan.scanImage(context, uri) { codes, err ->
+            if (codes == null) call.reject(err ?: "Couldn’t read that photo")
+            else if (codes.length() == 0) call.reject("No code found in that picture")
+            else call.resolve(JSObject().put("codes", codes))
+        }
+    }
+
+    private fun codeResult(call: PluginCall, err: String?) { if (err != null) call.reject(err) else call.resolve() }
+
+    @PluginMethod
+    fun codeWifi(call: PluginCall) {
+        val ssid = call.getString("ssid") ?: ""
+        val pw = call.getString("password") ?: ""
+        val sec = call.getString("security") ?: "open"
+        activity.runOnUiThread {
+            val msg = CodeScan.addWifi(activity, ssid, pw, sec)
+            call.resolve(JSObject().put("message", msg))
+        }
+    }
+
+    @PluginMethod
+    fun codeContact(call: PluginCall) {
+        val c = call.getObject("contact") ?: return call.reject("No contact")
+        activity.runOnUiThread { codeResult(call, CodeScan.addContact(activity, c)) }
+    }
+
+    @PluginMethod
+    fun codeEvent(call: PluginCall) {
+        val e = call.getObject("event") ?: return call.reject("No event")
+        activity.runOnUiThread { codeResult(call, CodeScan.addEvent(activity, e)) }
+    }
+
+    @PluginMethod
+    fun openUri(call: PluginCall) {
+        val u = call.getString("uri") ?: return call.reject("No link")
+        activity.runOnUiThread { codeResult(call, CodeScan.open(activity, u)) }
+    }
+
     // ---------- Show on TV (Chromecast built-in) ----------
 
     @PluginMethod
@@ -1334,6 +1394,13 @@ class DropWavePlugin : Plugin() {
         /** To the page only. */
         fun emitOnly(event: String, data: JSObject) {
             instance?.notifyListeners(event, data, false)
+        }
+
+        /** The Quick Settings tile / launcher shortcut asked for the code scanner. */
+        fun openCodes() {
+            val p = instance
+            Log.i(TAG, "openCodes -> page (plugin ${if (p == null) "not loaded" else "ready"})")
+            p?.notifyListeners("openCodes", JSObject(), true)
         }
 
         /** A Download/Decline tap on a notification, passed to the page as "notifAction". */

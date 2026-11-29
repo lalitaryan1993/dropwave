@@ -65,6 +65,12 @@
     go();
   });
 
+  // Quick Settings tile / launcher shortcut: open the code scanner.
+  DW?.addListener('openCodes', () => {
+    const go = () => (window.DWCodes ? window.DWCodes.open() : setTimeout(go, 150));
+    go();
+  });
+
   // Back: close the photo/video viewer if open, otherwise keep DropWave running in the background.
   AppP?.addListener('backButton', () => { if (window.dwBack && window.dwBack()) return; DW?.minimize(); });
 })();

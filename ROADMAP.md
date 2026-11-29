@@ -10,22 +10,7 @@ The reasoning and sources behind this plan: [reports/DropWave growth and earning
 | 1.6 – 1.9 | Phone on PC: notifications and replies, SMS, call popups, OTP copy, webcam and mic, screen mirroring and control, apps in PC windows, PC↔PC/phone file transfer |
 | 1.10 | Print and scan, one mouse for two PCs, 3D Nearby view, copy/paste files between PCs |
 | 1.11 | Phone to phone without internet (own hotspot + QR, iPhone via browser, ask before receiving, trusted phones, Nearby without QR), TV remote for Android/Google TV on phone and PC (voice, typing, apps, several TVs), Vault (send later), new look (themes, accents, font) |
-
-## Done, not released yet
-
-- **Show on TV** (phone and PC): photos, videos and music to TVs with Chromecast built-in, with slideshow, seek and volume
-- **DropWave TV** (the app on Android TV, Android 9+ build for older sticks): shows a PC's or phone's whole screen with sound; stays ready in the background and starts with the TV
-  - PC screen → TV over WebRTC (VP8; pick a screen or one window; Smooth / Balanced / Sharp)
-  - Phone screen → TV: the phone's hardware H.264 played by the TV's own hardware decoder
-- Locked phone reconnects to the PC by itself (README "Stays connected")
-- Phone's Deck: Restart and Shut down (30-second warning on the PC, Cancel from the phone), and a PC status card (processor, memory, disk, battery, time on)
-- Wake PC from the phone (Wake-on-LAN): a Wake button on a saved PC that's off; needs a cable to the router and Wake-on-LAN on in the BIOS
-- Store build: updates come from the Microsoft Store
-
-- PC TV remote: responsive layout and a mouse pad
-- TV apps open through https links (no more disconnects) and auto-reconnect
-- WhatsApp / app call popup that stayed after the call ended, plus a hide button
-- Duplicate `call:dismiss` handler removed
+| 1.12 | Calls that ring (ringtone, incoming screen, modern phone call screen, video call from the PC, background ring with Answer / Decline), Show on TV (Chromecast) and DropWave TV for Android TV (PC or phone screen), Scan codes (QR / barcodes, UPI safety, type into the PC, Quick Settings tile), phone as the PC's remote (Restart, Shut down, PC status, Wake PC), locked phone reconnects by itself, Store updates |
 
 ## Main idea
 
@@ -40,7 +25,7 @@ The biggest thing stopping people is **install warnings**, not missing features.
 - [x] Microsoft Store developer account and the name "DropWave" reserved (28 Nov 2026, Store ID 9MT1LJ95VB1H; submit within 3 months)
 - [x] First Microsoft Store submission (1.11.0, sent for certification 28 Nov 2026; English + Hindi listings) (free for individuals; the Store signs it, so no SmartScreen warning)
 - [ ] Play Console account ($25, also covers Android developer verification)
-- [ ] Release the done-but-unreleased fixes (1.11.1)
+- [x] Release the done-but-unreleased work (1.12.0, 29 Nov 2026)
 - [x] Reconnect fix: the locked phone keeps looking for the PC and rejoins by itself; opens any saved PC that is on (README "Stays connected")
 - [ ] Reliability check on a real Windows restart, sleep and Windows update (needs the user's PC restart)
 - [ ] SignPath: not approved yet (28 Nov 2026, too little public visibility). Reapply after stars, users and a few articles/videos

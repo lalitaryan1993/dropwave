@@ -10,7 +10,7 @@
 
 <br />
 
-[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-v1.11.0-6d5dfc?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
+[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-v1.12.0-6d5dfc?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
 &nbsp;
 [![Get the Android app](https://img.shields.io/badge/Android%20app-APK-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
 
@@ -60,7 +60,22 @@
   <sub><b>Safe by default:</b> when a bank or UPI app opens on the phone, control from the PC switches itself off.</sub>
 </p>
 
-## 🆕 New in 1.11: phone to phone, TV remote, Vault
+## 🆕 New in 1.12: calls that ring, your screen on the TV, a code scanner
+
+<table>
+<tr>
+<td width="33%" valign="top"><b>📞 Calls that ring like a phone</b><br />A ringtone and a full incoming-call screen on the PC and the phone, a "ringing" tone for the caller, and <b>Video call</b> from the PC to the phone. On the phone: speaker, flip camera, mute, camera off, call quality and a self-view you can drag. When DropWave is in the background, the phone rings with <b>Answer / Decline</b> on the notification.</td>
+<td width="33%" valign="top"><b>📺 Your screen on the TV</b><br /><b>Show on TV</b> from the phone and the PC: photos, videos and music on a TV with Chromecast built-in, with slideshow, seek and volume. <b>DropWave TV</b> for Android TV (Android 9+): the PC's whole screen (pick a screen or one window, Smooth / Balanced / Sharp) or the phone's screen, with sound. It waits in the background and starts with the TV.</td>
+<td width="33%" valign="top"><b>🔳 Scan codes</b><br />QR codes and barcodes from the camera or a photo: open links with a safety check, join Wi-Fi, save contacts and events, search products. UPI codes show the payee and amount first; DropWave never pays by itself. <b>Type into the PC</b> turns the phone into a shop's barcode gun for Excel or billing. A <b>Scan code</b> tile in Quick Settings and an app shortcut.</td>
+</tr>
+</table>
+
+**Also in 1.12:**
+- 🎛️ **The phone as the PC's remote**: Restart and Shut down from the Deck (with a 30-second warning on the PC and Cancel), a PC status card (processor, memory, disk, battery), and **Wake PC** from the phone (Wake-on-LAN, needs a cable to the router).
+- 🔌 **Stays connected**: a locked phone keeps looking for the PC and rejoins by itself, and opens any saved PC that's on.
+- 🔧 PC TV remote with a mouse pad and a layout that fits any window; TV apps open more reliably; a WhatsApp call popup that stayed after the call; the Microsoft Store version updates from the Store.
+
+## New in 1.11: phone to phone, TV remote, Vault
 
 <table>
 <tr>
@@ -117,15 +132,17 @@ DropWave started as the fastest way to move files around the house, and it does 
 ## 🚀 Install in 2 minutes
 
 ### 💻 On the Windows PC
-1. Open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.11.0.exe`**.
+1. Open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.12.0.exe`**.
 2. Run it. Windows may show a blue box, **“Windows protected your PC”**: click **More info → Run anyway**. *(Why? See below.)*
 3. Click **Next → Install**. DropWave opens and shows a QR code. It updates itself from then on.
 
 ### 📱 On the Android phone (Android 10+)
-1. On the phone, open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Android-1.11.0.apk`**. (Or send it from the PC with DropWave.)
+1. On the phone, open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Android-1.12.0.apk`**. (Or send it from the PC with DropWave.)
 2. Open the file. Android asks to **allow installs from this source** (Chrome / Files): turn it on, go back, tap **Install**.
 3. If **Play Protect** says it doesn't know the app: **More details → Install anyway**. *(Why? See below.)*
 4. Open DropWave. It finds your PC on the Wi-Fi by itself; enter the PIN shown on the PC once. Then, in **Privacy**, turn on only what you want to share.
+
+> 📺 **Android TV / Google TV (Android 9+):** install **`DropWave-TV-1.12.0.apk`** on the TV (for example with the Downloader app or from a USB stick). It opens as DropWave TV and waits for a PC or phone screen.
 
 > Phone and PC on the **same Wi-Fi**, no internet needed. **More PCs?** Install on each, they find each other. **iPhones and smart TVs** need nothing: click **Phone or TV** on the PC and scan the QR code.
 
@@ -144,7 +161,7 @@ The warnings are about **where the app comes from, not about what it does**:
 - 🏠 **No server, no account, no tracking.** DropWave only talks to your own devices on your Wi-Fi. It has no analytics and no ads. (Internet is used only for: update checks on GitHub, the TV remote's voice search (the phone's Google speech service), and, if you use phone apps over a USB cable, a one-time download of Google's official adb tool.)
 - 🔐 **Encrypted, and you're asked first.** A PIN to pair, *Accept* before every file, phones ask before they send, TLS 1.3 with pinned certificates, X25519 + AES-256-GCM between PCs.
 - 🎚️ **Nothing is shared until you switch it on.** Every permission on the phone has its own switch in *Privacy*, and you can turn everything off in one tap. Banking and UPI apps are never shown on the PC.
-- ✅ **Check your download is the real one.** Each release lists SHA-256 checksums (`SHA256SUMS.txt`). On Windows: `certutil -hashfile DropWave-Setup-1.11.0.exe SHA256`. Every DropWave APK is signed with the same key, SHA-256 fingerprint:<br />`c4:86:10:41:ec:a6:7c:dd:b8:a1:21:93:8e:bf:a5:7b:7e:bd:86:b9:b7:4c:51:64:72:30:73:6f:82:dc:87:c2`<br /><sub>Android itself refuses an update signed with a different key, so a tampered APK can't replace yours.</sub>
+- ✅ **Check your download is the real one.** Each release lists SHA-256 checksums (`SHA256SUMS.txt`). On Windows: `certutil -hashfile DropWave-Setup-1.12.0.exe SHA256`. Every DropWave APK is signed with the same key, SHA-256 fingerprint:<br />`c4:86:10:41:ec:a6:7c:dd:b8:a1:21:93:8e:bf:a5:7b:7e:bd:86:b9:b7:4c:51:64:72:30:73:6f:82:dc:87:c2`<br /><sub>Android itself refuses an update signed with a different key, so a tampered APK can't replace yours.</sub>
 
 <sub>1.10: print on PC, scan to PC, one mouse for two PCs, Nearby in 3D, bank/UPI guard. 1.9: phone as microphone, USB cable link, phone apps in PC windows (also without a cable), Smart OTP, Lock PC tile and widget. 1.8: phone as webcam, call popup, Hindi, contacts, apps, phone controls, styles. [All releases →](https://github.com/lalitaryan1993/dropwave/releases)</sub>
 

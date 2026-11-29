@@ -26,6 +26,7 @@
     paste: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-1"/>',
     lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
     power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>', restart: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', stop: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+    mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/>',
     sl: '<path d="m15 18-6-6 6-6"/>', sr: '<path d="m9 18 6-6-6-6"/>', present: '<path d="M2 3h20M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3M7 21l5-5 5 5"/>',
   };
 
@@ -69,6 +70,19 @@
   .rtype input { flex:1; min-width:0; height:46px; border-radius:14px; border:1px solid var(--line2); background:var(--raised); padding:0 14px; font-size:15px; outline:none; }
   .rtype input:focus { border-color:var(--accent); }
   .rtype button { width:46px; height:46px; border-radius:14px; display:grid; place-items:center; background:var(--raised); border:1px solid var(--line2); }
+  .rtype button.mic { color:var(--accent); }
+  .rtype button.mic.on { color:#fff; background:linear-gradient(120deg,var(--accent),var(--accent2)); border-color:transparent; }
+  .rdict { display:flex; align-items:center; gap:10px; margin:8px 14px 0; padding:10px 10px 10px 12px; border-radius:16px; background:color-mix(in oklab, var(--accent) 10%, var(--raised)); border:1px solid color-mix(in oklab, var(--accent) 38%, var(--line)); }
+  .rdict .dm { position:relative; width:36px; height:36px; flex:none; border-radius:50%; display:grid; place-items:center; color:#fff; background:linear-gradient(120deg,var(--accent),var(--accent2)); }
+  .rdict .dm svg { width:18px; height:18px; position:relative; z-index:1; }
+  .rdict .dm::after { content:''; position:absolute; inset:0; border-radius:50%; background:var(--accent); opacity:.35; animation:rdpulse 1.4s ease-out infinite; }
+  @keyframes rdpulse { from { transform:scale(1); opacity:.35; } to { transform:scale(1.7); opacity:0; } }
+  .rdict .dt { flex:1; min-width:0; font-size:14px; line-height:1.35; max-height:2.7em; overflow:hidden; }
+  .rdict .dt.idle { color:var(--faint); }
+  .rdict .dl { flex:none; height:34px; padding:0 12px; border-radius:17px; font-size:12.5px; font-weight:650; background:var(--raised); border:1px solid var(--line2); }
+  .rdict .ds { flex:none; height:34px; padding:0 14px; border-radius:17px; font-size:13px; font-weight:650; color:#fff; background:var(--bad); }
+  .rdict button:active { transform:scale(.95); }
+  @media (prefers-reduced-motion: reduce) { .rdict .dm::after { animation:none; opacity:.2; } .rdict button:active { transform:none; } }
   .deck { flex:1; overflow:auto; padding:0 14px 14px; }
   .deck h3 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--faint); margin:12px 4px 8px; }
   .deck .g { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
@@ -99,8 +113,10 @@
     $('#pControl').addEventListener('click', () => openRemote('pad'));
     $('#pDeck').addEventListener('click', () => openRemote('deck'));
 
-    $('#slotClip').innerHTML = DW ? `<button class="pbtn" id="pClip">${I(ICONS.clip)}<span>Send clipboard</span></button>` : '';
+    $('#slotClip').innerHTML = DW ? `<button class="pbtn" id="pClip">${I(ICONS.clip)}<span>Send clipboard</span></button>
+      <button class="pbtn" id="pDictate">${I(ICONS.mic)}<span>Dictate on PC</span></button>` : '';
     $('#pClip')?.addEventListener('click', sendClipboard);
+    $('#pDictate')?.addEventListener('click', () => openRemote('dictate'));
 
     $('#slotPower').innerHTML = `<button class="pbtn outline warn" data-act="lock">${I(ICONS.lock)}<span>Lock PC</span></button>
       <button class="pbtn outline warn" data-act="sleep">${I(ICONS.moon)}<span>Sleep</span></button>`;
@@ -501,6 +517,7 @@
     ['Windows', [['Show desktop', ICONS.desk, { t: 'key', key: 'D', mods: ['Meta'] }], ['Switch app', ICONS.swap, { t: 'key', key: 'Tab', mods: ['Alt'] }], ['Close window', ICONS.close, { t: 'key', key: 'F4', mods: ['Alt'] }],
       ['Screenshot', ICONS.shot, { t: 'key', key: 'S', mods: ['Meta', 'Shift'] }], ['Task Manager', ICONS.task, { t: 'key', key: 'Escape', mods: ['Control', 'Shift'] }], ['Task view', ICONS.grid, { t: 'key', key: 'Tab', mods: ['Meta'] }]]],
     ['Edit', [['Copy', ICONS.copy, { t: 'key', key: 'C', mods: ['Control'] }], ['Paste', ICONS.paste, { t: 'key', key: 'V', mods: ['Control'] }], ['Undo', ICONS.undo, { t: 'key', key: 'Z', mods: ['Control'] }]]],
+    ...(DW ? [['Voice', [['Dictate', ICONS.mic, { t: 'dictate' }]]]] : []),
     ['Slides', [['Previous slide', ICONS.sl, { t: 'key', key: 'ArrowLeft' }], ['Start show', ICONS.present, { t: 'key', key: 'F5' }], ['Next slide', ICONS.sr, { t: 'key', key: 'ArrowRight' }]]],
     ['Power', [['Lock PC', ICONS.lock, { t: 'action', a: 'lock' }, 'warn'], ['Sleep', ICONS.moon, { t: 'action', a: 'sleep' }, 'warn'], ['Restart', ICONS.restart, { t: 'action', a: 'restart' }, 'warn'],
       ['Shut down', ICONS.power, { t: 'action', a: 'shutdown' }, 'warn'], ['Cancel shutdown', ICONS.stop, { t: 'action', a: 'abort' }]]],
@@ -554,7 +571,8 @@
         <div class="rbtns"><button data-b="l">Left click</button><button data-b="r">Right click</button></div>
         <div class="rkeys">${[['Esc', 'Escape'], ['Tab', 'Tab'], ['←', 'ArrowLeft'], ['↑', 'ArrowUp'], ['↓', 'ArrowDown'], ['→', 'ArrowRight'], ['⌫', 'Backspace'], ['Del', 'Delete'], ['↵', 'Enter'], ['Win', 'Meta'], ['Home', 'Home'], ['End', 'End'], ['PgUp', 'PageUp'], ['PgDn', 'PageDown']]
           .map(([l, k]) => `<button data-k="${k}">${l}</button>`).join('')}</div>
-        <div class="rtype"><input id="rType" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type on the PC…" aria-label="Type on the PC" /><button id="rEnter" aria-label="Enter">${I('<path d="M9 10 4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>')}</button></div>
+        <div class="rdict hidden" id="rDict" role="status"><span class="dm">${I(ICONS.mic)}</span><span class="dt idle" id="rDictT">Listening…</span><button class="dl" id="rDictL" aria-label="Change language"></button><button class="ds" id="rDictS">Stop</button></div>
+        <div class="rtype"><input id="rType" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type on the PC…" aria-label="Type on the PC" />${DW ? `<button id="rMic" class="mic" aria-label="Dictate">${I(ICONS.mic)}</button>` : ''}<button id="rEnter" aria-label="Enter">${I('<path d="M9 10 4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>')}</button></div>
       </div>
       <div data-pane="deck" class="deck" style="display:none"><h3>PC status</h3><div class="pstat" id="rStat"><div class="ph"><span>Checking…</span></div></div>${DECK.map(([h, items]) => `<h3>${h}</h3><div class="g">${items.map(([l, ic, ev, cls], i) =>
         `<button class="${cls || ''}" data-deck='${esc(JSON.stringify(ev))}'>${I(ic)}<span>${l}</span></button>`).join('')}</div>`).join('')}</div>`;
@@ -570,17 +588,21 @@
       const ev = JSON.parse(b.dataset.deck);
       navigator.vibrate?.(12);
       if (ev.t === 'action') return quickAction(ev.a);
+      if (ev.t === 'dictate') { remote.querySelector('.rtabs [data-tab="pad"]').click(); return startDictation(); }
       send(ev);
     }));
     pollStatus();
     if (start === 'deck') remote.querySelector('.rtabs [data-tab="deck"]').click();
     setupPad($('#rPad', remote));
     setupTyping($('#rType', remote), $('#rEnter', remote));
+    setupDictation();
     send({ t: 'hello' }); // asks the PC for permission right away, not on the first touch
+    if (start === 'dictate') startDictation();
   }
 
   function closeRemote() {
     if (!remote) return;
+    stopDictation(true);
     remote.remove(); remote = null; waiting = false; queue.length = 0;
   }
   // Back (Android button, or the browser's): close the panel first.
@@ -659,6 +681,102 @@
     });
     enter.addEventListener('click', doEnter);
     input.addEventListener('blur', () => { input.value = ''; last = ''; });
+  }
+
+  // ---------- Dictate: speak on the phone (Hindi or English), the words are typed on the PC ----------
+  // Spoken commands at the end of a phrase. p = punctuation stuck to the last word, key = a key press.
+  const SPOKEN = [
+    [['new line', 'newline', 'नई लाइन', 'नयी लाइन'], { key: 'Enter' }],
+    [['full stop', 'पूर्ण विराम', 'पूर्णविराम'], { p: '.' }],
+    [['comma', 'अल्पविराम', 'अल्प विराम'], { p: ',' }],
+    [['question mark', 'प्रश्नचिह्न', 'प्रश्न चिह्न'], { p: '?' }],
+  ];
+  const LANGS = { 'hi-IN': 'हिंदी', 'en-IN': 'English' };
+  const dict = { on: false, gen: 0, lang: null, handle: null };
+  const dictLang = () => {
+    if (!dict.lang) {
+      const saved = store.get('dw_dict_lang');
+      const hindi = /^hi/i.test(document.documentElement.lang || '') || /^hi/i.test(navigator.language || '');
+      dict.lang = LANGS[saved] ? saved : hindi ? 'hi-IN' : 'en-IN';
+    }
+    return dict.lang;
+  };
+
+  function typeSpoken(raw) {
+    let text = raw.trim();
+    if (!text) return;
+    const low = text.toLowerCase();
+    for (const [words, act] of SPOKEN) {
+      const w = words.find((x) => low === x || low.endsWith(' ' + x));
+      if (!w) continue;
+      text = text.slice(0, text.length - w.length).trim();
+      if (act.key) { if (text) send({ t: 'text', s: text }); send({ t: 'key', key: act.key }); }
+      else send({ t: 'text', s: text + act.p + ' ' });
+      return;
+    }
+    send({ t: 'text', s: text + ' ' });
+  }
+
+  function dictUi() {
+    if (!remote) return;
+    const on = dict.on;
+    $('#rDict', remote).classList.toggle('hidden', !on);
+    $('#rMic', remote)?.classList.toggle('on', on);
+    $('#rDictL', remote).textContent = LANGS[dictLang()];
+    if (on) { const t = $('#rDictT', remote); t.textContent = 'Listening…'; t.classList.add('idle'); }
+  }
+
+  async function dictLoop(gen) {
+    while (remote && dict.on && gen === dict.gen) {
+      try {
+        const r = await DW.dictate({ lang: dictLang() });
+        if (!remote || gen !== dict.gen) break;
+        if (r?.text) typeSpoken(r.text);
+        const t = $('#rDictT', remote);
+        if (t && dict.on) { t.textContent = 'Listening…'; t.classList.add('idle'); }
+      } catch (e) {
+        if (!remote || gen !== dict.gen) break;
+        const m = e?.message || '';
+        if (m === 'mic') { P().toast('Allow the microphone, then tap the mic again'); stopDictation(); break; }
+        if (/Didn’t catch/.test(m)) { await new Promise((ok) => setTimeout(ok, 250)); continue; } // silence: keep listening
+        P().toast(m || 'Voice stopped'); stopDictation(); break;
+      }
+    }
+  }
+
+  function startDictation() {
+    if (!remote || !DW || dict.on) return;
+    dict.on = true; dict.gen++;
+    dictUi();
+    dictLoop(dict.gen);
+  }
+
+  function stopDictation(closing) {
+    if (!dict.on) return;
+    dict.on = false;
+    if (closing) dict.gen++; // drop whatever is still being recognised
+    DW?.dictateStop?.().catch(() => {}); // the last words still arrive and get typed
+    dictUi();
+  }
+
+  function setupDictation() {
+    if (!DW) return;
+    if (!dict.handle) {
+      dict.handle = DW.addListener('dictation', (e) => {
+        const t = remote && $('#rDictT', remote);
+        if (!t || !dict.on || e?.type !== 'partial' || !e.text) return;
+        t.textContent = e.text; t.classList.remove('idle');
+      });
+    }
+    $('#rMic', remote).addEventListener('click', () => (dict.on ? stopDictation() : startDictation()));
+    $('#rDictS', remote).addEventListener('click', () => stopDictation());
+    $('#rDictL', remote).addEventListener('click', () => {
+      dict.lang = dictLang() === 'hi-IN' ? 'en-IN' : 'hi-IN';
+      store.set('dw_dict_lang', dict.lang);
+      dictUi();
+      DW.dictateStop?.().catch(() => {}); // the loop starts again in the new language
+    });
+    dictUi();
   }
 
   // ---------- Privacy tab ----------

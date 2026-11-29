@@ -1240,11 +1240,10 @@ class DropWavePlugin : Plugin() {
     @PluginMethod
     fun tvText(call: PluginCall) { try { TvRemote.text(call.getString("text", "")!!); call.resolve() } catch (e: Exception) { call.reject(e.message) } }
 
-    // Voice for the TV: the phone listens (Android speech recognition) and the words go to the TV.
+    // Speech recognition, shared by the TV's voice search ("tv" events) and Dictate ("dictation" events).
     private var speech: android.speech.SpeechRecognizer? = null
 
-    @PluginMethod
-    fun tvListen(call: PluginCall) {
+    private fun listenOnce(call: PluginCall, event: String, rich: Boolean) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.RECORD_AUDIO), 7350)
             return call.reject("mic", "mic")
@@ -1257,11 +1256,11 @@ class DropWavePlugin : Plugin() {
             speech = r
             var done = false
             r.setRecognitionListener(object : android.speech.RecognitionListener {
-                override fun onReadyForSpeech(p: android.os.Bundle?) { emitOnly("tv", JSObject().put("type", "listening")) }
+                override fun onReadyForSpeech(p: android.os.Bundle?) { if (rich) emitOnly(event, JSObject().put("type", "listening")) }
                 override fun onBeginningOfSpeech() {}
-                override fun onRmsChanged(v: Float) { emitOnly("tv", JSObject().put("type", "rms").put("v", v.toDouble())) }
+                override fun onRmsChanged(v: Float) { if (rich) emitOnly(event, JSObject().put("type", "rms").put("v", v.toDouble())) }
                 override fun onBufferReceived(b: ByteArray?) {}
-                override fun onEndOfSpeech() { emitOnly("tv", JSObject().put("type", "heard")) }
+                override fun onEndOfSpeech() { if (rich) emitOnly(event, JSObject().put("type", "heard")) }
                 override fun onError(e: Int) {
                     if (done) return; done = true
                     call.reject(when (e) { android.speech.SpeechRecognizer.ERROR_NO_MATCH, android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Didn’t catch that. Try again."; android.speech.SpeechRecognizer.ERROR_NETWORK, android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Voice needs internet on this phone"; android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Allow the microphone for DropWave"; else -> "Voice stopped ($e)" })
@@ -1272,7 +1271,7 @@ class DropWavePlugin : Plugin() {
                     if (t.isBlank()) call.reject("Didn’t catch that. Try again.") else call.resolve(JSObject().put("text", t))
                 }
                 override fun onPartialResults(b: android.os.Bundle?) {
-                    b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { emitOnly("tv", JSObject().put("type", "partial").put("text", it)) }
+                    b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { emitOnly(event, JSObject().put("type", "partial").put("text", it)) }
                 }
                 override fun onEvent(t: Int, p: android.os.Bundle?) {}
             })
@@ -1280,12 +1279,23 @@ class DropWavePlugin : Plugin() {
                 .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1))
         }
     }
 
     @PluginMethod
+    fun tvListen(call: PluginCall) = listenOnce(call, "tv", true)
+
+    @PluginMethod
     fun tvStopListen(call: PluginCall) { activity.runOnUiThread { speech?.stopListening() }; call.resolve() }
+
+    /** Dictate: listen once, partial text as "dictation" events, final text as the result. */
+    @PluginMethod
+    fun dictate(call: PluginCall) = listenOnce(call, "dictation", false)
+
+    @PluginMethod
+    fun dictateStop(call: PluginCall) { activity.runOnUiThread { speech?.stopListening() }; call.resolve() }
 
     @PluginMethod
     fun tvLaunch(call: PluginCall) { try { TvRemote.launch(call.getString("link", "")!!); call.resolve() } catch (e: Exception) { call.reject(e.message) } }

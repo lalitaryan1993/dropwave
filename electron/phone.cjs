@@ -106,6 +106,27 @@ class PhoneHub {
     };
   }
 
+  /** "Charged" / "low battery" alerts: once per crossing, re-armed by unplugging/plugging or a 5% swing. */
+  #batteryAlerts(p) {
+    const lvl = p.status?.battery, charging = !!p.status?.charging;
+    if (typeof lvl !== 'number') return;
+    const s = this.o.settings();
+    const full = Number(s.batteryFull) || 0, low = Number(s.batteryLow) || 0;
+    const st = (this.battery ||= new Map()).get(p.id) || { full: false, low: false };
+    this.battery.set(p.id, st);
+    if (!charging || (full && lvl <= full - 5)) st.full = false;
+    if (charging || (low && lvl >= low + 5)) st.low = false;
+    const open = () => this.o.push('open-home', p.id);
+    if (full && charging && lvl >= full && !st.full) {
+      st.full = true;
+      this.o.notify(`${p.name} is charged to ${lvl}%`, 'Unplug it to keep the battery healthy.', open);
+    }
+    if (low && !charging && lvl <= low && !st.low) {
+      st.low = true;
+      this.o.notify(`${p.name} battery is low (${lvl}%)`, 'Plug it in soon.', open);
+    }
+  }
+
   #emit(p) { this.o.push('phone', this.#public(p)); }
 
   #event(kind, peer, text) {
@@ -118,7 +139,7 @@ class PhoneHub {
   sync(clients) {
     const live = new Map(clients.map((c) => [c.id, c]));
     for (const [id, p] of this.phones) {
-      if (!live.has(id)) { this.phones.delete(id); this.o.push('phone-gone', id); }
+      if (!live.has(id)) { this.phones.delete(id); this.battery?.delete(id); this.o.push('phone-gone', id); }
       else if (live.get(id).name !== p.name) { p.name = live.get(id).name; this.#emit(p); }
     }
   }
@@ -149,6 +170,7 @@ class PhoneHub {
           off: (Array.isArray(d.off) ? d.off : []).filter((x) => typeof x === 'string').slice(0, 12),
           volume: num(d.volume), volumeMax: num(d.volumeMax), muted: !!d.muted,
         };
+        this.#batteryAlerts(p);
         break;
       }
       case 'notifs': {

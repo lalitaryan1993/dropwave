@@ -84,6 +84,8 @@ function defaultSettings() {
     otpAutoCopy: true, // a new one-time code from the phone is copied here, and cleared after a minute
     clipSync: true, // copy on the phone, paste on the PC (and back) with the Android app
     phoneNotifs: true, // the phone's new notifications pop up on this PC too
+    batteryFull: 80,   // tell me when a charging phone reaches this % (0 = off; 80, 85, 90, 100)
+    batteryLow: 15,    // tell me when an unplugged phone falls to this % (0 = off; 10, 15, 20)
     remoteAllowed: [], // [{ id, name }] phones that may always use this PC's mouse and keyboard
   };
 }
@@ -705,7 +707,7 @@ function registerIpc() {
   ipcMain.handle('state', () => publicState());
 
   ipcMain.handle('settings:update', async (_e, patch) => {
-    const allowed = ['deviceName', 'theme', 'autoStart', 'closeToTray', 'notifications', 'autoAcceptTrusted', 'trusted', 'webEnabled', 'clipSync', 'phoneNotifs', 'accent', 'style', 'language', 'usb', 'otpAutoCopy'];
+    const allowed = ['deviceName', 'theme', 'autoStart', 'closeToTray', 'notifications', 'autoAcceptTrusted', 'trusted', 'webEnabled', 'clipSync', 'phoneNotifs', 'accent', 'style', 'language', 'usb', 'otpAutoCopy', 'batteryFull', 'batteryLow'];
     if ('trusted' in patch) {
       // Removing a trusted device also forgets its pinned identity (e.g. after a reinstall).
       const keep = new Set((patch.trusted || []).map((d) => d.id));

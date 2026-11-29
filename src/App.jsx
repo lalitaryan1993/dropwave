@@ -806,6 +806,16 @@ function Settings({ peers = [], state, update, chooseDir, checkSignal, appUpdate
           <Row label="Copy one-time codes by themselves" hint="When an OTP arrives on the phone it’s copied here, ready for Ctrl+V, and cleared again after a minute">
             <Toggle on={s.otpAutoCopy !== false} set={(v) => update({ otpAutoCopy: v })} />
           </Row>
+          <Row label="Tell me when the phone is charged" hint="Most phones last longer when they aren’t kept at 100%.">
+            <select value={s.batteryFull ?? 80} onChange={(e) => update({ batteryFull: Number(e.target.value) })} className="no-drag h-9 min-w-28 rounded-lg border border-line bg-raised px-2 outline-none focus:border-accent">
+              <option value={0}>Off</option>{[80, 85, 90, 100].map((n) => <option key={n} value={n}>{n}%</option>)}
+            </select>
+          </Row>
+          <Row label="Tell me when the phone battery is low" hint="A reminder to plug it in">
+            <select value={s.batteryLow ?? 15} onChange={(e) => update({ batteryLow: Number(e.target.value) })} className="no-drag h-9 min-w-28 rounded-lg border border-line bg-raised px-2 outline-none focus:border-accent">
+              <option value={0}>Off</option>{[10, 15, 20].map((n) => <option key={n} value={n}>{n}%</option>)}
+            </select>
+          </Row>
           {(s.remoteAllowed || []).length === 0 ? (
             <div className="flex items-center gap-2 text-[12.5px] text-faint"><ShieldCheck className="h-4 w-4" /> No phone may use this PC’s mouse and keyboard. Each phone asks first.</div>
           ) : (

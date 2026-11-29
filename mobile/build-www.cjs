@@ -16,7 +16,7 @@ html = html.replace(marker, `<script src="bridge.js"></script>\n${marker}`);
 html = html.replace(/<link rel="manifest"[^>]*>\n?/, '');
 fs.writeFileSync(path.join(www, 'client.html'), html);
 
-for (const f of ['icon-192.png', 'icon-512.png', 'favicon.png', 'rtc.js', 'phone.js', 'scan.js', 'translate.js', 'vault.js', 'look.js']) fs.copyFileSync(path.join(web, f), path.join(www, f));
+for (const f of ['icon-192.png', 'icon-512.png', 'favicon.png', 'rtc.js', 'ring.js', 'phone.js', 'scan.js', 'translate.js', 'vault.js', 'look.js']) fs.copyFileSync(path.join(web, f), path.join(www, f));
 fs.mkdirSync(path.join(www, 'fonts'), { recursive: true });
 for (const f of fs.readdirSync(path.join(web, 'fonts'))) fs.copyFileSync(path.join(web, 'fonts', f), path.join(www, 'fonts', f));
 console.log('www built: client.html + rtc.js + phone.js + icons');

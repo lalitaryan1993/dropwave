@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Phone, PhoneOff, Video, VideoOff, Mic, MicOff, MonitorUp, Loader2, MousePointer2, Maximize2, Minimize2 } from 'lucide-react';
 import '../electron/web/rtc.js';
+import '../electron/web/ring.js';
 import { api } from './lib.js';
 import { Avatar } from './components.jsx';
 
@@ -25,6 +26,14 @@ export function useCalls(toast) {
     api.inputControl(controlOn).catch((e) => { toast(cleanErr(e), 'error'); ref.current.setControl(false); });
   }, [controlOn, toast]);
   useEffect(() => api.onRtc(({ from, msg }) => ref.current.handle(from, msg)), []);
+  // Ring while someone calls us; the caller hears "ringing" until it's answered.
+  const status = call?.status;
+  useEffect(() => {
+    if (status === 'ringing-in') window.DWRing?.incoming();
+    else if (status === 'ringing-out') window.DWRing?.outgoing();
+    else window.DWRing?.stop();
+  }, [status]);
+  useEffect(() => () => window.DWRing?.stop(), []);
   // Dev builds only: lets test scripts read call stats over the debugging port.
   useEffect(() => { if (import.meta.env.DEV) window.__dwCalls = ref.current; }, []);
   const start = async (peer, media, share) => {
@@ -105,6 +114,51 @@ function ControlSurface({ videoRef, send }) {
   );
 }
 
+/** Someone is calling or asking for the screen: who, what, and two big buttons. */
+function Incoming({ c, calls }) {
+  const screenAsk = c.media === 'screen' && c.share === 'callee';
+  const kind = c.media === 'screen' ? (screenAsk ? 'Wants to see your screen' : 'Wants to show you their screen') : c.media === 'video' ? 'Incoming video call' : 'Incoming voice call';
+  const AcceptIcon = screenAsk ? MonitorUp : c.media === 'video' ? Video : Phone;
+  // No keyboard shortcuts: a ring brings this window to the front, and an Enter meant for another
+  // app must never answer a call or share the screen.
+  return (
+    <motion.div className="fixed inset-0 z-[70] grid place-items-center overflow-hidden bg-[#06070c]/85 backdrop-blur-md" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <div className="pointer-events-none absolute left-1/2 top-[38%] h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-60 blur-3xl"
+        style={{ background: 'radial-gradient(circle, color-mix(in oklab, var(--accent) 55%, transparent), transparent 65%)' }} />
+      <motion.div initial={{ scale: 0.94, y: 16, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+        className="relative w-[400px] rounded-[34px] border border-white/10 bg-[#10121b]/90 px-8 pb-9 pt-11 text-center text-white shadow-[0_50px_120px_-30px_rgba(0,0,0,.95)]">
+        <div className="relative mx-auto grid h-[168px] w-[168px] place-items-center">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="absolute inset-[22px] rounded-full border-2 border-accent/60 [animation:ring-wave_2.4s_cubic-bezier(.2,.6,.3,1)_infinite]" style={{ animationDelay: `${i * 0.8}s` }} />
+          ))}
+          <Avatar id={c.peer.id} name={c.peer.name} size={112} />
+        </div>
+        <div className="mt-6 text-[11.5px] font-semibold uppercase tracking-[.16em] text-white/55">{kind}</div>
+        <div className="mt-1.5 truncate font-display text-[28px] font-bold leading-tight">{c.peer.name}</div>
+        <div className="mt-1 text-[13.5px] text-white/60">on your Wi-Fi · DropWave</div>
+        {screenAsk && <div className="mt-4 rounded-2xl bg-warn/12 px-4 py-2.5 text-[12.5px] leading-snug text-warn">They will see everything on your main screen until you stop sharing.</div>}
+        <div className="mt-9 flex justify-center gap-16">
+          <div className="flex flex-col items-center gap-2">
+            <button onClick={() => calls.decline()} title="Decline"
+              className="grid h-[68px] w-[68px] place-items-center rounded-full bg-bad text-white shadow-[0_12px_30px_-8px_rgba(229,72,77,.8)] transition hover:brightness-110 active:scale-95">
+              <PhoneOff className="h-7 w-7" />
+            </button>
+            <span className="text-[12.5px] text-white/70">Decline</span>
+          </div>
+          <div className="flex flex-col items-center gap-2">
+            <button onClick={() => calls.accept()} title="Accept"
+              className="relative grid h-[68px] w-[68px] place-items-center rounded-full bg-good text-white shadow-[0_12px_30px_-8px_rgba(18,163,107,.9)] transition hover:brightness-110 active:scale-95">
+              <span className="absolute inset-0 rounded-full bg-good [animation:ring-beat_1.6s_ease-out_infinite]" />
+              <AcceptIcon className="relative h-7 w-7 [animation:ring-shake_1.6s_ease-in-out_infinite]" />
+            </button>
+            <span className="text-[12.5px] text-white/70">{screenAsk ? 'Share screen' : 'Accept'}</span>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 export function CallLayer({ call, calls }) {
   return <AnimatePresence>{call && <CallView key={call.id} c={call} calls={calls} />}</AnimatePresence>;
 }
@@ -121,32 +175,8 @@ function CallView({ c, calls }) {
   const ended = c.status === 'ended';
   const statusText = ended ? (c.reason || 'Call ended') : c.status === 'ringing-out' ? 'Ringing…' : c.status === 'connecting' ? 'Connecting…' : null;
 
-  // Incoming: ask first.
-  if (c.status === 'ringing-in') {
-    const screenAsk = c.media === 'screen' && c.share === 'callee';
-    return (
-      <motion.div className="fixed inset-0 z-[70] grid place-items-center bg-black/55 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-        <motion.div initial={{ scale: 0.94, y: 10 }} animate={{ scale: 1, y: 0 }} className="w-[360px] rounded-3xl border border-line-strong bg-panel-solid p-7 text-center shadow-2xl">
-          <div className="mx-auto w-fit animate-pulse"><Avatar id={c.peer.id} name={c.peer.name} size={76} /></div>
-          <div className="mt-4 font-display text-[19px] font-semibold">{c.peer.name}</div>
-          <div className="mt-1 text-[13.5px] text-muted">{describe(c)}</div>
-          {screenAsk && <div className="mt-3 rounded-xl bg-warn/10 px-3 py-2 text-[12px] text-warn">They will see everything on your main screen until you stop sharing.</div>}
-          <div className="mt-6 flex justify-center gap-10">
-            <div className="flex flex-col items-center gap-1.5">
-              <button onClick={() => calls.decline()} className={`${roundBtn} bg-bad text-white`} title="Decline"><PhoneOff className="h-5 w-5" /></button>
-              <span className="text-[12px] text-muted">Decline</span>
-            </div>
-            <div className="flex flex-col items-center gap-1.5">
-              <button onClick={() => calls.accept()} className={`${roundBtn} bg-good text-white`} title="Accept">
-                {screenAsk ? <MonitorUp className="h-5 w-5" /> : c.media === 'video' ? <Video className="h-5 w-5" /> : <Phone className="h-5 w-5" />}
-              </button>
-              <span className="text-[12px] text-muted">{screenAsk ? 'Share screen' : 'Accept'}</span>
-            </div>
-          </div>
-        </motion.div>
-      </motion.div>
-    );
-  }
+  // Incoming: a full ringing screen, like a phone call.
+  if (c.status === 'ringing-in') return <Incoming c={c} calls={calls} />;
 
   const seesVideo = c.media === 'video' || (c.media === 'screen' && !c.sharing);
   const watching = c.media === 'screen' && !c.sharing && c.status === 'live';

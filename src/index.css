@@ -120,6 +120,21 @@ input[type="text"], input:not([type]) { user-select: text; }
 }
 .radar-ring { animation: radar 3.2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; }
 
+/* Incoming call: waves around the caller, a beating Accept button, a little phone shake */
+@keyframes ring-wave {
+  from { transform: scale(0.85); opacity: 0.9; }
+  to { transform: scale(1.75); opacity: 0; }
+}
+@keyframes ring-beat {
+  0% { transform: scale(1); opacity: 0.55; }
+  70%, 100% { transform: scale(1.55); opacity: 0; }
+}
+@keyframes ring-shake {
+  0%, 40%, 100% { transform: rotate(0); }
+  5%, 15%, 25% { transform: rotate(-14deg); }
+  10%, 20%, 30% { transform: rotate(14deg); }
+}
+
 @keyframes shimmer {
   from { background-position: -200% 0; }
   to { background-position: 200% 0; }

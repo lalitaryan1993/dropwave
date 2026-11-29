@@ -147,6 +147,27 @@
   .call .cav { width:96px; height:96px; border-radius:50%; display:grid; place-items:center; font-size:34px; font-weight:800; margin:0 auto 14px; background:linear-gradient(140deg,var(--accent),var(--accent2)); }
   .call .cav.pulse { animation:cpulse 1.4s ease-in-out infinite; }
   @keyframes cpulse { 50% { box-shadow:0 0 0 18px rgba(139,125,255,.18); } }
+  /* Ringing: waves around the caller, a big name, and a beating Accept button */
+  .call .cavwrap { position:relative; width:170px; height:170px; display:grid; place-items:center; margin:0 auto 6px; }
+  .call .cavwrap > i { position:absolute; inset:30px; border-radius:50%; border:2px solid var(--accent); opacity:0; }
+  .call.ringing .cavwrap > i { animation:cwave 2.4s cubic-bezier(.2,.6,.3,1) infinite; }
+  .call.ringing .cavwrap > i:nth-child(2) { animation-delay:.8s; } .call.ringing .cavwrap > i:nth-child(3) { animation-delay:1.6s; }
+  @keyframes cwave { from { transform:scale(.85); opacity:.9; } to { transform:scale(1.75); opacity:0; } }
+  .call.ringing .cav { width:112px; height:112px; font-size:40px; margin:0; animation:none; }
+  .call .ckind { display:none; font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#fff9; margin-top:8px; }
+  .call .cbig { display:none; font-size:28px; font-weight:800; margin-top:4px; padding:0 20px; overflow-wrap:anywhere; }
+  .call.ringing .ckind, .call.ringing .cbig { display:block; }
+  .call.ringing .ctop, .call.ringing #cDesc { visibility:hidden; }
+  .call.ringing { background:radial-gradient(70% 45% at 50% 38%, color-mix(in oklab, var(--accent) 38%, transparent), transparent 70%), #05060a; }
+  .call.ringing .cbar { gap:64px; padding-bottom:calc(54px + env(safe-area-inset-bottom)); background:none; }
+  .call.ringing .cbtn { width:72px; height:72px; }
+  .call.ringing .cbtn svg { width:30px; height:30px; }
+  .cbtn.green { position:relative; }
+  .call.ringing .cbtn.green::before { content:""; position:absolute; inset:0; border-radius:50%; background:#12a36b; animation:cbeat 1.6s ease-out infinite; z-index:-1; }
+  .call.ringing .cbtn.green svg { animation:cshake 1.6s ease-in-out infinite; }
+  @keyframes cbeat { 0% { transform:scale(1); opacity:.6; } 70%, 100% { transform:scale(1.6); opacity:0; } }
+  @keyframes cshake { 0%, 40%, 100% { transform:rotate(0); } 5%, 15%, 25% { transform:rotate(-14deg); } 10%, 20%, 30% { transform:rotate(14deg); } }
+  @media (prefers-reduced-motion: reduce) { .call .cavwrap > i, .call .cbtn.green::before, .call .cbtn.green svg { animation:none !important; } }
   .call .cbar { position:relative; z-index:2; display:flex; justify-content:center; gap:22px; padding:28px 18px calc(30px + env(safe-area-inset-bottom)); background:linear-gradient(#0000,#000b); }
   .cbtn { width:62px; height:62px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.16); color:#fff; }
   .cbtn.on { background:#fff; color:#111; }
@@ -458,10 +479,10 @@
   <video id="cLocal" autoplay playsinline muted class="hidden"></video>
   <div id="cTouch" class="ctouch hidden"></div>
   <div class="ctop"><b id="cName"></b><span id="cStatus"></span></div>
-  <div class="cmid"><div id="cWho"><div id="cAv" class="cav"></div><div id="cDesc" style="font-size:15px;color:#fffc"></div></div></div>
+  <div class="cmid"><div id="cWho"><div class="cavwrap"><i></i><i></i><i></i><div id="cAv" class="cav"></div></div><div id="cKind" class="ckind"></div><div id="cBig" class="cbig"></div><div id="cDesc" style="font-size:15px;color:#fffc"></div></div></div>
   <div id="cRing" class="cbar hidden">
     <div><button class="cbtn red" id="cDecline" aria-label="Decline"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div class="clabel">Decline</div></div>
-    <div><button class="cbtn green" id="cAccept" aria-label="Accept"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button><div class="clabel" id="cAcceptLabel">Accept</div></div>
+    <div><button class="cbtn green" id="cAccept" aria-label="Accept"><svg class="i" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></button><div class="clabel" id="cAcceptLabel">Accept</div></div>
   </div>
   <div id="cHint" class="chint hidden">Tap = click · hold = right-click · drag = drag · two fingers = scroll</div>
   <div id="cKeyRow" class="ckeys hidden">
@@ -486,7 +507,8 @@
 </div>
 
 <script src="translate.js?v=1.8.1"></script>
-<script src="rtc.js?v=1.8.1"></script>
+<script src="rtc.js?v=1.12"></script>
+<script src="ring.js?v=1.12"></script>
 <script src="vault.js?v=1.10.0"></script>
 <script>
 (() => {
@@ -962,6 +984,7 @@
     const o = $('#call');
     clearInterval(ringBuzz); ringBuzz = null;
     if (!c) {
+      window.DWRing?.stop();
       renderControl(null);
       o.classList.add('hidden'); clearInterval(liveTimer); liveTimer = null; liveAt = 0;
       $('#cRemote').srcObject = null; $('#cLocal').srcObject = null;
@@ -969,7 +992,12 @@
     }
     o.classList.remove('hidden');
     const ringing = c.status === 'ringing-in';
-    if (ringing && navigator.vibrate) { navigator.vibrate([400, 300, 400]); ringBuzz = setInterval(() => navigator.vibrate([400, 300, 400]), 2000); }
+    if (ringing && navigator.vibrate) { navigator.vibrate([400, 300, 400]); ringBuzz = setInterval(() => navigator.vibrate([400, 300, 400]), 2600); }
+    // The ringtone while it rings here; "ringing…" for us while the other side rings.
+    if (ringing) window.DWRing?.incoming(); else if (c.status === 'ringing-out') window.DWRing?.outgoing(); else window.DWRing?.stop();
+    o.classList.toggle('ringing', ringing);
+    $('#cKind').textContent = c.media === 'screen' ? (c.share === 'callee' ? 'Wants to see your screen' : 'Wants to show you their screen') : c.media === 'video' ? 'Incoming video call' : 'Incoming voice call';
+    $('#cBig').textContent = c.peer.name;
     $('#cRing').classList.toggle('hidden', !ringing);
     $('#cBar').classList.toggle('hidden', ringing || c.status === 'ended');
     $('#cName').textContent = c.peer.name;

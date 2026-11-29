@@ -13,7 +13,7 @@
 // control {on} and the viewer's mouse/keyboard events. The sharing side passes input events to
 // `onInput` only while it has allowed control.
 (function () {
-  const RING_TIMEOUT_MS = 45000;
+  const RING_TIMEOUT_MS = 60000; // long enough to walk to the other device
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
 
   function createCalls({ send, onChange, onInput }) {

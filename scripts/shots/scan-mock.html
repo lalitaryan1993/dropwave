@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Renders the real scanner sheet (electron/web/codes.js) with demo data, for website / README pictures.
+     ?view=home  : the scanner with "Type into the PC" on and some history
+     ?view=upi   : the card for a scanned UPI code
+     Used by scripts/shoot-scan.cjs (headless Edge, 390x844). Demo names only. -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0b0d17; --card:#161927; --raised:#20243a; --line:#ffffff1c; --faint:#8b90a8; --accent:#8b7dff; --accent2:#2cc8ea; --good:#2fd49a; --bad:#ff6b6b; --text:#eef0f8; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font-family:'Plus Jakarta Sans',system-ui,sans-serif; }
+  .dwc { font-family:'Plus Jakarta Sans',system-ui,sans-serif !important; }
+</style></head><body>
+<script>
+  const now = Date.now(), min = 60000;
+  const hist = [
+    { t: now - 2 * min, code: { raw: '8901030865279', display: '8901030865279', format: 'ean13', type: 'product' } },
+    { t: now - 9 * min, code: { raw: 'upi://pay?pa=sharmastore@upi&pn=Sharma%20General%20Store&am=240.00&cu=INR&tn=Groceries', display: 'upi://pay?pa=sharmastore@upi', format: 'qr', type: 'url',
+        upi: { pa: 'sharmastore@upi', pn: 'Sharma General Store', am: '240.00', cu: 'INR', tn: 'Groceries' } } },
+    { t: now - 35 * min, code: { raw: 'WIFI:T:WPA;S:Home Wi-Fi 5G;P:demo-password;;', display: 'Home Wi-Fi 5G', format: 'qr', type: 'wifi', wifi: { ssid: 'Home Wi-Fi 5G', password: 'demo-password', security: 'wpa' } } },
+    { t: now - 3 * 60 * min, code: { raw: 'https://dropwave.lalitaryan.com', display: 'https://dropwave.lalitaryan.com', format: 'qr', type: 'url', url: { url: 'https://dropwave.lalitaryan.com', title: '' } } },
+  ];
+  try { localStorage.setItem('dw_codes', JSON.stringify(hist)); localStorage.setItem('dw_codes_pc', '1'); localStorage.setItem('dw_codes_enter', '1'); } catch {}
+  window.DW_PAGE = { myId: 'demo', pcName: () => 'Office PC', toast() {}, api: async () => ({ ok: true, status: 200, json: async () => ({}) }) };
+  window.Capacitor = { Plugins: { DropWave: { } } }; // looks like the app, no native calls are made
+</script>
+<script src="../../electron/web/codes.js"></script>
+<script>
+  window.DWCodes.open();
+  if (new URLSearchParams(location.search).get('view') === 'upi') setTimeout(() => document.querySelectorAll('[data-hist]')[1]?.click(), 50);
+</script>
+</body></html>

@@ -110,6 +110,9 @@
   .facts { display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:26px; font-size:14px; color:var(--mute); font-weight:600; list-style:none; padding:0; }
   .facts li { display:flex; align-items:center; gap:7px; }
   .facts svg { color:var(--mint); }
+  .newin { display:inline-flex; gap:8px; align-items:center; margin-top:22px; padding:9px 14px; border-radius:999px; font-size:13.5px; color:var(--text2); text-decoration:none; border:1px solid color-mix(in oklab, var(--mint) 40%, var(--line2)); background:color-mix(in oklab, var(--mint) 9%, transparent); transition:border-color .2s; }
+  .newin b { color:var(--mint); }
+  .newin:hover { border-color:var(--mint); }
   .tip { position:absolute; right:var(--gut); bottom:34px; display:flex; align-items:center; gap:8px; font:600 12.5px/1 var(--body); color:var(--mute); pointer-events:none; }
   .tip b { width:22px; height:22px; border-radius:50%; border:1px solid var(--line2); display:grid; place-items:center; animation:tap 2.4s var(--ease) infinite; }
   @keyframes tap { 0%,100% { box-shadow:0 0 0 0 rgba(34,195,230,.5) } 50% { box-shadow:0 0 0 8px rgba(34,195,230,0) } }
@@ -359,6 +362,7 @@
           <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span data-hi="कोई ट्रैकिंग नहीं">No tracking</span></li>
           <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span data-hi="मोबाइल डेटा ख़र्च नहीं">Uses no mobile data</span></li>
         </ul>
+        <a class="newin" href="https://github.com/lalitaryan1993/dropwave/releases/latest" data-hi="<b>नया 1.12 में</b> फ़ोन जैसी बजती कॉल, TV पर स्क्रीन, कोड स्कैनर →"><b>New in 1.12</b> calls that ring, your screen on the TV, a code scanner →</a>
       </div>
     </div>
     <div class="tip" aria-hidden="true"><b>·</b><span data-hi="पानी पर कहीं भी क्लिक करें">Click the water to drop a file</span></div>
@@ -380,6 +384,8 @@
       <span class="chip" style="--c:var(--cyan)"><i></i><span data-hi="ऐप PC विंडो में">Apps in PC windows</span></span>
       <span class="chip" style="--c:var(--mint)"><i></i><span data-hi="क्लिपबोर्ड दोनों तरफ़">Clipboard both ways</span></span>
       <span class="chip" style="--c:var(--violet)"><i></i><span data-hi="फ़ोटो ऑटो-बैकअप">Photo auto-backup</span></span>
+      <span class="chip" style="--c:#2dd4bf"><i></i><span data-hi="QR और बारकोड स्कैन">Scan QR + barcodes</span></span>
+      <span class="chip" style="--c:var(--mint)"><i></i><span data-hi="फ़ोन जैसी बजती कॉल">Calls that ring</span></span>
     </div>
     <div class="row rev">
       <span class="chip" style="--c:var(--saffron)"><i></i><span data-hi="बिना इंटरनेट फ़ोन से फ़ोन">Phone to phone, no internet</span></span>
@@ -394,6 +400,8 @@
       <span class="chip" style="--c:var(--rose)"><i></i><span data-hi="Find phone, साइलेंट पर भी">Find phone, even on silent</span></span>
       <span class="chip" style="--c:var(--mint)"><i></i><span data-hi="फ़ोन बने माइक">Phone as microphone</span></span>
       <span class="chip" style="--c:var(--blue)"><i></i><span data-hi="एन्क्रिप्टेड, बीच से फिर शुरू">Encrypted + resumable</span></span>
+      <span class="chip" style="--c:var(--rose)"><i></i><span data-hi="PC की स्क्रीन TV पर">PC screen on the TV</span></span>
+      <span class="chip" style="--c:var(--blue)"><i></i><span data-hi="फ़ोन से PC जगाएँ">Wake the PC from the phone</span></span>
     </div>
   </div>
 
@@ -414,9 +422,9 @@
           <p class="q" data-hi="“फ़ोन में कुछ खोलना है, पर फ़ोन दूसरे कमरे में है.”">“I need something on my phone, but it's in the other room.”</p>
           <p class="desc" data-hi="फ़ोन की स्क्रीन PC पर एक विंडो में खुलती है, फ़ोन की आवाज़ के साथ. क्लिक करें तो टैप, व्हील घुमाएँ तो स्क्रॉल, और कीबोर्ड से टाइप करें.">Your phone's screen opens in a window on the PC, with the phone's sound. Click to tap, scroll with the wheel, type with your keyboard.</p>
           <ul class="ok">
-            <li data-hi="<b>कोई भी ऐप अपनी अलग PC विंडो में</b>: एक में WhatsApp, दूसरी में Instagram, साथ-साथ"><span><b>Any phone app in its own PC window</b>: WhatsApp in one, Instagram in another, side by side</span></li>
-            <li data-hi="फ़ाइल को फ़ोन की विंडो पर छोड़ें, वह फ़ोन में पहुँच जाती है"><span>Drop a file onto the phone window and it lands on the phone</span></li>
-            <li data-hi="PC से Back, Home और हाल के ऐप; USB केबल या बिना केबल"><span>Back, Home and recent apps from the PC; over USB or without a cable</span></li>
+            <li data-hi="<span><b>कोई भी ऐप अपनी अलग PC विंडो में</b>: एक में WhatsApp, दूसरी में Instagram, साथ-साथ</span>"><span><b>Any phone app in its own PC window</b>: WhatsApp in one, Instagram in another, side by side</span></li>
+            <li data-hi="<span>फ़ाइल को फ़ोन की विंडो पर छोड़ें, वह फ़ोन में पहुँच जाती है</span>"><span>Drop a file onto the phone window and it lands on the phone</span></li>
+            <li data-hi="<span>PC से Back, Home और हाल के ऐप; USB केबल या बिना केबल</span>"><span>Back, Home and recent apps from the PC; over USB or without a cable</span></li>
           </ul>
           <figure class="inline"><img src="img/p-mirror.webp" alt="An Android phone's screen in a window on the PC, used with the mouse and keyboard" width="1080" height="740" loading="lazy"></figure>
         </article>
@@ -427,9 +435,9 @@
           <p class="q" data-hi="“OTP आया. फ़ोन कहाँ है?”">“An OTP came. Where's my phone?”</p>
           <p class="desc" data-hi="हर ऐप के नोटिफ़िकेशन PC पर आते हैं. WhatsApp का जवाब कीबोर्ड से दें, SMS पढ़ें और भेजें, और बैंक का कोड एक क्लिक में कॉपी करें.">Notifications from every app show up on the PC. Reply to WhatsApp from the keyboard, read and send SMS, and copy a bank code in one click.</p>
           <ul class="ok">
-            <li data-hi="<b>Smart OTP</b> नया कोड अपने आप कॉपी करता है और एक मिनट बाद मिटा देता है"><span><b>Smart OTP</b> copies new codes by itself and clears them after a minute</span></li>
-            <li data-hi="हर विंडो के ऊपर कॉल का पॉपअप: उठाएँ, काटें, चुप करें, मैसेज से जवाब, फिर म्यूट और स्पीकर"><span>A call popup over every window: Answer, Decline, Silence, reply with a message, then Mute and Speaker</span></li>
-            <li data-hi="SIM और WhatsApp दोनों कॉल; किसी भी कॉन्टैक्ट को PC से कॉल या मैसेज"><span>SIM and WhatsApp calls; call or text any contact from the PC</span></li>
+            <li data-hi="<span><b>Smart OTP</b> नया कोड अपने आप कॉपी करता है और एक मिनट बाद मिटा देता है</span>"><span><b>Smart OTP</b> copies new codes by itself and clears them after a minute</span></li>
+            <li data-hi="<span>हर विंडो के ऊपर कॉल का पॉपअप: उठाएँ, काटें, चुप करें, मैसेज से जवाब, फिर म्यूट और स्पीकर</span>"><span>A call popup over every window: Answer, Decline, Silence, reply with a message, then Mute and Speaker</span></li>
+            <li data-hi="<span>SIM और WhatsApp दोनों कॉल; किसी भी कॉन्टैक्ट को PC से कॉल या मैसेज</span>"><span>SIM and WhatsApp calls; call or text any contact from the PC</span></li>
           </ul>
           <figure class="inline"><img src="img/f-otp.webp" alt="An OTP text message on the PC with a one-click copy button" width="540" height="370" loading="lazy"></figure>
         </article>
@@ -440,9 +448,9 @@
           <p class="q" data-hi="“लैपटॉप का कैमरा धुंधला है.”">“My laptop camera is blurry.”</p>
           <p class="desc" data-hi="Zoom, Meet या Teams में DropWave Camera चुनें (Windows 11), और आपका फ़ोन PC का कैमरा बन जाता है. आगे या पीछे का कैमरा, टॉर्च और मिरर.">Pick DropWave Camera in Zoom, Meet or Teams (Windows 11) and your phone becomes the PC's camera. Front or back camera, torch and mirror.</p>
           <ul class="ok">
-            <li data-hi="फ़ोन PC का <b>माइक</b> भी बन सकता है (मुफ़्त VB-CABLE के साथ)"><span>The phone can be the PC's <b>microphone</b> too (with the free VB-CABLE)</span></li>
-            <li data-hi="PC और फ़ोन के बीच वॉइस और वीडियो कॉल, स्क्रीन शेयर के साथ"><span>Voice and video calls between PCs and phones, with screen sharing</span></li>
-            <li data-hi="PC से फ़ोन पर फ़ोटो लें या वीडियो रिकॉर्ड करें"><span>Take a photo or record a video on the phone from the PC</span></li>
+            <li data-hi="<span>फ़ोन PC का <b>माइक</b> भी बन सकता है (मुफ़्त VB-CABLE के साथ)</span>"><span>The phone can be the PC's <b>microphone</b> too (with the free VB-CABLE)</span></li>
+            <li data-hi="<span>PC और फ़ोन के बीच वॉइस और <b>वीडियो कॉल</b>, जो फ़ोन जैसी बजती हैं; स्क्रीन शेयर भी</span>"><span>Voice and <b>video calls</b> between PCs and phones that ring like a phone, and screen sharing</span></li>
+            <li data-hi="<span>PC से फ़ोन पर फ़ोटो लें या वीडियो रिकॉर्ड करें</span>"><span>Take a photo or record a video on the phone from the PC</span></li>
           </ul>
           <figure class="inline"><img src="img/f-webcam.webp" alt="The phone camera used as the PC's webcam in a video meeting" width="540" height="370" loading="lazy"></figure>
         </article>
@@ -453,10 +461,10 @@
           <p class="q" data-hi="“पेनड्राइव फिर से नहीं मिल रही.”">“The pen drive is missing again.”</p>
           <p class="desc" data-hi="आपके Wi-Fi पर PC, फ़ोन और TV एक-दूसरे को ढूँढ लेते हैं. फ़ाइलें या पूरे फ़ोल्डर किसी डिवाइस पर खींचकर छोड़ें: कोई साइज़ लिमिट नहीं, असली क्वालिटी, Wi-Fi की रफ़्तार.">PCs, phones and TVs on your Wi-Fi find each other. Drag files or whole folders onto a device: no size limit, original quality, at Wi-Fi speed.</p>
           <ul class="ok">
-            <li data-hi="PC से PC <b>एन्क्रिप्टेड</b>; Wi-Fi टूटे तो आख़िरी बाइट से फिर शुरू"><span><b>End-to-end encrypted</b> PC to PC; if the Wi-Fi drops it resumes from the last byte</span></li>
-            <li data-hi="4 GB का वीडियो आया? लेने से पहले <b>Play</b> करके देख लें"><span>Got a 4 GB video? Press <b>Play</b> before you accept it</span></li>
-            <li data-hi="फ़ोन का कैमरा रोल PC पर, और साल-महीने के हिसाब से फ़ोटो ऑटो-बैकअप"><span>The phone's camera roll on the PC, and photo auto-backup by year and month</span></li>
-            <li data-hi="File Explorer में राइट-क्लिक → Send with DropWave"><span>Right-click in File Explorer → Send with DropWave</span></li>
+            <li data-hi="<span>PC से PC <b>एन्क्रिप्टेड</b>; Wi-Fi टूटे तो आख़िरी बाइट से फिर शुरू</span>"><span><b>End-to-end encrypted</b> PC to PC; if the Wi-Fi drops it resumes from the last byte</span></li>
+            <li data-hi="<span>4 GB का वीडियो आया? लेने से पहले <b>Play</b> करके देख लें</span>"><span>Got a 4 GB video? Press <b>Play</b> before you accept it</span></li>
+            <li data-hi="<span>फ़ोन का कैमरा रोल PC पर, और साल-महीने के हिसाब से फ़ोटो ऑटो-बैकअप</span>"><span>The phone's camera roll on the PC, and photo auto-backup by year and month</span></li>
+            <li data-hi="<span>File Explorer में राइट-क्लिक → Send with DropWave</span>"><span>Right-click in File Explorer → Send with DropWave</span></li>
           </ul>
           <figure class="inline"><img src="img/p-pcpc.webp" alt="DropWave's Nearby devices with a video going to the living room TV" width="1080" height="740" loading="lazy"></figure>
         </article>
@@ -467,9 +475,10 @@
           <p class="q" data-hi="“रिमोट फिर सोफ़े में गुम.”">“The remote is lost in the sofa again.”</p>
           <p class="desc" data-hi="आपका फ़ोन और PC, Android TV या Google TV का रिमोट बन जाते हैं: D-pad, वॉल्यूम, चैनल, नंबर और प्लेबैक. और कोई भी स्मार्ट TV अपने ब्राउज़र में आपकी फ़ोटो और वीडियो फ़ुल-स्क्रीन दिखा सकता है.">Your phone and your PC become the remote for an Android TV or Google TV: D-pad, volume, channels, numbers and playback. And any smart TV can show your photos and videos full-screen in its browser.</p>
           <ul class="ok">
-            <li data-hi="<b>आवाज़ से खोज</b>: English, हिंदी, मराठी, தமிழ்; और कीबोर्ड से TV पर टाइप"><span><b>Voice search</b> in English, हिंदी, मराठी, தமிழ், and typing on the TV from the keyboard</span></li>
-            <li data-hi="YouTube, Netflix, Prime Video, JioHotstar एक टैप में"><span>YouTube, Netflix, Prime Video, JioHotstar in one tap</span></li>
-            <li data-hi="कई TV, नाम के साथ; TV पर कुछ इंस्टॉल नहीं करना"><span>Several TVs, with names; nothing to install on the TV</span></li>
+            <li data-hi="<span><b>आवाज़ से खोज</b>: English, हिंदी, मराठी, தமிழ்; और कीबोर्ड से TV पर टाइप</span>"><span><b>Voice search</b> in English, हिंदी, मराठी, தமிழ், and typing on the TV from the keyboard</span></li>
+            <li data-hi="<span>YouTube, Netflix, Prime Video, JioHotstar एक टैप में</span>"><span>YouTube, Netflix, Prime Video, JioHotstar in one tap</span></li>
+            <li data-hi="<span><b>Show on TV</b>: फ़ोन या PC से फ़ोटो, वीडियो और गाने Chromecast वाले किसी भी TV पर, स्लाइडशो के साथ</span>"><span><b>Show on TV</b>: photos, videos and music from the phone or PC on any TV with Chromecast built-in, with a slideshow</span></li>
+            <li data-hi="<span><b>DropWave TV</b> (Android TV): PC या फ़ोन की पूरी स्क्रीन, आवाज़ के साथ, बड़े पर्दे पर</span>"><span><b>DropWave TV</b> for Android TV: the PC's or the phone's whole screen, with sound, on the big screen</span></li>
           </ul>
           <figure class="inline"><img src="img/n-tv-pc.webp" alt="The DropWave TV remote on the PC with D-pad, volume and app shortcuts" width="960" height="770" loading="lazy"></figure>
         </article>
@@ -480,9 +489,10 @@
           <p class="q" data-hi="“स्लाइड लैपटॉप पर हैं, और मैं कमरे के दूसरी तरफ़.”">“The slides are on the laptop, and I'm across the room.”</p>
           <p class="desc" data-hi="Control PC से फ़ोन टचपैड और कीबोर्ड बन जाता है. Deck में मीडिया, वॉल्यूम, स्लाइड, Lock और Sleep के बड़े बटन.">Control PC turns the phone into a touchpad and keyboard. The Deck gives you big buttons for media, volume, slides, Lock and Sleep.</p>
           <ul class="ok">
-            <li data-hi="दूसरे PC का माउस और कीबोर्ड चलाएँ; वह <b>पहले पूछता है</b>, और Stop से बंद"><span>Drive another PC's mouse and keyboard; it <b>asks first</b>, and Stop ends it</span></li>
-            <li data-hi="PC से फ़ोन के कंट्रोल: टॉर्च, Do Not Disturb, वॉल्यूम, ब्राइटनेस, लॉक"><span>Phone controls from the PC: torch, Do Not Disturb, volume, brightness, lock</span></li>
-            <li data-hi="<b>Find phone</b> फ़ोन को बजाता है, साइलेंट पर भी"><span><b>Find phone</b> rings it, even on silent</span></li>
+            <li data-hi="<span>दूसरे PC का माउस और कीबोर्ड चलाएँ; वह <b>पहले पूछता है</b>, और Stop से बंद</span>"><span>Drive another PC's mouse and keyboard; it <b>asks first</b>, and Stop ends it</span></li>
+            <li data-hi="<span>PC से फ़ोन के कंट्रोल: टॉर्च, Do Not Disturb, वॉल्यूम, ब्राइटनेस, लॉक</span>"><span>Phone controls from the PC: torch, Do Not Disturb, volume, brightness, lock</span></li>
+            <li data-hi="<span>फ़ोन से PC को <b>Restart</b> या <b>Shut down</b> करें, उसका हाल देखें (CPU, मेमोरी, बैटरी), और बंद PC को <b>Wake</b> करें</span>"><span><b>Restart</b> or <b>Shut down</b> the PC, see how it's doing (processor, memory, battery), and <b>wake</b> a PC that's off</span></li>
+            <li data-hi="<span><b>Find phone</b> फ़ोन को बजाता है, साइलेंट पर भी</span>"><span><b>Find phone</b> rings it, even on silent</span></li>
           </ul>
           <figure class="inline"><img src="img/p-deck.webp" alt="The phone as a touchpad and a Deck of PC shortcuts" width="1080" height="740" loading="lazy"></figure>
         </article>
@@ -493,10 +503,23 @@
           <p class="q" data-hi="“फ़ॉर्म में 200 KB से छोटी PDF चाहिए.”">“The form wants a PDF under 200 KB.”</p>
           <p class="desc" data-hi="कोई PDF या फ़ोटो DropWave पर शेयर करें और PC के किसी भी प्रिंटर पर प्रिंट करें. फ़ोन से पेज स्कैन करें और PDF, JPG या PNG में सेव करें, सरकारी और परीक्षा पोर्टल के लिए 200 KB से कम भी.">Share a PDF or photo to DropWave and print it on any printer the PC can use. Scan pages with the phone and save them as PDF, JPG or PNG, even under 200 KB for government and exam portals.</p>
           <ul class="ok">
-            <li data-hi="<b>दो PC, एक माउस और कीबोर्ड</b>: स्क्रीन के किनारे से आगे बढ़ें और दूसरे PC पर काम जारी रखें"><span><b>One mouse and keyboard for two PCs</b>: move off the edge and keep working on the other one</span></li>
-            <li data-hi="एक PC पर टेक्स्ट, तस्वीर या पूरी फ़ाइल कॉपी करें, दूसरे पर पेस्ट"><span>Copy text, pictures or whole files on one PC, paste on the other</span></li>
+            <li data-hi="<span><b>दो PC, एक माउस और कीबोर्ड</b>: स्क्रीन के किनारे से आगे बढ़ें और दूसरे PC पर काम जारी रखें</span>"><span><b>One mouse and keyboard for two PCs</b>: move off the edge and keep working on the other one</span></li>
+            <li data-hi="<span>एक PC पर टेक्स्ट, तस्वीर या पूरी फ़ाइल कॉपी करें, दूसरे पर पेस्ट</span>"><span>Copy text, pictures or whole files on one PC, paste on the other</span></li>
           </ul>
           <figure class="inline"><img src="img/n-print.webp" alt="Print from the phone on the PC's printer, and scan pages to the PC" width="640" height="800" loading="lazy"></figure>
+        </article>
+
+        <article class="ch" style="--acc:#2dd4bf" data-acc="#2dd4bf" id="ch-scan">
+          <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg><span data-hi="QR · बारकोड · UPI">QR · Barcodes · UPI</span></span>
+          <h3 data-hi="कोई भी कोड स्कैन करें. सीधे PC पर टाइप.">Scan any code. Type it on your PC.</h3>
+          <p class="q" data-hi="“100 सामान के बारकोड Excel में एक-एक करके लिखने हैं.”">“A hundred product barcodes to type into Excel, one by one.”</p>
+          <p class="desc" data-hi="फ़ोन के कैमरे या किसी फ़ोटो से QR और बारकोड पढ़ें. <b>Type into the PC</b> चालू करें, और हर स्कैन PC पर जहाँ कर्सर है वहीं टाइप हो जाता है, जैसे दुकान की बारकोड गन.">Read QR codes and barcodes with the camera or from a photo. Turn on <b>Type into the PC</b> and every scan is typed wherever the PC's cursor is, like a shop's barcode gun.</p>
+          <ul class="ok">
+            <li data-hi="<span>लिंक सुरक्षा जाँच के साथ खोलें, Wi-Fi से जुड़ें, कॉन्टैक्ट और इवेंट सेव करें</span>"><span>Open links with a safety check, join Wi-Fi, save contacts and events</span></li>
+            <li data-hi="<span><b>UPI QR</b>: पहले पाने वाले का नाम और रकम दिखती है; DropWave कभी अपने आप पैसे नहीं भेजता</span>"><span><b>UPI codes</b> show the payee and amount first; DropWave never pays by itself</span></li>
+            <li data-hi="<span>Quick Settings में <b>Scan code</b> टाइल: किसी भी ऐप से एक टैप</span>"><span>A <b>Scan code</b> tile in Quick Settings: one tap from any app</span></li>
+          </ul>
+          <figure class="inline"><img src="img/f-scan.webp" alt="DropWave's code scanner on a phone: type into the PC, scan history, and a UPI payment card" width="1080" height="740" loading="lazy"></figure>
         </article>
       </div>
 
@@ -511,6 +534,7 @@
             <figure class="shot"><img src="img/n-tv-pc.webp" alt="" width="960" height="770" loading="lazy" style="object-position:top"></figure>
             <figure class="shot"><img src="img/p-deck.webp" alt="" width="1080" height="740" loading="lazy"></figure>
             <figure class="shot"><img src="img/n-mouse.webp" alt="" width="640" height="800" loading="lazy" style="object-position:center 72%"></figure>
+            <figure class="shot"><img src="img/f-scan.webp" alt="" width="1080" height="740" loading="lazy"></figure>
 
             <div class="tg"><img class="th a" src="img/n-apps.webp" alt="" loading="lazy" width="640" height="800" style="object-position:100% 52%"></div>
             <div class="tg"><img class="th a" src="img/f-messages.webp" alt="" loading="lazy" width="540" height="370"><img class="th b" src="img/f-calls.webp" alt="" loading="lazy" width="540" height="370"></div>
@@ -519,6 +543,7 @@
             <div class="tg"><img class="th a" src="img/p-tv.webp" alt="" loading="lazy" width="1080" height="740"></div>
             <div class="tg"><img class="th a" src="img/p-control.webp" alt="" loading="lazy" width="1080" height="740"><img class="th b" src="img/f-controls.webp" alt="" loading="lazy" width="540" height="370"></div>
             <div class="tg"><img class="th a" src="img/n-print.webp" alt="" loading="lazy" width="640" height="800" style="object-position:0% 92%"></div>
+            <div class="tg"><img class="th a" src="img/f-upi.webp" alt="" loading="lazy" width="540" height="370"></div>
           </div>
           <div class="rail" id="rail"></div>
         </div>
@@ -633,7 +658,7 @@
           <a class="btn primary" data-dl="apk" href="https://github.com/lalitaryan1993/dropwave/releases/latest"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg><span data-hi="Android के लिए डाउनलोड">Download for Android</span></a>
         </div>
       </div>
-      <p class="note rv" data-hi="फ़ोन और PC एक ही Wi-Fi पर हों, इंटरनेट नहीं चाहिए. और PC? हर एक पर इंस्टॉल करें, वे एक-दूसरे को ढूँढ लेते हैं.">Phone and PC on the same Wi-Fi, no internet needed. More PCs? Install on each; they find each other.</p>
+      <p class="note rv" data-hi="फ़ोन और PC एक ही Wi-Fi पर हों, इंटरनेट नहीं चाहिए. और PC? हर एक पर इंस्टॉल करें, वे एक-दूसरे को ढूँढ लेते हैं. Android TV के लिए <a href='https://github.com/lalitaryan1993/dropwave/releases/latest'>latest release</a> से <b>DropWave-TV</b> इंस्टॉल करें.">Phone and PC on the same Wi-Fi, no internet needed. More PCs? Install on each; they find each other. Android TV: install <b>DropWave-TV</b> from <a href="https://github.com/lalitaryan1993/dropwave/releases/latest">the latest release</a>.</p>
     </div>
   </section>
 

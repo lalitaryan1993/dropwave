@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- The "Scan codes" picture for the website and README (1080x740), in the style of docs/readme/*.png.
+     Two phones show the real scanner sheet (scan-mock.html) at true phone width. Render with headless Edge. -->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  html, body { margin:0; width:1080px; height:740px; overflow:hidden; background:#0b0d17; font-family:'Plus Jakarta Sans',sans-serif; color:#fff; }
+  .bg { position:absolute; inset:0; background:radial-gradient(50% 60% at 70% 70%, rgba(139,125,255,.28), transparent 70%), radial-gradient(40% 50% at 20% 90%, rgba(44,200,234,.16), transparent 70%); }
+  h1 { position:absolute; left:48px; top:34px; margin:0; font:400 76px/1 'Bebas Neue',sans-serif; letter-spacing:.01em; }
+  h1 span { color:#2cc8ea; }
+  .phone { position:absolute; top:150px; width:280px; height:606px; border-radius:42px; background:#05060c; padding:10px; box-shadow:0 40px 80px -30px #000, 0 0 0 2px #2b3050; }
+  .phone .scr { width:260px; height:586px; border-radius:32px; overflow:hidden; position:relative; }
+  .phone iframe { position:absolute; left:0; top:0; width:390px; height:879px; border:0; transform:scale(.6667); transform-origin:0 0; }
+  .p1 { left:430px; transform:rotate(-4deg); }
+  .p2 { left:740px; top:126px; transform:rotate(3deg); }
+  .pill { position:absolute; border-radius:16px; padding:14px 20px; font-weight:800; font-size:24px; box-shadow:0 20px 40px -14px #000; }
+  .gun { left:48px; top:430px; background:#2fd49a; color:#062b1d; }
+  .gun small { display:block; font-weight:700; font-size:15px; opacity:.8; margin-top:2px; }
+  .upi { left:48px; top:556px; background:#ffb547; color:#2a1700; font-size:21px; z-index:3; }
+  .upi small { display:block; font-weight:700; font-size:15px; opacity:.8; margin-top:2px; }
+  .gun { z-index:3; }
+  ul { position:absolute; left:52px; top:168px; margin:0; padding:0; list-style:none; display:grid; gap:14px; font-size:22px; font-weight:700; color:#d7dbef; }
+  ul li::before { content:"✓"; color:#2cc8ea; font-weight:800; margin-right:10px; }
+</style></head><body>
+<div class="bg"></div>
+<h1>Scan any code · <span>Type it on your PC</span></h1>
+<ul><li>QR codes and barcodes</li><li>Links, Wi-Fi, contacts</li><li>From the camera or a photo</li></ul>
+<div class="pill gun">8901030865279 ↵<small>straight into Excel on Office PC</small></div>
+<div class="pill upi">UPI: payee shown first<small>DropWave never pays by itself</small></div>
+<div class="phone p1"><div class="scr"><iframe src="scan-mock.html?view=home"></iframe></div></div>
+<div class="phone p2"><div class="scr"><iframe src="scan-mock.html?view=upi"></iframe></div></div>
+</body></html>

@@ -25,6 +25,10 @@
 !macro customInstall
   nsExec::Exec 'netsh advfirewall firewall delete rule name="DropWave"'
   nsExec::Exec 'netsh advfirewall firewall add rule name="DropWave" dir=in action=allow program="$INSTDIR\DropWave.exe" enable=yes profile=private,domain'
+  ; Print shop on this PC's own Wi-Fi (Mobile hotspot): Windows often calls that network Public, so allow
+  ; only the hotspot's own addresses (192.168.137.x), never other public networks.
+  nsExec::Exec 'netsh advfirewall firewall delete rule name="DropWave hotspot"'
+  nsExec::Exec 'netsh advfirewall firewall add rule name="DropWave hotspot" dir=in action=allow program="$INSTDIR\DropWave.exe" enable=yes profile=public localip=192.168.137.1 remoteip=192.168.137.0/24'
 
   WriteRegStr HKLM "Software\Classes\*\shell\DropWave" "" "Send with DropWave"
   WriteRegStr HKLM "Software\Classes\*\shell\DropWave" "Icon" "$INSTDIR\DropWave.exe,0"
@@ -42,6 +46,7 @@
 
 !macro customUnInstall
   nsExec::Exec 'netsh advfirewall firewall delete rule name="DropWave"'
+  nsExec::Exec 'netsh advfirewall firewall delete rule name="DropWave hotspot"'
   DeleteRegKey HKLM "Software\Classes\*\shell\DropWave"
   DeleteRegKey HKLM "Software\Classes\Directory\shell\DropWave"
   IfFileExists "$INSTDIR\resources\vcam\dwcam.exe" 0 +2

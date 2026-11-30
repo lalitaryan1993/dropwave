@@ -91,6 +91,11 @@ function defaultSettings() {
     remoteAllowed: [], // [{ id, name }] phones that may always use this PC's mouse and keyboard
     printKeepDays: 1,  // Print shop: delete customer files after this many days (0 = never)
     printShopName: '', // Print shop: the name shown on the counter QR
+    printToken: '',    // Print shop: the counter link, made once so a printed poster keeps working
+    printCounterOn: false, // Print shop: reopen the counter when DropWave starts
+    printWifiMode: 'router', // Print shop: 'router' (the shop's Wi-Fi) or 'own' (this PC's Mobile hotspot)
+    printWifiSsid: '', printWifiPass: '', // Print shop: this PC's own Wi-Fi name and password
+    printPosterHost: '', // Print shop: the address printed on the last saved poster
   };
 }
 
@@ -602,6 +607,8 @@ async function startWeb() {
     decide: askUser,
     lanIp: () => localIPv4s()[0]?.address,
     remote: (from, ev) => phoneHub.remote(from, ev),
+    dropInbox: (token, cid) => printShop?.inbox(token, cid) || [],
+    dropGot: (token, cid, id) => printShop?.got(token, cid, id),
   });
   w.on('clients', (list) => { push('peers', allPeers()); phoneHub.sync(list); vaultSoon(); });
   w.on('phone', (m) => phoneHub.handle(m));
@@ -615,6 +622,7 @@ async function startWeb() {
     await w.start();
     web = w;
     if (engine) engine.webPort = port;
+    printShop?.resume();
     usb?.poll();
   } catch (e) {
     webError = e.code === 'EADDRINUSE' ? `Port ${port} is used by another program` : e.message;
@@ -1283,7 +1291,7 @@ app.whenReady().then(async () => {
   printShop = setupPrintShop({
     load, save, web: () => web, settings: () => settings,
     saveSettings: (patch) => { Object.assign(settings, patch); save('settings.json', settings); },
-    push, notify, openDocs, iconPath,
+    push, notify, openDocs, iconPath, lan: localIPv4s,
   });
   printShop.register();
   registerIpc();

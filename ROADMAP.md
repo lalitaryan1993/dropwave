@@ -38,7 +38,7 @@ The biggest thing stopping people is **install warnings**, not missing features.
 From the research in [reports/Everyday super app for India.md](reports/Everyday%20super%20app%20for%20India.md). Built inside DropWave, on the phone + PC + home Wi-Fi, no server.
 
 - [ ] **QR drop (shared base)**: a page anyone on the Wi-Fi reaches by scanning a QR, no app and no PIN, that can only send files into one folder
-- [ ] **Print shop QR**: customers scan the counter QR and their files land in the shop PC's print list (name, copies, colour / black and white); no phone numbers or WhatsApp needed
+- [x] **Print shop QR**: customers scan the counter QR and their files land in the shop PC's print list (name, copies, colour / black and white); no phone numbers or WhatsApp needed. The poster is printed once: same QR after restarts, the counter reopens by itself, the PC's own Wi-Fi (Mobile hotspot, always 192.168.137.1) with a two-QR poster, and a warning plus router guide if the address changes
 - [ ] **Wedding / function photo collector**: guests scan a QR and send photos and videos in full quality to the host's phone or PC, sorted by guest; works on DropWave's own Wi-Fi without internet
 - [ ] **Phone storage rescue**: see what fills the phone, copy big videos and WhatsApp media to the PC, check every copy, then free the space
 - [ ] **Exam / government form helper**: photo and signature at the exact KB and size each exam asks for (presets), a fingerprint-locked "My documents" store, and signing a PC PDF with a finger on the phone

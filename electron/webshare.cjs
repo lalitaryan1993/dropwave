@@ -52,6 +52,7 @@ const DOC_MAX_BYTES = 300 * 1024 * 1024;
 // "Drop sessions" (QR drop / Print shop): anyone on the Wi-Fi with the session's link may send files, with
 // no PIN and no way to read anything back. Strict limits instead of a login.
 const DROP_TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
+const DROP_CID = /^[A-Za-z0-9_-]{20,64}$/; // a customer's page: a random id it keeps, so the shop can send files back
 const DROP_PRINT_EXT = /\.(pdf|jpe?g|png|webp|heic)$/i;
 const DROP_MAX_FILES = 50;
 const DROP_PRINT_MAX = 50 * 1024 * 1024;
@@ -305,7 +306,8 @@ class WebShare extends EventEmitter {
     // Drop sessions: no login, but only with a valid open token. Nothing here lists or serves files.
     const dm = p.match(/^\/d\/([^/]+)\/?$/);
     if (dm && req.method === 'GET') return this.#dropPage(res, dm[1]);
-    const da = p.match(/^\/api\/drop\/([^/]+)\/(info|start|upload)$/);
+    // The only files served here are ones the shop sent to one customer, and only to that customer's page.
+    const da = p.match(/^\/api\/drop\/([^/]+)\/(info|start|upload|inbox|file)$/);
     if (da) return this.#dropApi(req, res, url, ip, da[1], da[2]);
 
     const sm = p.match(/^\/s\/([a-f0-9]{32})\/(\d+)(?:\/.*)?$/);
@@ -600,7 +602,7 @@ class WebShare extends EventEmitter {
       const job = {
         id: batch.id, guest: batch.drop.guest, options: batch.drop.options,
         files: batch.paths.map((abs, k) => ({ name: path.basename(abs), size: batch.files[k].size, path: abs })),
-        folder: batch.dir, at: Date.now(),
+        folder: batch.dir, at: Date.now(), cid: batch.drop.cid || '',
       };
       if (d) d.jobs.push(job);
       this.emit('drop', { token: batch.drop.token, kind: batch.drop.kind, name: batch.drop.name, job });
@@ -630,10 +632,13 @@ class WebShare extends EventEmitter {
   // ---------- drop sessions (QR drop, Print shop) ----------
 
   /** Open a session: a link anyone on the network can send files through. kind: 'print' | 'collect'. */
-  openDrop({ kind, name }) {
+  openDrop({ kind, name, token: keep }) {
     if (kind !== 'print' && kind !== 'collect') throw new Error('Unknown drop kind');
-    const token = crypto.randomBytes(18).toString('base64url'); // 24 url-safe characters
+    // A saved token (the shop's poster) is reused, so a printed QR keeps working after a restart.
+    const token = typeof keep === 'string' && DROP_TOKEN.test(keep) ? keep : crypto.randomBytes(18).toString('base64url'); // 24 url-safe characters
     const nm = String(name || '').replace(/[\x00-\x1f]/g, ' ').trim().slice(0, 60) || (kind === 'print' ? 'Print shop' : 'Drop');
+    const open = this.drops.get(token);
+    if (open) { open.name = nm; return { token, url: `http://${this.#lanIp()}:${this.port}/d/${token}` }; }
     this.drops.set(token, { token, kind, name: nm, created: Date.now(), starts: new Map(), jobs: [] });
     return { token, url: `http://${this.#lanIp()}:${this.port}/d/${token}` };
   }
@@ -678,6 +683,26 @@ class WebShare extends EventEmitter {
     if (what === 'info' && req.method === 'GET') {
       const mb = (d.kind === 'print' ? DROP_PRINT_MAX : DROP_COLLECT_MAX) / 1048576;
       return json(res, 200, { kind: d.kind, name: d.name, pc: this.o.me().name, limits: { files: DROP_MAX_FILES, fileMB: mb, totalMB: DROP_TOTAL_MAX / 1048576 } });
+    }
+    // Files the shop sent back to this customer. cid is the private id that customer's page made for itself.
+    if ((what === 'inbox' || what === 'file') && req.method === 'GET') {
+      const cid = String(url.searchParams.get('cid') || '');
+      if (!DROP_CID.test(cid)) return json(res, 400, { error: 'Unknown page' });
+      let list = [];
+      try { list = (await this.o.dropInbox?.(token, cid)) || []; } catch {}
+      if (what === 'inbox') return json(res, 200, { files: list.map(({ id, name, size, at }) => ({ id, name, size, at })) });
+      const f = list.find((x) => x.id === String(url.searchParams.get('id') || ''));
+      if (!f) return json(res, 404, { error: 'That file is gone' });
+      let st;
+      try { st = await fsp.stat(f.path); } catch { return json(res, 404, { error: 'That file is gone' }); }
+      res.writeHead(200, {
+        'Content-Type': 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(path.basename(f.name))}`,
+      });
+      const rs = fs.createReadStream(f.path);
+      rs.on('error', () => res.destroy());
+      rs.on('end', () => { try { this.o.dropGot?.(token, cid, f.id); } catch {} });
+      return rs.pipe(res);
     }
     if (req.method !== 'POST') { req.resume(); return json(res, 405, { error: 'Not allowed' }); }
     if (what === 'upload') {
@@ -734,7 +759,7 @@ class WebShare extends EventEmitter {
     const id = crypto.randomUUID();
     this.uploads.set(id, {
       id, from: { id: `drop-${ip}`, name: guest, kind: 'phone' }, toPc: false, dir, files, received: new Array(files.length).fill(false), paths: [],
-      drop: { token, kind: d.kind, name: d.name, guest, options },
+      drop: { token, kind: d.kind, name: d.name, guest, options, cid: DROP_CID.test(String(b.cid || '')) ? String(b.cid) : '' },
       t: { id, direction: 'in', files, count: files.length, total, done: 0, status: 'active', startedAt: now },
       lastEmit: 0, lastActivity: now, reqs: new Set(),
     });

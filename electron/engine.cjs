@@ -52,10 +52,12 @@ function localIPv4s() {
       const ip = a.address.split('.').map(Number);
       const mask = a.netmask.split('.').map(Number);
       const bcast = ip.map((o, i) => (o | (~mask[i] & 255))).join('.');
-      out.push({ address: a.address, broadcast: bcast, ifname, virtual: VIRTUAL_IF.test(ifname) });
+      // This PC's own Mobile hotspot (192.168.137.x) comes after the real network, before virtual ones.
+      const rank = VIRTUAL_IF.test(ifname) ? 2 : a.address.startsWith('192.168.137.') ? 1 : 0;
+      out.push({ address: a.address, broadcast: bcast, ifname, virtual: rank === 2, mac: a.mac, rank });
     }
   }
-  return out.sort((x, y) => Number(x.virtual) - Number(y.virtual));
+  return out.sort((x, y) => x.rank - y.rank);
 }
 
 // Keep only safe relative path segments: no drive letters, no "..", no absolute paths.

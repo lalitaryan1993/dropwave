@@ -86,6 +86,13 @@
   .muted { color:var(--muted); } .faint { color:var(--faint); }
   .hidden { display:none !important; }
   .tot { display:flex; justify-content:space-between; font-size:13.5px; color:var(--muted); margin-bottom:6px; font-variant-numeric:tabular-nums; }
+  .inbox { border-color:var(--accent); box-shadow:0 0 0 4px var(--glow), 0 18px 40px -20px var(--glow); animation:pop .4s cubic-bezier(.2,1.4,.4,1); }
+  .inbox h2 { display:flex; align-items:center; gap:10px; margin:0 0 4px; font-size:17px; letter-spacing:-.01em; }
+  .inbox h2 .ic { width:34px; height:34px; border-radius:11px; display:grid; place-items:center; color:#fff; background:linear-gradient(120deg,var(--accent),var(--accent2)); }
+  .inbox p { margin:0 0 10px; color:var(--muted); font-size:13.5px; }
+  .dl { flex:none; display:flex; align-items:center; gap:6px; height:40px; padding:0 14px; border-radius:12px; color:#fff; font-weight:700; font-size:14px; text-decoration:none; background:linear-gradient(120deg,var(--accent),var(--accent2)); }
+  .dl.got { color:var(--good); background:color-mix(in oklab, var(--good) 12%, transparent); }
+  .wait { margin:14px auto 0; max-width:340px; font-size:13.5px; color:var(--faint); line-height:1.45; }
   @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
 </style>
 </head>
@@ -95,6 +102,13 @@
     <img src="/icon-192.png" alt="" /><b>DropWave</b>
     <div class="lang" role="group" aria-label="Language"><button data-lang="en" class="on">EN</button><button data-lang="hi">हिं</button></div>
   </div>
+
+  <!-- files the shop sent to this phone -->
+  <section id="inbox" class="card inbox hidden" aria-live="polite">
+    <h2><span class="ic"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg></span><span id="inboxTitle"></span></h2>
+    <p id="inboxLead"></p>
+    <ul class="files" id="inboxList" style="margin:0"></ul>
+  </section>
 
   <!-- link closed -->
   <section id="closed" class="center hidden">
@@ -164,6 +178,7 @@
     <p class="lead" style="margin:0" id="doneLead"></p>
     <div class="name" id="doneName"></div>
     <p class="faint" id="doneSub" style="margin:4px 0 0"></p>
+    <p class="wait" id="doneWait"></p>
   </section>
 </div>
 
@@ -196,6 +211,8 @@
       netFail: 'The connection dropped. Make sure you are on the shop’s Wi-Fi, then try again.', retry: 'Try again', failedFile: '{name} didn’t go through',
       closed: 'The shop closed this link while you were sending. Ask them to show the QR code again.', tryAgainBtn: 'Try again', cancel: 'Cancel',
       cancelled: 'Sending was cancelled.',
+      inboxTitle: '{name} sent you files', inboxTitle1: '{name} sent you a file', inboxLead: 'Tap Download to save it on this phone.', download: 'Download', downloaded: 'Saved',
+      waitShop: 'Keep this page open. If the shop sends you a file, it shows up here.',
     },
     hi: {
       closedTitle: 'यह लिंक बंद हो गया है', closedText: 'दुकान से QR कोड फिर से दिखाने को कहें।',
@@ -213,6 +230,8 @@
       netFail: 'कनेक्शन टूट गया। पक्का करें कि आप दुकान के Wi-Fi पर हैं, फिर दोबारा कोशिश करें।', retry: 'फिर कोशिश करें', failedFile: '{name} नहीं जा पाई',
       closed: 'आपके भेजते समय दुकान ने यह लिंक बंद कर दिया। QR कोड फिर से दिखाने को कहें।', tryAgainBtn: 'फिर कोशिश करें', cancel: 'रद्द करें',
       cancelled: 'भेजना रद्द किया गया।',
+      inboxTitle: '{name} ने आपको फ़ाइलें भेजी हैं', inboxTitle1: '{name} ने आपको एक फ़ाइल भेजी है', inboxLead: 'इस फ़ोन में सेव करने के लिए डाउनलोड दबाएँ।', download: 'डाउनलोड', downloaded: 'सेव हो गई',
+      waitShop: 'यह पेज खुला रखें। दुकान आपको कोई फ़ाइल भेजेगी तो यहीं दिखेगी।',
     },
   };
   let lang = 'en';
@@ -230,6 +249,19 @@
   let sendPlan = null;        // { id, done:[bool], pct:[0..1] } kept so a retry can skip finished files
   const print = () => info && info.kind === 'print';
 
+  // This page's private id for this shop: sent with each job so the shop can send files back to this phone
+  // only. Kept in this browser; nobody else can see the files without it.
+  let cid = '';
+  try { cid = localStorage.getItem('dw_drop_cid_' + token) || ''; } catch {}
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(cid)) {
+    const b = new Uint8Array(18); crypto.getRandomValues(b);
+    cid = btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    try { localStorage.setItem('dw_drop_cid_' + token, cid); } catch {}
+  }
+  let inbox = [];
+  const gotIds = new Set();
+  try { JSON.parse(localStorage.getItem('dw_drop_got_' + token) || '[]').forEach((x) => gotIds.add(x)); } catch {}
+
   const fmt = (b) => { const u = ['B', 'KB', 'MB', 'GB']; let i = 0; while (b >= 1024 && i < 3) { b /= 1024; i++; } return b.toFixed(b < 10 && i ? 1 : 0) + ' ' + u[i]; };
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
   const ext = (n) => (String(n).split('.').pop() || '').toLowerCase();
@@ -239,7 +271,52 @@
 
   function error(msg) { const e = $('err'); e.textContent = msg || ''; show('err', !!msg); if (msg) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
 
+  // ---------- files from the shop ----------
+  function paintInbox() {
+    show('inbox', inbox.length > 0 && phase !== 'closed');
+    if (!inbox.length || !info) return;
+    $('inboxTitle').textContent = t(inbox.length === 1 ? 'inboxTitle1' : 'inboxTitle', { name: info.name });
+    $('inboxLead').textContent = t('inboxLead');
+    const ul = $('inboxList');
+    ul.innerHTML = '';
+    for (const f of inbox) {
+      const li = document.createElement('li');
+      li.className = 'f';
+      const got = gotIds.has(f.id);
+      li.innerHTML = `<div class="th">${esc((ext(f.name) || 'file').slice(0, 4).toUpperCase())}</div><div class="nm"><b>${esc(f.name)}</b><small>${fmt(f.size)}</small></div>`;
+      const a = document.createElement('a');
+      a.className = 'dl' + (got ? ' got' : '');
+      a.href = `${api('file')}?cid=${encodeURIComponent(cid)}&id=${encodeURIComponent(f.id)}`;
+      a.setAttribute('download', f.name);
+      a.innerHTML = got ? `<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>${esc(t('downloaded'))}` : esc(t('download'));
+      a.onclick = () => { gotIds.add(f.id); try { localStorage.setItem('dw_drop_got_' + token, JSON.stringify([...gotIds].slice(-50))); } catch {} setTimeout(paintInbox, 400); };
+      li.append(a);
+      ul.appendChild(li);
+    }
+  }
+
+  let polling = false;
+  async function pollInbox() {
+    if (polling || phase === 'closed' || document.hidden) return;
+    polling = true;
+    try {
+      const r = await fetch(`${api('inbox')}?cid=${encodeURIComponent(cid)}`, { cache: 'no-store' });
+      if (r.ok) {
+        const j = await r.json();
+        const before = new Set(inbox.map((f) => f.id));
+        inbox = (j.files || []).sort((a, b) => b.at - a.at);
+        if (inbox.some((f) => !before.has(f.id))) {
+          try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch {}
+          if (phase !== 'sending') window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        paintInbox();
+      }
+    } catch {}
+    polling = false;
+  }
+
   function applyText() {
+    paintInbox();
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
     document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
@@ -352,7 +429,7 @@
       // A new batch for every send; a retry after a network drop starts a fresh one.
       const r = await fetch(api('start'), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ guest, files: files.map((f) => ({ name: f.name, size: f.size })), options: print() ? { copies, color: colour, note: $('note').value.trim() } : {} }),
+        body: JSON.stringify({ guest, cid, files: files.map((f) => ({ name: f.name, size: f.size })), options: print() ? { copies, color: colour, note: $('note').value.trim() } : {} }),
       });
       const j = await r.json().catch(() => ({}));
       if (r.status === 404) { setView('closed'); show('bar', false); return; }
@@ -396,6 +473,7 @@
     $('doneName').textContent = guest;
     show('doneName', print());
     $('doneSub').textContent = t(files.length === 1 ? 'fileCount1' : 'filesCount', { n: files.length, size: fmt(files.reduce((a, f) => a + f.size, 0)) });
+    $('doneWait').textContent = print() ? t('waitShop') : '';
     setView('done');
     show('bar', true);
     const s = $('send');
@@ -440,6 +518,9 @@
     $('file').accept = print() ? 'application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,.pdf,.jpg,.jpeg,.png,.webp,.heic' : '';
     setView('form');
     applyText();
+    pollInbox();
+    setInterval(pollInbox, 4000);
+    document.addEventListener('visibilitychange', pollInbox);
   })();
 })();
 </script>

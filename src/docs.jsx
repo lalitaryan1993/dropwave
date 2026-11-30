@@ -88,6 +88,8 @@ export function DocsApp() {
       try {
         const inf = await api.docsInfo(id);
         setInfo(inf);
+        // Print shop jobs arrive with the customer's copies and colour choice.
+        if (inf.options) setOpt((o) => ({ ...o, copies: inf.options.copies || 1, color: inf.options.color !== false }));
         document.title = `${inf.purpose === 'scan' ? 'Scan' : 'Print'} from ${inf.from.name} · DropWave`;
         const ps = await loadFrom(0, inf);
         setPages(ps);

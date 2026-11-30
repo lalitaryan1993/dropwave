@@ -16,6 +16,7 @@ const { RemoteInput } = require('./input.cjs');
 const { PhoneHub } = require('./phone.cjs');
 const { UsbLink } = require('./usb.cjs');
 const { setupDocs } = require('./docs.cjs');
+const { setupPrintShop } = require('./printshop.cjs');
 const { Flow } = require('./flow.cjs');
 const clip = require('./clip.cjs');
 
@@ -56,6 +57,7 @@ let nextShareSource = null; // a screen/window id chosen for the next screen sha
 let tray = null;
 let engine = null;
 let web = null;
+let printShop = null; // Print shop (printshop.cjs)
 let webError = null;
 let usb = null; // USB cable link (adb reverse), started when settings.usb is on
 let quitting = false;
@@ -87,6 +89,8 @@ function defaultSettings() {
     batteryFull: 80,   // tell me when a charging phone reaches this % (0 = off; 80, 85, 90, 100)
     batteryLow: 15,    // tell me when an unplugged phone falls to this % (0 = off; 10, 15, 20)
     remoteAllowed: [], // [{ id, name }] phones that may always use this PC's mouse and keyboard
+    printKeepDays: 1,  // Print shop: delete customer files after this many days (0 = never)
+    printShopName: '', // Print shop: the name shown on the counter QR
   };
 }
 
@@ -596,6 +600,7 @@ async function startWeb() {
     port,
     tls: webTls(),
     decide: askUser,
+    lanIp: () => localIPv4s()[0]?.address,
     remote: (from, ev) => phoneHub.remote(from, ev),
   });
   w.on('clients', (list) => { push('peers', allPeers()); phoneHub.sync(list); vaultSoon(); });
@@ -604,6 +609,7 @@ async function startWeb() {
   w.on('text', handleText);
   w.on('rtc', handleRtc);
   w.on('docs', openDocs);
+  w.on('drop', (e) => printShop?.onDrop(e));
   w.on('request-closed', (id) => { pendingRequests.delete(id); push('request-closed', id); });
   try {
     await w.start();
@@ -623,6 +629,7 @@ async function stopWeb() {
   await w.stop();
   push('peers', allPeers());
   phoneHub.sync([]);
+  printShop?.pushState();
 }
 
 // ---- one mouse and keyboard for two PCs (flow.cjs + native/kvm/dwkvm.exe) ----
@@ -707,7 +714,7 @@ function registerIpc() {
   ipcMain.handle('state', () => publicState());
 
   ipcMain.handle('settings:update', async (_e, patch) => {
-    const allowed = ['deviceName', 'theme', 'autoStart', 'closeToTray', 'notifications', 'autoAcceptTrusted', 'trusted', 'webEnabled', 'clipSync', 'phoneNotifs', 'accent', 'style', 'language', 'usb', 'otpAutoCopy', 'batteryFull', 'batteryLow'];
+    const allowed = ['deviceName', 'theme', 'autoStart', 'closeToTray', 'notifications', 'autoAcceptTrusted', 'trusted', 'webEnabled', 'clipSync', 'phoneNotifs', 'accent', 'style', 'language', 'usb', 'otpAutoCopy', 'batteryFull', 'batteryLow', 'printKeepDays'];
     if ('trusted' in patch) {
       // Removing a trusted device also forgets its pinned identity (e.g. after a reinstall).
       const keep = new Set((patch.trusted || []).map((d) => d.id));
@@ -718,6 +725,7 @@ function registerIpc() {
       settings.deviceName = String(patch.deviceName).trim().slice(0, 40) || os.hostname();
       engine.setName(settings.deviceName);
     }
+    if ('printKeepDays' in patch) { settings.printKeepDays = [0, 1, 7].includes(Number(patch.printKeepDays)) ? Number(patch.printKeepDays) : 1; printShop?.cleanup(); }
     if ('style' in patch && !['aurora', 'frost', 'petal', 'ink', 'dots'].includes(settings.style)) settings.style = 'aurora';
     if ('theme' in patch || 'style' in patch) applyTheme();
     if ('autoStart' in patch && app.isPackaged) {
@@ -1272,12 +1280,19 @@ app.whenReady().then(async () => {
     battery: pcBattery,
   });
   phoneHub.start();
+  printShop = setupPrintShop({
+    load, save, web: () => web, settings: () => settings,
+    saveSettings: (patch) => { Object.assign(settings, patch); save('settings.json', settings); },
+    push, notify, openDocs, iconPath,
+  });
+  printShop.register();
   registerIpc();
   await startEngine();
   usb = new UsbLink({ dir: app.getPath('userData'), ports: () => (web ? [web.port, web.tlsInfo?.port] : []) });
   usb.on('status', (st) => push('usb', st));
   usb.on('connected', (d) => console.log('[usb] phone connected', d.serial, d.model));
   await startWeb();
+  printShop.begin();
   if (settings.usb) usb.start();
   const startupSend = pathsFromArgv(process.argv);
   if (startupSend.length) pendingSend = startupSend; // picked up by the UI via send:pending

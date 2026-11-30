@@ -49,7 +49,7 @@ function setupDocs({ preload, iconPath, colors, load }) {
 
   ipcMain.handle('docs:info', (_e, id) => {
     const d = get(id);
-    return { purpose: d.purpose, from: d.from, files: d.files.map((f) => ({ name: f.name, size: f.size, type: typeOf(f.name) })) };
+    return { purpose: d.purpose, from: d.from, options: d.options || null, files: d.files.map((f) => ({ name: f.name, size: f.size, type: typeOf(f.name) })) };
   });
   ipcMain.handle('docs:file', (_e, id, i) => {
     const f = get(id).files[Number(i)];

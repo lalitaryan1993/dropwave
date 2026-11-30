@@ -33,6 +33,18 @@ The biggest thing stopping people is **install warnings**, not missing features.
 - [x] Website: [dropwave.lalitaryan.com](https://dropwave.lalitaryan.com) (GitHub Pages, deploys from `site/`)
 - [ ] AlternativeTo listings (alternative to SHAREit, Xender, Phone Link, AirDroid)
 
+## Next: everyday tools (chosen 30 Nov 2026)
+
+From the research in [reports/Everyday super app for India.md](reports/Everyday%20super%20app%20for%20India.md). Built inside DropWave, on the phone + PC + home Wi-Fi, no server.
+
+- [ ] **QR drop (shared base)**: a page anyone on the Wi-Fi reaches by scanning a QR, no app and no PIN, that can only send files into one folder
+- [ ] **Print shop QR**: customers scan the counter QR and their files land in the shop PC's print list (name, copies, colour / black and white); no phone numbers or WhatsApp needed
+- [ ] **Wedding / function photo collector**: guests scan a QR and send photos and videos in full quality to the host's phone or PC, sorted by guest; works on DropWave's own Wi-Fi without internet
+- [ ] **Phone storage rescue**: see what fills the phone, copy big videos and WhatsApp media to the PC, check every copy, then free the space
+- [ ] **Exam / government form helper**: photo and signature at the exact KB and size each exam asks for (presets), a fingerprint-locked "My documents" store, and signing a PC PDF with a finger on the phone
+
+Later, from the same research: family scam shield (share a message to check it), elders' mode, shop ledger on the PC. Not planned: UPI soundbox (RBI rules), SMS bills radar (Play policy), remote drawing on elders' screens (screen-sharing fraud warnings).
+
 ## Phase 2: 3 months (grow)
 
 - [ ] Register the Android app with developer verification

@@ -49,6 +49,17 @@ const PROGRESS_EVERY_MS = 200;
 const DOC_PURPOSES = new Set(['print', 'scan']);
 const DOC_EXT = /\.(pdf|jpe?g|png|webp|gif|bmp|heic|heif)$/i;
 const DOC_MAX_BYTES = 300 * 1024 * 1024;
+// "Drop sessions" (QR drop / Print shop): anyone on the Wi-Fi with the session's link may send files, with
+// no PIN and no way to read anything back. Strict limits instead of a login.
+const DROP_TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
+const DROP_PRINT_EXT = /\.(pdf|jpe?g|png|webp|heic)$/i;
+const DROP_MAX_FILES = 50;
+const DROP_PRINT_MAX = 50 * 1024 * 1024;
+const DROP_COLLECT_MAX = 200 * 1024 * 1024;
+const DROP_TOTAL_MAX = 1024 * 1024 * 1024;
+const DROP_STARTS = 20, DROP_STARTS_WINDOW = 10 * 60 * 1000; // per client address and session
+const DROP_IDLE_MS = 30 * 60 * 1000;                         // an unfinished send is dropped after this long
+const DROP_ACTIVE_MAX = 10;                                  // unfinished sends per session at once
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -122,6 +133,7 @@ class WebShare extends EventEmitter {
     this.photoTokens = new Map(); // token -> photos the PC asked a phone for (see allowPhotoUpload)
     this.mirrorTokens = new Map(); // token -> a screen-mirroring stream the PC asked a phone for
     this.mirrorInputs = new Map(); // token -> { clientId, res }: taps/keys for a mirroring phone, read by its native service
+    this.drops = new Map();    // token -> { token, kind, name, created, starts: Map<ip, number[]>, jobs }
     this.relayDir = path.join(os.tmpdir(), 'dropwave-relay');
     this.docsDir = path.join(os.tmpdir(), 'dropwave-docs'); // pages to print or scans, until their window closes
     this.server = null;
@@ -190,6 +202,10 @@ class WebShare extends EventEmitter {
     for (const [id, s] of this.shares) {
       if (now - s.created > SHARE_TTL_MS) { this.shares.delete(id); if (s.relayDir) fsp.rm(s.relayDir, { recursive: true, force: true }).catch(() => {}); }
     }
+    for (const b of [...this.uploads.values()]) {
+      if (b.drop && now - b.lastActivity > DROP_IDLE_MS) { for (const r of b.reqs) r.destroy(); b.t.status = 'failed'; b.t.error = 'Timed out'; this.#finishBatch(b); }
+    }
+    for (const d of this.drops.values()) for (const [k, v] of d.starts) if (!v.some((t) => now - t < DROP_STARTS_WINDOW)) d.starts.delete(k);
     for (const [token, l] of this.streamLinks) if (now - l.created > STREAM_TTL_MS) this.streamLinks.delete(token);
     for (const [token, t] of this.photoTokens) if (now - t.created > 60 * 60 * 1000) this.photoTokens.delete(token);
     if (changed) this.emit('clients', this.clientList());
@@ -285,6 +301,12 @@ class WebShare extends EventEmitter {
       res.writeHead(302, { Location: '/', ...(r === 'ok' ? { 'Set-Cookie': this.#setCookie() } : {}) });
       return res.end();
     }
+
+    // Drop sessions: no login, but only with a valid open token. Nothing here lists or serves files.
+    const dm = p.match(/^\/d\/([^/]+)\/?$/);
+    if (dm && req.method === 'GET') return this.#dropPage(res, dm[1]);
+    const da = p.match(/^\/api\/drop\/([^/]+)\/(info|start|upload)$/);
+    if (da) return this.#dropApi(req, res, url, ip, da[1], da[2]);
 
     const sm = p.match(/^\/s\/([a-f0-9]{32})\/(\d+)(?:\/.*)?$/);
     if (sm && (req.method === 'GET' || req.method === 'HEAD')) return this.#serveStream(req, res, sm[1], Number(sm[2]));
@@ -508,6 +530,11 @@ class WebShare extends EventEmitter {
   async #upload(req, res, url) {
     const batch = this.uploads.get(String(url.searchParams.get('batch')));
     const i = Number(url.searchParams.get('i'));
+    return this.#receive(req, res, batch, i);
+  }
+
+  // Stream one file of a batch into its folder (shared by the PIN-protected upload and drop sessions).
+  async #receive(req, res, batch, i) {
     if (!batch || !(i >= 0 && i < batch.files.length) || batch.received[i]) { req.resume(); return json(res, 400, { error: 'Unknown upload' }); }
     const f = batch.files[i];
     const dest = await uniquePath(path.join(batch.dir, f.name));
@@ -531,6 +558,8 @@ class WebShare extends EventEmitter {
     };
     req.on('data', (chunk) => {
       got += chunk.length;
+      if (batch.drop && got > f.size) { req.pause(); return fail('File is bigger than announced'); }
+      batch.lastActivity = Date.now();
       batch.t.done += chunk.length;
       if (!out.write(chunk)) { req.pause(); out.once('drain', () => req.resume()); }
       this.#emitBatch(batch, false);
@@ -565,6 +594,18 @@ class WebShare extends EventEmitter {
   #finishBatch(batch) {
     this.uploads.delete(batch.id);
     batch.t.finishedAt = Date.now();
+    if (batch.drop) {
+      if (batch.t.status !== 'completed') { fsp.rm(batch.dir, { recursive: true, force: true }).catch(() => {}); return; }
+      const d = this.drops.get(batch.drop.token);
+      const job = {
+        id: batch.id, guest: batch.drop.guest, options: batch.drop.options,
+        files: batch.paths.map((abs, k) => ({ name: path.basename(abs), size: batch.files[k].size, path: abs })),
+        folder: batch.dir, at: Date.now(),
+      };
+      if (d) d.jobs.push(job);
+      this.emit('drop', { token: batch.drop.token, kind: batch.drop.kind, name: batch.drop.name, job });
+      return;
+    }
     if (batch.purpose) {
       if (batch.t.status !== 'completed') { fsp.rm(batch.dir, { recursive: true, force: true }).catch(() => {}); return; }
       this.emit('docs', {
@@ -584,6 +625,120 @@ class WebShare extends EventEmitter {
     // Relay: offer the uploaded files to the target browser.
     this.offer(batch.target.id, batch.paths.map((abs, k) => ({ abs, name: batch.t.files[k].name, size: batch.files[k].size })),
       { id: batch.from.id, name: batch.from.name }, batch.dir);
+  }
+
+  // ---------- drop sessions (QR drop, Print shop) ----------
+
+  /** Open a session: a link anyone on the network can send files through. kind: 'print' | 'collect'. */
+  openDrop({ kind, name }) {
+    if (kind !== 'print' && kind !== 'collect') throw new Error('Unknown drop kind');
+    const token = crypto.randomBytes(18).toString('base64url'); // 24 url-safe characters
+    const nm = String(name || '').replace(/[\x00-\x1f]/g, ' ').trim().slice(0, 60) || (kind === 'print' ? 'Print shop' : 'Drop');
+    this.drops.set(token, { token, kind, name: nm, created: Date.now(), starts: new Map(), jobs: [] });
+    return { token, url: `http://${this.#lanIp()}:${this.port}/d/${token}` };
+  }
+
+  /** Close a session: its links 404 at once and sends still in flight are thrown away. */
+  closeDrop(token) {
+    if (!this.drops.delete(token)) return false;
+    for (const b of [...this.uploads.values()]) {
+      if (b.drop?.token !== token) continue;
+      for (const r of b.reqs) r.destroy();
+      b.t.status = 'cancelled';
+      b.t.error = 'Closed';
+      this.#finishBatch(b);
+    }
+    return true;
+  }
+
+  listDrops() {
+    return [...this.drops.values()].map((d) => ({
+      token: d.token, kind: d.kind, name: d.name, created: d.created, jobs: d.jobs.length,
+      url: `http://${this.#lanIp()}:${this.port}/d/${d.token}`,
+    }));
+  }
+
+  #lanIp() {
+    try { const a = this.o.lanIp?.(); if (a) return a; } catch {}
+    for (const list of Object.values(os.networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) return a.address;
+    return 'localhost';
+  }
+
+  #dropPage(res, token) {
+    if (!DROP_TOKEN.test(token) || !this.drops.has(token)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end('This link is no longer open.');
+    }
+    return this.#static('/drop.html', res);
+  }
+
+  async #dropApi(req, res, url, ip, token, what) {
+    const d = DROP_TOKEN.test(token) ? this.drops.get(token) : null;
+    if (!d) { req.resume(); return json(res, 404, { error: 'This link is no longer open' }); }
+    if (what === 'info' && req.method === 'GET') {
+      const mb = (d.kind === 'print' ? DROP_PRINT_MAX : DROP_COLLECT_MAX) / 1048576;
+      return json(res, 200, { kind: d.kind, name: d.name, pc: this.o.me().name, limits: { files: DROP_MAX_FILES, fileMB: mb, totalMB: DROP_TOTAL_MAX / 1048576 } });
+    }
+    if (req.method !== 'POST') { req.resume(); return json(res, 405, { error: 'Not allowed' }); }
+    if (what === 'upload') {
+      const batch = this.uploads.get(String(url.searchParams.get('batch')));
+      if (!batch || batch.drop?.token !== token) { req.resume(); return json(res, 400, { error: 'Unknown upload' }); }
+      return this.#receive(req, res, batch, Number(url.searchParams.get('i')));
+    }
+
+    // start
+    const b = await readJson(req, 64 * 1024);
+    const now = Date.now();
+    const recent = (d.starts.get(ip) || []).filter((t) => now - t < DROP_STARTS_WINDOW);
+    if (recent.length >= DROP_STARTS) return json(res, 429, { error: 'Too many sends from this phone. Please wait a few minutes.' });
+    const guest = String(b.guest || '').replace(/[\x00-\x1f]/g, ' ').trim().slice(0, 40);
+    if (!guest) return json(res, 400, { error: 'Please type your name' });
+    const list = Array.isArray(b.files) ? b.files : [];
+    if (!list.length) return json(res, 400, { error: 'Choose at least one file' });
+    if (list.length > DROP_MAX_FILES) return json(res, 400, { error: `You can send up to ${DROP_MAX_FILES} files at a time` });
+    const print = d.kind === 'print';
+    const maxEach = print ? DROP_PRINT_MAX : DROP_COLLECT_MAX;
+    const files = [];
+    let total = 0;
+    for (const f of list) {
+      // Names only, never paths: keep the last segment and replace characters Windows doesn't allow.
+      const raw = String(f?.name || '').split(/[\\/]+/).pop();
+      let name = raw.replace(/[<>:"|?*\x00-\x1f]/g, '_').replace(/^[. ]+|[. ]+$/g, '').slice(0, 150);
+      if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name)) name = `_${name}`; // Windows device names
+      const size = Number(f?.size);
+      if (!name) return json(res, 400, { error: 'A file has no name' });
+      if (!Number.isFinite(size) || size <= 0) return json(res, 400, { error: `${name} is empty` });
+      if (print && !DROP_PRINT_EXT.test(name)) return json(res, 400, { error: `${name}: only PDF and photos (JPG, PNG, WEBP, HEIC) can be printed` });
+      if (size > maxEach) return json(res, 400, { error: `${name} is too big (${Math.round(maxEach / 1048576)} MB limit per file)` });
+      total += size;
+      files.push({ name, size: Math.floor(size) });
+    }
+    if (total > DROP_TOTAL_MAX) return json(res, 400, { error: 'That is more than 1 GB in one go. Send fewer files at a time.' });
+    if ([...this.uploads.values()].filter((x) => x.drop?.token === token).length >= DROP_ACTIVE_MAX) return json(res, 429, { error: 'The counter is busy. Please try again in a minute.' });
+    recent.push(now);
+    d.starts.set(ip, recent);
+
+    const options = print ? {
+      copies: Math.max(1, Math.min(50, Math.round(Number(b.options?.copies)) || 1)),
+      color: !(b.options?.color === false || b.options?.color === 'bw'),
+      note: String(b.options?.note || '').replace(/[\x00-\x1f]/g, ' ').trim().slice(0, 200),
+    } : {};
+    const two = (x) => String(x).padStart(2, '0');
+    const n = new Date();
+    const stamp = `${n.getFullYear()}-${two(n.getMonth() + 1)}-${two(n.getDate())} ${two(n.getHours())}${two(n.getMinutes())}`;
+    const clean = (x) => String(x).replace(/[<>:"|?*\\/\x00-\x1f]/g, '_').replace(/[. ]+$/, '').trim() || 'guest';
+    const root = path.join(path.resolve(this.o.saveDir()), 'DropWave drops', clean(d.name));
+    await fsp.mkdir(root, { recursive: true });
+    const dir = await uniquePath(path.join(root, `${stamp} ${clean(guest)}`));
+    await fsp.mkdir(dir, { recursive: true });
+    const id = crypto.randomUUID();
+    this.uploads.set(id, {
+      id, from: { id: `drop-${ip}`, name: guest, kind: 'phone' }, toPc: false, dir, files, received: new Array(files.length).fill(false), paths: [],
+      drop: { token, kind: d.kind, name: d.name, guest, options },
+      t: { id, direction: 'in', files, count: files.length, total, done: 0, status: 'active', startedAt: now },
+      lastEmit: 0, lastActivity: now, reqs: new Set(),
+    });
+    return json(res, 200, { id });
   }
 
   // ---------- PC / browser -> browser ----------
@@ -882,4 +1037,4 @@ function readJson(req, limit) {
   });
 }
 
-module.exports = { WebShare, DEFAULT_WEB_PORT, deviceFromUA };
+module.exports = { WebShare, DEFAULT_WEB_PORT, deviceFromUA, DROP_PRINT_EXT };

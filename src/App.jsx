@@ -5,9 +5,10 @@ import {
   ShieldCheck, X, Pencil, Check, ArrowUpRight, ArrowDownLeft, Inbox, UploadCloud, QrCode, RefreshCw,
   Stethoscope, Loader2, Info, AlertTriangle, Sparkles, RotateCw, MessagesSquare, House, Command, BellRing,
   Send, FolderUp, ClipboardCopy, Phone, Video, MessageSquare, Smartphone, Palette, Download, Images, MessageSquareText, FolderTree,
-  Contact, LayoutGrid, Camera, Usb, Wifi, Globe2, Tv, ExternalLink,
+  Contact, LayoutGrid, Camera, Usb, Wifi, Globe2, Tv, ExternalLink, Printer,
 } from 'lucide-react';
 import { TvView } from './tv.jsx';
+import { PrintShopView, printChime } from './printshop.jsx';
 import { api, fmtSize } from './lib.js';
 import appIcon from '../electron/web/icon-192.png';
 import { Avatar, Button, DeviceCard, Radar, TransferRow, IncomingModal, AddDeviceModal, PhoneModal, SendToModal, Toasts } from './components.jsx';
@@ -95,6 +96,13 @@ export default function App() {
   }, []);
   const { call, calls, start: startCall } = useCalls(toast);
   const { phones, timeline, asks, remote } = usePhones();
+  const [printNew, setPrintNew] = useState(0); // Print shop: jobs waiting to be printed
+  useEffect(() => {
+    const count = (p) => setPrintNew(p.jobs.filter((j) => j.status === 'new').length);
+    api.printState?.().then(count).catch(() => {});
+    const offs = [api.onPrint?.((p) => { count(p); if (p.fresh) printChime(); }), api.onPrintOpen?.(() => setView('print'))];
+    return () => offs.forEach((f) => f?.());
+  }, []);
   useEffect(() => {
     const offs = [
       api.onClipIn(({ peer }) => toast(`Copied from ${peer.name}: paste it anywhere`)),
@@ -236,6 +244,7 @@ export default function App() {
       go('contacts', 'Contacts', Contact, 'Call or text from the phone’s contacts'),
       go('apps', 'Apps', LayoutGrid, 'The phone’s apps: open, info, APK'),
       go('nearby', 'Nearby devices', RadarIcon, 'Send files by drag and drop'),
+      go('print', 'Print shop', Printer, 'Counter QR: customers send files to print'),
       go('chats', 'Chats', MessagesSquare),
       go('activity', 'Activity', History, 'Everything sent and received'),
       go('settings', 'Settings', SettingsIcon),
@@ -293,6 +302,7 @@ export default function App() {
     { id: 'files', label: 'Phone files', Icon: FolderTree },
     { id: 'nearby', label: 'Nearby', Icon: RadarIcon, badge: peers.length || null },
     { id: 'tv', label: 'TV remote', Icon: Tv },
+    { id: 'print', label: 'Print shop', Icon: Printer, badge: printNew || null },
     { id: 'chats', label: 'Chats', Icon: MessagesSquare, badge: chatList.reduce((a, c) => a + (c.unread || 0), 0) || null },
     { id: 'activity', label: 'Activity', Icon: History, badge: activeList.length || null },
     { id: 'settings', label: 'Settings', Icon: SettingsIcon },
@@ -396,6 +406,7 @@ export default function App() {
                     onMessage={(n) => { const ph = phones[homePhone] || Object.values(phones)[0]; if (!ph) return; setView('messages'); api.smsOpen(ph.id, null, n).catch((e) => toast(cleanErr(e), 'error')); }} />
                 )}
                 {view === 'tv' && <TvView toast={toast} />}
+                {view === 'print' && <PrintShopView toast={toast} />}
                 {view === 'apps' && <AppsView phones={phones} selected={homePhone} onSelect={setHomePhone} toast={toast} />}
                 {view === 'nearby' && (
                   <Nearby

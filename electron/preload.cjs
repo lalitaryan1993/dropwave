@@ -168,6 +168,16 @@ contextBridge.exposeInMainWorld('dropwave', {
   runChecks: () => ipcRenderer.invoke('diag:run'),
   fixCheck: (id) => ipcRenderer.invoke('diag:fix', id),
 
+  printState: () => ipcRenderer.invoke('print:state'),
+  printStart: (name) => ipcRenderer.invoke('print:start', name),
+  printStop: () => ipcRenderer.invoke('print:stop'),
+  printSecond: () => ipcRenderer.invoke('print:second'),
+  printPoster: () => ipcRenderer.invoke('print:poster'),
+  printThumb: (id, i) => ipcRenderer.invoke('print:thumb', id, i),
+  printJob: (id, action) => ipcRenderer.invoke('print:job', id, action),
+  onPrint: on('print'),
+  onPrintOpen: on('print-open'),
+
   onPeers: on('peers'),
   onTransfer: on('transfer'),
   onIncoming: on('incoming'),

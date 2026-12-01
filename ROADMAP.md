@@ -11,6 +11,8 @@ The reasoning and sources behind this plan: [reports/DropWave growth and earning
 | 1.10 | Print and scan, one mouse for two PCs, 3D Nearby view, copy/paste files between PCs |
 | 1.11 | Phone to phone without internet (own hotspot + QR, iPhone via browser, ask before receiving, trusted phones, Nearby without QR), TV remote for Android/Google TV on phone and PC (voice, typing, apps, several TVs), Vault (send later), new look (themes, accents, font) |
 | 1.12 | Calls that ring (ringtone, incoming screen, modern phone call screen, video call from the PC, background ring with Answer / Decline), Show on TV (Chromecast) and DropWave TV for Android TV (PC or phone screen), Scan codes (QR / barcodes, UPI safety, type into the PC, Quick Settings tile), phone as the PC's remote (Restart, Shut down, PC status, Wake PC), locked phone reconnects by itself, Store updates |
+| 1.13 | Print shop (counter QR, its own Wi-Fi, files back to the customer), dictation on the PC, phone battery alerts, Microsoft Store listing live |
+| 1.14 | A new Home on the PC and the phone: every tool on one screen with search, quick actions and groups, the phone's battery and notifications at a glance, a recent-tools rail and a raised Scan button on the phone, in Hindi too |
 
 ## Main idea
 

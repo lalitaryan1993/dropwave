@@ -1,7 +1,7 @@
 {
   "name": "dropwave",
   "productName": "DropWave",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "Your Android phone on your PC, and files to any PC, phone or TV on your own Wi-Fi. No cloud, no account.",
   "main": "electron/main.cjs",
   "author": "LALIT ARYAN",

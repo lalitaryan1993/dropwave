@@ -90,6 +90,18 @@ file transfer, share files, phone to pc, sms, notifications, tv remote, webcam
 
 **What's new** (fill per release from the GitHub release notes)
 
+1.14.0:
+• A new Home: every tool on one screen, with a search box, four quick actions and groups for phone on PC, send & share, TV, shop & paperwork and phone as remote
+• Your phone's battery, charging and latest notifications beside the tools, with Copy code for an OTP
+• The same tools home in the phone app, with a raised Scan button in the bottom bar
+• Hindi for the new screens
+
+1.14.0 (हिन्दी):
+• नया होम: सारे टूल एक स्क्रीन पर, खोज बॉक्स, चार तेज़ काम और समूह — फ़ोन PC पर, भेजें और शेयर करें, TV, दुकान और कागज़, फ़ोन से रिमोट
+• फ़ोन की बैटरी, चार्जिंग और ताज़ा सूचनाएँ टूल के बगल में, OTP के लिए Copy code
+• फ़ोन ऐप में भी वही टूल होम, नीचे उठा हुआ Scan बटन
+• नई स्क्रीन हिन्दी में भी
+
 1.13.0 (first Store update after 1.11):
 • Print shop: customers scan a counter QR and send files to print, no app or phone number. The QR stays the same after a restart, can use this PC's own Wi-Fi, and you can send files back to a customer.
 • Calls that ring, with a modern call screen and video calls from the PC

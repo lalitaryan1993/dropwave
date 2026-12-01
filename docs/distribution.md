@@ -89,3 +89,21 @@ Phone Link, Android, AirDrop or Nearby Share; certification failed on 30 Nov 202
 file transfer, share files, phone to pc, sms, notifications, tv remote, webcam
 
 **What's new** (fill per release from the GitHub release notes)
+
+1.13.0 (first Store update after 1.11):
+• Print shop: customers scan a counter QR and send files to print, no app or phone number. The QR stays the same after a restart, can use this PC's own Wi-Fi, and you can send files back to a customer.
+• Calls that ring, with a modern call screen and video calls from the PC
+• Scan QR codes and barcodes with the phone and type them on the PC
+• Dictate on the PC by speaking into the phone
+• Phone battery alerts when charged or low
+• Restart, shut down, wake and check this PC from the phone
+• Show the PC or phone screen on a TV
+
+1.13.0 (हिन्दी):
+• प्रिंट शॉप: ग्राहक काउंटर का QR स्कैन करके प्रिंट के लिए फ़ाइलें भेजें, बिना ऐप या फ़ोन नंबर के। QR रीस्टार्ट के बाद भी वही रहता है, PC का अपना Wi-Fi चल सकता है, और आप ग्राहक को फ़ाइल वापस भेज सकते हैं।
+• घंटी बजने वाली कॉल, नई कॉल स्क्रीन और PC से वीडियो कॉल
+• फ़ोन से QR और बारकोड स्कैन करें और PC पर टाइप करें
+• फ़ोन में बोलकर PC पर लिखें
+• फ़ोन की बैटरी भरने या कम होने पर सूचना
+• फ़ोन से PC को रीस्टार्ट, बंद, चालू करें और उसकी हालत देखें
+• PC या फ़ोन की स्क्रीन TV पर दिखाएँ

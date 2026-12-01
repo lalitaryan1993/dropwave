@@ -23,6 +23,7 @@ import { FilesView } from './files.jsx';
 import { ContactsView } from './contacts.jsx';
 import { AppsView } from './apps.jsx';
 import { CallBanner } from './phonecalls.jsx';
+import { Hub, useTools, ToolIcon } from './hub.jsx';
 
 // DropWave's page in the Microsoft Store (the Store copy updates from there).
 const STORE_URL = 'https://apps.microsoft.com/detail/9MT1LJ95VB1H';
@@ -107,7 +108,7 @@ export default function App() {
     const offs = [
       api.onClipIn(({ peer }) => toast(`Copied from ${peer.name}: paste it anywhere`)),
       api.onOtpCopied?.(({ peer, code }) => toast(`Code ${code} from ${peer.name} is copied. Paste it with Ctrl+V (cleared in a minute)`)),
-      api.onOpenHome((id) => { setHomePhone(id); setView('home'); }),
+      api.onOpenHome((id) => { setHomePhone(id); setView('phone'); }),
       api.onPhoneError((e) => toast(e.error, 'error')),
       // Camera: the photo goes to the clipboard too, ready for Ctrl+V.
       api.onCamera((d) => {
@@ -237,7 +238,8 @@ export default function App() {
     if (!state) return [];
     const go = (id, title, Icon, hint) => ({ id: `go-${id}`, title, hint, Icon, group: 'Go to', run: () => setView(id) });
     const list = [
-      go('home', 'Home', House, 'Your phone: notifications, battery, music'),
+      go('home', 'Home', House, 'All your tools'),
+      go('phone', 'My phone', Smartphone, 'Your phone: notifications, battery, music'),
       go('photos', 'Photos', Images, 'The phone’s photos and videos'),
       go('messages', 'Messages', MessageSquareText, 'The phone’s SMS: read and reply'),
       go('files', 'Phone files', FolderTree, 'Browse the phone’s storage'),
@@ -282,11 +284,27 @@ export default function App() {
           run: () => api.cameraTake(ph.id, 'photo').catch((e) => toast(cleanErr(e), 'error')) },
         { id: `webcam-${ph.id}`, title: `Use ${ph.name} as a webcam`, hint: 'Live camera in a window, front or back', Icon: Camera, group: ph.name, keywords: 'webcam camera video call live',
           run: () => api.webcamStart(ph.id, false).catch((e) => toast(cleanErr(e), 'error')) },
-        { id: `phone-${ph.id}`, title: `Open ${ph.name}`, hint: 'Notifications, battery and music', Icon: Smartphone, group: ph.name, run: () => { setHomePhone(ph.id); setView('home'); } },
+        { id: `phone-${ph.id}`, title: `Open ${ph.name}`, hint: 'Notifications, battery and music', Icon: Smartphone, group: ph.name, run: () => { setHomePhone(ph.id); setView('phone'); } },
       );
     }
     return list;
   }, [state, peers, phones]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const openConnect = useCallback(() => setShowPhone(true), []);
+  const openAdd = useCallback(() => setShowAdd(true), []);
+  const openCheck = useCallback(() => { setView('settings'); setCheckSignal((n) => n + 1); }, []);
+  const groups = useTools({ phones, selected: homePhone, printNew, onGo: setView, onConnect: openConnect, onAdd: openAdd, onCheck: openCheck, toast });
+  // The tool pages opened lately, for the rail (most recent first).
+  const [recent, setRecent] = useState(() => { try { return JSON.parse(localStorage.getItem('dw_recent_tools')) || ['print', 'photos', 'nearby', 'tv']; } catch { return ['print', 'photos', 'nearby', 'tv']; } });
+  useEffect(() => {
+    if (!TOOL_PAGES.includes(view)) return;
+    setRecent((r) => {
+      const n = [view, ...r.filter((x) => x !== view)].slice(0, 4);
+      try { localStorage.setItem('dw_recent_tools', JSON.stringify(n)); } catch {}
+      return n;
+    });
+  }, [view]);
+  const openTool = (t) => { if (t.go) setView(t.go); else t.run?.(); };
 
   if (!state) return <div className="aurora h-full" />;
 
@@ -294,24 +312,21 @@ export default function App() {
   const busyPeers = new Set(activeList.map((t) => (t.direction === 'out' ? t.to.id : t.from.id)));
   const notifCount = Object.values(phones).reduce((a, p) => a + (p.notifs?.length || 0), 0);
   const nav = [
-    { id: 'home', label: 'Home', Icon: House, badge: notifCount || null },
-    { id: 'photos', label: 'Photos', Icon: Images },
-    { id: 'messages', label: 'Messages', Icon: MessageSquareText },
-    { id: 'contacts', label: 'Contacts', Icon: Contact },
-    { id: 'apps', label: 'Apps', Icon: LayoutGrid },
-    { id: 'files', label: 'Phone files', Icon: FolderTree },
-    { id: 'nearby', label: 'Nearby', Icon: RadarIcon, badge: peers.length || null },
-    { id: 'tv', label: 'TV remote', Icon: Tv },
-    { id: 'print', label: 'Print shop', Icon: Printer, badge: printNew || null },
+    { id: 'home', label: 'Home', Icon: House },
+    { id: 'phone', label: 'My phone', Icon: Smartphone, badge: notifCount || null },
     { id: 'chats', label: 'Chats', Icon: MessagesSquare, badge: chatList.reduce((a, c) => a + (c.unread || 0), 0) || null },
     { id: 'activity', label: 'Activity', Icon: History, badge: activeList.length || null },
-    { id: 'settings', label: 'Settings', Icon: SettingsIcon },
   ];
+  // Each tool page's icon and colour, from Home's groups.
+  const toolOf = {};
+  for (const g of groups) for (const t of g.tools) if (t.go && !toolOf[t.go]) toolOf[t.go] = { ...t, hue: g.hue };
+  toolOf.tv = { ...groups.find((g) => g.id === 'tv').tools[0], hue: groups.find((g) => g.id === 'tv').hue };
+  const recentTools = recent.filter((id) => toolOf[id]).slice(0, 4);
 
   return (
     <div className="aurora flex h-full flex-col">
       {/* title bar */}
-      <header className="drag flex h-11 shrink-0 items-center gap-2.5 pl-4 pr-[150px]">
+      <header className="drag flex h-11 shrink-0 items-center gap-2.5 pl-[31px] pr-[150px]">
         <Logo />
         <span className="font-display text-[14px] font-semibold tracking-tight">DropWave</span>
         <span className="ml-2 rounded-md border border-line px-1.5 py-px text-[10.5px] text-faint">v{state.version}</span>
@@ -325,57 +340,43 @@ export default function App() {
       </header>
 
       <div className="flex min-h-0 flex-1">
-        {/* sidebar */}
-        <aside className="flex w-[228px] shrink-0 flex-col px-3 pb-3">
-          <nav className="mt-2 flex flex-col gap-1">
+        {/* rail */}
+        <aside className="flex w-[84px] shrink-0 flex-col items-center pb-3">
+          <nav className="mt-1 flex flex-col items-center gap-1">
             {nav.map(({ id, label, Icon, badge }) => (
-              <button
-                key={id}
-                onClick={() => setView(id)}
-                className={`no-drag relative flex h-10 items-center gap-3 rounded-xl px-3 text-[13.5px] font-medium transition-colors ${view === id ? 'text-fg' : 'text-muted hover:text-fg hover:bg-[var(--line)]'}`}
-              >
-                {view === id && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-xl border border-line bg-raised shadow-sm" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-                <Icon className={`relative h-[18px] w-[18px] ${view === id ? 'text-accent' : ''}`} />
-                <span className="relative flex-1 text-left">{label}</span>
-                {badge && <span className="relative rounded-full bg-accent/15 px-2 text-[11px] font-semibold text-accent tabular">{badge}</span>}
-              </button>
+              <RailButton key={id} on={view === id} label={label} badge={badge} onClick={() => setView(id)}>
+                <Icon className="h-[20px] w-[20px]" />
+              </RailButton>
             ))}
           </nav>
-
-          <div className="mt-auto space-y-2">
-            <AnimatePresence>
-              {(update.state === 'ready' || update.state === 'downloading') && (
-                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                  className="rounded-2xl border border-accent/40 bg-accent/10 p-3">
-                  <div className="flex items-center gap-2 text-[12.5px] font-semibold">
-                    <Sparkles className="h-4 w-4 text-accent" />
-                    {update.state === 'ready' ? `DropWave ${update.version} is ready` : `Downloading update… ${update.percent || 0}%`}
-                  </div>
-                  {update.state === 'ready' && (
-                    <Button variant="primary" className="no-drag mt-2.5 h-8 w-full" onClick={() => api.installUpdate()}>
-                      <RotateCw className="h-3.5 w-3.5" /> Restart to update
-                    </Button>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-            <button onClick={() => api.openSaveDir()} className="no-drag flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-muted transition hover:bg-[var(--line)] hover:text-fg">
-              <FolderOpen className="h-[18px] w-[18px] shrink-0" />
-              <span className="min-w-0">
-                <span className="block text-[13px] font-medium">Received files</span>
-                <span className="block truncate text-[11px] text-faint" title={state.settings.saveDir}>{state.settings.saveDir}</span>
-              </span>
-            </button>
-            <div className="glass flex items-center gap-3 rounded-2xl p-3">
-              <Avatar id={state.me.id} name={state.me.name} size={36} />
-              <div className="min-w-0">
-                <div className="truncate text-[13px] font-semibold">{state.me.name}</div>
-                <div className="flex items-center gap-1.5 truncate text-[11px] text-faint tabular">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-good shadow-[0_0_8px_var(--good)]" />
-                  {state.me.ips[0] || 'Offline'}
-                </div>
+          {recentTools.length > 0 && (
+            <>
+              <div className="mb-2 mt-3 h-px w-8 bg-[var(--line-strong)]" />
+              <div className="mb-1.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-faint">Recent</div>
+              <div className="flex flex-col items-center gap-2">
+                {recentTools.map((id) => {
+                  const t = toolOf[id];
+                  const badge = id === 'print' ? printNew : id === 'nearby' ? peers.length : 0;
+                  return (
+                    <button key={id} onClick={() => setView(id)} title={t.name}
+                      className={`no-drag relative rounded-[15px] p-[3px] transition ${view === id ? 'shadow-[0_0_0_2px_var(--accent)]' : 'hover:-translate-y-px'}`}>
+                      <ToolIcon Icon={t.Icon} hue={t.hue} size={38} className="!rounded-[12px]" />
+                      {badge > 0 && <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-white tabular">{badge}</span>}
+                    </button>
+                  );
+                })}
               </div>
-            </div>
+            </>
+          )}
+          <div className="mt-auto flex flex-col items-center gap-1">
+            {(update.state === 'ready' || update.state === 'downloading') && (
+              <RailButton label={update.state === 'ready' ? 'Update' : `${update.percent || 0}%`} onClick={() => update.state === 'ready' && api.installUpdate()}>
+                <Sparkles className="h-[20px] w-[20px] text-accent" />
+              </RailButton>
+            )}
+            <RailButton on={view === 'settings'} label="Settings" onClick={() => setView('settings')}>
+              <SettingsIcon className="h-[20px] w-[20px]" />
+            </RailButton>
           </div>
         </aside>
 
@@ -391,6 +392,11 @@ export default function App() {
                 className="h-full"
               >
                 {view === 'home' && (
+                  <Hub me={state.me} phones={phones} peers={peers} selected={homePhone} groups={groups} onOpen={openTool} onGo={setView}
+                    onConnect={openConnect} onPalette={() => setPalette(true)} printNew={printNew}
+                    update={update.state === 'ready' || update.state === 'downloading' ? update : null} toast={toast} />
+                )}
+                {view === 'phone' && (
                   <Home
                     phones={phones} peers={peers} timeline={timeline} history={history}
                     selected={homePhone} onSelect={setHomePhone}
@@ -446,6 +452,21 @@ export default function App() {
       <CallBanner phones={phones} />
       <Toasts toasts={toasts} dismiss={(id) => setToasts((t) => t.filter((x) => x.id !== id))} />
     </div>
+  );
+}
+
+const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print'];
+
+function RailButton({ on, label, badge, onClick, children }) {
+  return (
+    <button onClick={onClick}
+      className={`no-drag relative flex w-[68px] flex-col items-center gap-1 rounded-2xl py-2 text-[10.5px] font-semibold transition-colors ${on ? 'text-accent' : 'text-muted hover:bg-[var(--line)] hover:text-fg'}`}>
+      {on && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-2xl bg-accent/12" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+      <span className="relative">{children}
+        {badge && <span className="absolute -right-2.5 -top-1.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-white tabular">{badge}</span>}
+      </span>
+      <span className="relative max-w-full truncate px-1">{label}</span>
+    </button>
   );
 }
 

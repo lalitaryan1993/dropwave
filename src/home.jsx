@@ -60,7 +60,7 @@ export function Home({ phones, peers, timeline, history, selected, onSelect, onC
     <div className="h-full overflow-auto p-7">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-[26px] font-semibold tracking-tight">Home</h1>
+          <h1 className="font-display text-[26px] font-semibold tracking-tight">My phone</h1>
           <p className="mt-1 text-[13px] text-muted">{phone ? 'Your phone, right here on your PC' : 'Bring your phone to your PC'}</p>
         </div>
         {list.length > 1 && (

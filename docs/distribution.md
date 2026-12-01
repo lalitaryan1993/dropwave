@@ -84,7 +84,8 @@ And more:
 
 Private by design: no server, no account, no tracking. Free and open source (MIT).
 
-**Keywords**
-phone link, file transfer, share files, android, sms, notifications, tv remote, webcam, airdrop, nearby share
+**Keywords** (Store policy 10.1.3: at most 7 terms, relevant, and no names of products we don't publish, so not
+Phone Link, Android, AirDrop or Nearby Share; certification failed on 30 Nov 2026 for "Phone link" and "Android")
+file transfer, share files, phone to pc, sms, notifications, tv remote, webcam
 
 **What's new** (fill per release from the GitHub release notes)

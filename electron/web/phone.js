@@ -108,18 +108,19 @@
   function renderBox() {
     const ctl = $('#slotControl');
     if (!ctl) return;
-    ctl.innerHTML = `<button class="pbtn primary wide" id="pControl">${I(ICONS.pad)}<span>Control PC</span></button>
-      <button class="pbtn" id="pDeck">${I(ICONS.grid)}<span>Deck</span></button>`;
+    ctl.innerHTML = `<button class="pbtn" id="pControl" data-k="touchpad mouse keyboard">${I(ICONS.pad)}<span>Control PC</span></button>
+      <button class="pbtn" id="pDeck" data-k="shortcuts keys">${I(ICONS.grid)}<span>Deck</span></button>`;
     $('#pControl').addEventListener('click', () => openRemote('pad'));
     $('#pDeck').addEventListener('click', () => openRemote('deck'));
 
-    $('#slotClip').innerHTML = DW ? `<button class="pbtn" id="pClip">${I(ICONS.clip)}<span>Send clipboard</span></button>
-      <button class="pbtn" id="pDictate">${I(ICONS.mic)}<span>Dictate on PC</span></button>` : '';
+    $('#slotClip').innerHTML = DW ? `<button class="pbtn" id="pClip" data-k="copy paste">${I(ICONS.clip)}<span>Send clipboard</span></button>` : '';
+    const dic = $('#slotDictate');
+    if (dic) dic.innerHTML = DW ? `<button class="pbtn" id="pDictate" data-k="voice type speak">${I(ICONS.mic)}<span>Dictate on PC</span></button>` : '';
     $('#pClip')?.addEventListener('click', sendClipboard);
     $('#pDictate')?.addEventListener('click', () => openRemote('dictate'));
 
-    $('#slotPower').innerHTML = `<button class="pbtn outline warn" data-act="lock">${I(ICONS.lock)}<span>Lock PC</span></button>
-      <button class="pbtn outline warn" data-act="sleep">${I(ICONS.moon)}<span>Sleep</span></button>`;
+    $('#slotPower').innerHTML = `<button class="pbtn outline warn" data-act="lock" data-k="secure">${I(ICONS.lock)}<span>Lock PC</span></button>
+      <button class="pbtn outline warn" data-act="sleep" data-k="power">${I(ICONS.moon)}<span>Sleep</span></button>`;
     $('#slotPower').querySelectorAll('[data-act]').forEach((btn) => btn.addEventListener('click', () => quickAction(btn.dataset.act)));
 
     const box = $('#phoneBox');

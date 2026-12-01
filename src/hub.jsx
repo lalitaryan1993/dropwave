@@ -1,0 +1,329 @@
+// Home: DropWave as a set of everyday tools. A search that filters every tool, four quick actions,
+// the tools in groups (phone on PC, send & share, TV, shop & paperwork, phone as remote, coming
+// next), and on the right the phone at a glance: battery, its latest notifications, the print counter.
+import { useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import {
+  Search, Bell, Images, MessageSquareText, Contact, LayoutGrid, FolderTree, MonitorSmartphone, Video, Camera, BellRing,
+  Send, MessagesSquare, FolderOpen, History, Plus, Tv, Cast, Printer, Store, MousePointer2, Grid2x2Plus, Mic, Power,
+  Heart, FileSignature, Eraser, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, BatteryCharging, ShieldCheck, Stethoscope, Sparkles, RotateCw,
+} from 'lucide-react';
+import { api, timeAgo } from './lib.js';
+import { Avatar } from './components.jsx';
+
+const err = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+
+// Category colours: fixed hues so a tool is always the same colour, in every style and accent.
+const HUE = { phone: '#2f6bff', share: '#0ea37a', tv: '#7a4dff', work: '#d4930b', remote: '#e0663a', soon: '#c27a00', setup: '#64748b' };
+
+/** Every tool on Home, in groups. `go` = a page in the app, `run` = an action. */
+export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, onCheck, toast }) {
+  const phone = phones[selected] || Object.values(phones)[0] || null;
+  return useMemo(() => {
+    const needPhone = (fn) => () => (phone ? fn(phone).catch?.((e) => toast(err(e), 'error')) : (toast('Connect the DropWave Android app first'), onConnect()));
+    const onPhone = (where) => () => toast(`On your phone: DropWave › ${where}`);
+    const soon = () => toast('Coming soon. Tell us what you need on GitHub.');
+    return [
+      { id: 'phone', name: 'Phone on PC', hi: 'फ़ोन, PC पर', hue: HUE.phone, tools: [
+        { id: 'phone', name: 'My phone', Icon: Smartphone, go: 'phone', keys: 'home dashboard battery music notifications' },
+        { id: 'photos', name: 'Photos', Icon: Images, go: 'photos', keys: 'gallery pictures videos backup' },
+        { id: 'messages', name: 'Messages', Icon: MessageSquareText, go: 'messages', keys: 'sms text otp' },
+        { id: 'contacts', name: 'Contacts', Icon: Contact, go: 'contacts', keys: 'call dial number' },
+        { id: 'apps', name: 'Apps', Icon: LayoutGrid, go: 'apps', keys: 'apk install uninstall' },
+        { id: 'files', name: 'Phone files', Icon: FolderTree, go: 'files', keys: 'storage folder' },
+        { id: 'mirror', name: 'Phone screen', Icon: MonitorSmartphone, run: needPhone((p) => api.mirrorStart(p.id)), keys: 'mirror cast control' },
+        { id: 'webcam', name: 'Webcam', Icon: Video, run: needPhone((p) => api.webcamStart(p.id, false)), keys: 'camera video call meet zoom' },
+        { id: 'camera', name: 'Take photo', Icon: Camera, run: needPhone((p) => api.cameraTake(p.id, 'photo')), keys: 'camera scan picture document' },
+        { id: 'find', name: phone?.ringing ? 'Stop ringing' : 'Find phone', Icon: BellRing, run: needPhone((p) => api.phoneCmd(p.id, { type: 'ring', on: !p.ringing })), keys: 'ring lost silent' },
+      ] },
+      { id: 'share', name: 'Send & share', hi: 'भेजें और शेयर', hue: HUE.share, tools: [
+        { id: 'nearby', name: 'Send files', Icon: Send, go: 'nearby', keys: 'transfer share drop nearby devices' },
+        { id: 'chats', name: 'Chats', Icon: MessagesSquare, go: 'chats', keys: 'message text pc call' },
+        { id: 'received', name: 'Received files', Icon: FolderOpen, run: () => api.openSaveDir(), keys: 'downloads folder' },
+        { id: 'activity', name: 'Activity', Icon: History, go: 'activity', keys: 'history sent received' },
+        { id: 'add', name: 'Add a PC', Icon: Plus, run: onAdd, keys: 'ip address computer' },
+      ] },
+      { id: 'tv', name: 'TV', hi: 'टीवी', hue: HUE.tv, tools: [
+        { id: 'tv', name: 'TV remote', Icon: Tv, run: () => { try { localStorage.setItem('dw_tv_tab', 'remote'); } catch {} onGo('tv'); }, keys: 'android google tv remote' },
+        { id: 'cast', name: 'Show on TV', Icon: Cast, run: () => { try { localStorage.setItem('dw_tv_tab', 'cast'); } catch {} onGo('tv'); }, keys: 'cast photos video slideshow' },
+      ] },
+      { id: 'work', name: 'Shop & paperwork', hi: 'दुकान और कागज़', hue: HUE.work, tools: [
+        { id: 'print', name: 'Print shop', Icon: Store, go: 'print', badge: printNew || null, keys: 'counter qr customers print xerox' },
+        { id: 'printpc', name: 'Print from phone', Icon: Printer, run: onPhone('Print on PC'), keys: 'pdf printer' },
+        { id: 'scan', name: 'Scan to PC', Icon: Upload, run: onPhone('Scan to PC'), keys: 'document scanner pdf' },
+        { id: 'codes', name: 'Scan codes', Icon: QrCode, run: onPhone('Scan codes'), keys: 'qr barcode upi wifi' },
+      ] },
+      { id: 'remote', name: 'Phone as remote', hi: 'फ़ोन से रिमोट', hue: HUE.remote, tools: [
+        { id: 'pad', name: 'Touchpad', Icon: MousePointer2, run: onPhone('Control PC'), keys: 'mouse keyboard' },
+        { id: 'deck', name: 'Deck', Icon: Grid2x2Plus, run: onPhone('Deck'), keys: 'shortcuts media buttons' },
+        { id: 'dictate', name: 'Dictate', Icon: Mic, run: onPhone('Dictate on PC'), keys: 'voice typing speech' },
+        { id: 'power', name: 'Lock & wake', Icon: Power, run: onPhone('Lock PC, Sleep, Wake PC'), keys: 'sleep wake lock shutdown' },
+      ] },
+      { id: 'soon', name: 'New tools', hi: 'नए टूल', hue: HUE.soon, soon: true, tools: [
+        { id: 'wedding', name: 'Wedding photos', Icon: Heart, run: soon, keys: 'shaadi album guests event' },
+        { id: 'exam', name: 'Exam forms', Icon: FileSignature, run: soon, keys: 'photo signature pdf resize form' },
+        { id: 'rescue', name: 'Storage rescue', Icon: Eraser, run: soon, keys: 'space clean free backup' },
+      ] },
+      { id: 'setup', name: 'Set up', hi: 'सेटअप', hue: HUE.setup, hidden: true, tools: [
+        { id: 'connect', name: 'Connect phone or TV', Icon: QrCode, run: onConnect, keys: 'pair pin qr' },
+        { id: 'check', name: 'Network check', Icon: Stethoscope, run: onCheck, keys: 'firewall fix doctor' },
+      ] },
+    ];
+  }, [phone, printNew, onGo, onConnect, onAdd, onCheck, toast]);
+}
+
+/** A tool's icon in its tinted square. */
+export function ToolIcon({ Icon, hue, size = 46, soon, className = '' }) {
+  return (
+    <span style={{ '--h': hue, width: size, height: size }}
+      className={`tool-ic grid shrink-0 place-items-center rounded-[15px] ${soon ? 'soon' : ''} ${className}`}>
+      <Icon className="h-[21px] w-[21px]" strokeWidth={1.9} />
+    </span>
+  );
+}
+
+function Tile({ t, hue, soon, onOpen }) {
+  return (
+    <button onClick={() => onOpen(t)} title={t.name}
+      className="no-drag group relative flex flex-col items-center gap-2 rounded-2xl px-1 py-2 text-center outline-none transition hover:bg-[var(--line)] focus-visible:bg-[var(--line)]">
+      <span className="relative transition-transform duration-150 group-hover:-translate-y-0.5 group-active:scale-95">
+        <ToolIcon Icon={t.Icon} hue={hue} soon={soon} />
+        {t.badge && <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-bad px-1 text-[10.5px] font-bold text-white tabular">{t.badge}</span>}
+      </span>
+      <span className="line-clamp-2 text-[12px] font-medium leading-tight text-fg/85">{t.name}</span>
+    </button>
+  );
+}
+
+function Group({ g, cols, onOpen }) {
+  return (
+    <section className="flex h-full flex-col rounded-[20px] border border-line bg-raised/70 px-3.5 pb-3 pt-3.5">
+      <h2 className="mb-1.5 flex items-center gap-2 px-1 text-[13px] font-semibold">
+        <span className="h-2 w-2 rounded-[3px]" style={{ background: g.hue }} />
+        {g.name}
+        {g.soon && <span className="rounded-md bg-[color-mix(in_srgb,var(--warn)_16%,transparent)] px-1.5 py-px text-[9.5px] font-bold tracking-[0.06em] text-warn">COMING</span>}
+      </h2>
+      <div className="grid flex-1 content-center gap-x-1 gap-y-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        {g.tools.map((t) => <Tile key={t.id} t={t} hue={g.hue} soon={g.soon} onOpen={onOpen} />)}
+      </div>
+    </section>
+  );
+}
+
+export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConnect, onPalette, printNew, update, toast }) {
+  const [q, setQ] = useState('');
+  const input = useRef(null);
+  const phone = phones[selected] || Object.values(phones)[0] || null;
+  const devices = Object.keys(phones).length + peers.filter((p) => !phones[p.id]).length;
+
+  const found = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    if (!s) return null;
+    return groups.flatMap((g) => g.tools.filter((t) => `${t.name} ${g.name} ${t.keys || ''}`.toLowerCase().includes(s)).map((t) => ({ t, g })));
+  }, [q, groups]);
+  const byId = Object.fromEntries(groups.map((g) => [g.id, g]));
+
+  const ring = () => (phone ? api.phoneCmd(phone.id, { type: 'ring', on: !phone.ringing }).catch((e) => toast(err(e), 'error')) : onConnect());
+  const quick = [
+    { Icon: Send, title: 'Send files', sub: 'Drop on any device', run: () => onGo('nearby') },
+    { Icon: MonitorSmartphone, title: 'Phone screen', sub: 'See and control it', run: () => (phone ? api.mirrorStart(phone.id).catch((e) => toast(err(e), 'error')) : onConnect()) },
+    { Icon: BellRing, title: phone?.ringing ? 'Stop ringing' : 'Find my phone', sub: 'Rings even on silent', run: ring },
+    { Icon: QrCode, title: 'Connect', sub: 'A phone or a TV', run: onConnect },
+  ];
+
+  return (
+    <div className="h-full overflow-auto px-7 pb-7 pt-6">
+      {/* greeting + search */}
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-[26px] font-semibold tracking-tight">{greeting()}</h1>
+          <p className="mt-0.5 text-[13px] text-muted">
+            <span>{devices ? `${devices} ${devices === 1 ? 'device' : 'devices'} on this Wi-Fi` : 'No devices yet'}</span> · <span>Nothing leaves your network</span>
+          </p>
+        </div>
+        <label className="no-drag flex h-11 w-[min(420px,100%)] items-center gap-2.5 rounded-[14px] border border-line bg-raised px-3.5 text-[13.5px] shadow-sm transition focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--glow)]">
+          <Search className="h-[18px] w-[18px] shrink-0 text-faint" />
+          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tools…"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setQ('');
+              if (e.key === 'Enter' && found?.[0]) { onOpen(found[0].t); setQ(''); }
+            }}
+            className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-faint" />
+          <button onClick={onPalette} title="All commands" className="rounded-md border border-line px-1.5 text-[10.5px] text-faint hover:text-fg">Ctrl K</button>
+        </label>
+      </div>
+
+      {/* quick actions */}
+      <div className="hub-band relative mt-5 grid grid-cols-4 gap-2 overflow-hidden rounded-[22px] p-3 max-[980px]:grid-cols-2">
+        {quick.map(({ Icon, title, sub, run }) => (
+          <button key={title} onClick={run}
+            className="no-drag relative z-[1] flex items-center gap-3 rounded-2xl p-2.5 text-left transition hover:bg-white/[0.07] active:scale-[0.98]">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-white/[0.08] text-[#7ff0d2]"><Icon className="h-[21px] w-[21px]" /></span>
+            <span className="min-w-0">
+              <span className="block truncate text-[14px] font-semibold text-white">{title}</span>
+              <span className="block truncate text-[11.5px] text-[#aab0d6]">{sub}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-4 grid gap-4 [grid-template-columns:minmax(0,1fr)_300px] max-[1120px]:[grid-template-columns:minmax(0,1fr)]">
+        {/* tools */}
+        {found ? (
+          <section className="self-start rounded-[20px] border border-line bg-raised/70 p-3.5">
+            <h2 className="mb-1.5 px-1 text-[13px] font-semibold">{found.length ? `${found.length} found` : 'No tool found'}</h2>
+            {found.length ? (
+              <div className="grid gap-1 [grid-template-columns:repeat(auto-fill,minmax(96px,1fr))]">
+                {found.map(({ t, g }) => <Tile key={`${g.id}-${t.id}`} t={t} hue={g.hue} soon={g.soon} onOpen={(x) => { onOpen(x); setQ(''); }} />)}
+              </div>
+            ) : (
+              <p className="px-1 pb-2 text-[13px] text-muted">Try “print”, “OTP”, “TV” or “photo”. Press Ctrl K for every command.</p>
+            )}
+          </section>
+        ) : (
+          <motion.div initial="a" animate="b" variants={{ b: { transition: { staggerChildren: 0.035 } } }}
+            className="grid content-start gap-3.5 [grid-template-columns:repeat(2,minmax(0,1fr))] max-[760px]:[grid-template-columns:minmax(0,1fr)]">
+            {[
+              [byId.phone, 5, 'col-span-1 row-span-2 max-[760px]:row-span-1'],
+              [byId.share, 5, ''],
+              [byId.work, 4, ''],
+              [byId.remote, 4, ''],
+              [byId.tv, 2, ''],
+            ].map(([g, cols, cls]) => (
+              <motion.div key={g.id} className={cls} variants={{ a: { opacity: 0, y: 6 }, b: { opacity: 1, y: 0 } }}>
+                {g.id === 'tv' ? (
+                  <div className="grid h-full gap-3.5 [grid-template-columns:minmax(0,2fr)_minmax(0,3fr)]">
+                    <Group g={g} cols={2} onOpen={onOpen} />
+                    <Group g={byId.soon} cols={3} onOpen={onOpen} />
+                  </div>
+                ) : <Group g={g} cols={cols} onOpen={onOpen} />}
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+
+        {/* at a glance */}
+        <aside className="min-w-0 space-y-3.5">
+          {update && <UpdateCard update={update} />}
+          {phone ? <PhoneGlance phone={phone} onOpen={() => onGo('phone')} /> : <ConnectCard onConnect={onConnect} />}
+          {phone && <LatestNotifs phone={phone} onAll={() => onGo('phone')} />}
+          {printNew > 0 && (
+            <button onClick={() => onGo('print')} className="no-drag hub-band flex w-full items-center gap-3 overflow-hidden rounded-[20px] p-4 text-left">
+              <span className="relative z-[1] grid h-10 w-10 place-items-center rounded-[13px] bg-white/10 text-[#ffd27a]"><Store className="h-5 w-5" /></span>
+              <span className="relative z-[1] min-w-0 flex-1">
+                <span className="block text-[13.5px] font-semibold text-white">Print shop</span>
+                <span className="block text-[12px] text-[#aab0d6]">{printNew} {printNew === 1 ? 'file' : 'files'} waiting to print</span>
+              </span>
+              <ChevronRight className="relative z-[1] h-4 w-4 text-[#aab0d6]" />
+            </button>
+          )}
+          <div className="flex items-center gap-3 rounded-[20px] border border-line bg-raised/70 p-3">
+            <Avatar id={me.id} name={me.name} size={34} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[13px] font-semibold">{me.name}</div>
+              <div className="flex items-center gap-1.5 truncate text-[11.5px] text-faint tabular">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-good shadow-[0_0_8px_var(--good)]" />{me.ips[0] || 'Offline'}
+              </div>
+            </div>
+            <span className="text-[11px] text-faint">This PC</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+function PhoneGlance({ phone, onOpen }) {
+  const s = phone.status || {};
+  const stats = [
+    ['Battery', s.battery != null ? `${s.battery}%` : '—', s.charging],
+    ['Notifications', String(phone.notifs?.length || 0)],
+    ['Android', s.android || '—'],
+  ];
+  return (
+    <button onClick={onOpen} className="no-drag block w-full rounded-[20px] border border-line bg-raised/70 p-4 text-left transition hover:border-line-strong">
+      <div className="flex items-center gap-3">
+        <ToolIcon Icon={Smartphone} hue={HUE.phone} size={42} />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[14px] font-semibold">{phone.name}</div>
+          <div className="flex items-center gap-1.5 text-[11.5px] text-muted">
+            <span className="h-1.5 w-1.5 rounded-full bg-good" /> Connected <ShieldCheck className="ml-1 h-3 w-3 text-good" /> Encrypted
+          </div>
+        </div>
+        <ChevronRight className="h-4 w-4 text-faint" />
+      </div>
+      <div className="mt-3.5 grid grid-cols-3 gap-2">
+        {stats.map(([k, v, ch]) => (
+          <div key={k} className="rounded-xl bg-[var(--line)] px-2.5 py-2">
+            <div className="truncate text-[10.5px] text-faint">{k}</div>
+            <div className="flex items-center gap-1 text-[15px] font-semibold tabular">{ch && <BatteryCharging className="h-3.5 w-3.5 text-good" />}{v}</div>
+          </div>
+        ))}
+      </div>
+    </button>
+  );
+}
+
+function LatestNotifs({ phone, onAll }) {
+  const list = (phone.notifs || []).slice(0, 4);
+  const [copied, setCopied] = useState(null);
+  return (
+    <section className="rounded-[20px] border border-line bg-raised/70 p-4">
+      <div className="mb-1 flex items-center justify-between">
+        <h3 className="text-[13px] font-semibold">From your phone</h3>
+        <button onClick={onAll} className="no-drag text-[11.5px] font-medium text-accent hover:underline">See all</button>
+      </div>
+      {list.length === 0 ? (
+        <p className="py-3 text-[12.5px] text-muted">No notifications. You’re all caught up.</p>
+      ) : list.map((n) => (
+        <div key={n.key} className="flex items-center gap-2.5 border-t border-line py-2.5 first-of-type:border-0">
+          <Avatar id={n.pkg || n.app} name={n.app || '?'} size={30} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[12.5px] font-semibold">{n.title || n.app}</div>
+            <div className="truncate text-[11.5px] text-muted">{n.text || timeAgo(n.time)}</div>
+          </div>
+          {n.code && (
+            <button onClick={async () => { await api.writeClipboard(n.code); setCopied(n.key); setTimeout(() => setCopied(null), 1500); }}
+              className="no-drag flex h-7 items-center gap-1 rounded-lg bg-accent/12 px-2 text-[11px] font-semibold text-accent">
+              {copied === n.key ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}{n.code}
+            </button>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function ConnectCard({ onConnect }) {
+  return (
+    <section className="relative overflow-hidden rounded-[20px] border border-line bg-raised/70 p-4">
+      <ToolIcon Icon={Smartphone} hue={HUE.phone} size={42} />
+      <div className="mt-3 text-[14.5px] font-semibold">Bring your phone here</div>
+      <p className="mt-1 text-[12.5px] text-muted">Install DropWave on Android and scan the code. Notifications, photos, calls and SMS show up on this PC.</p>
+      <button onClick={onConnect} className="no-drag mt-3.5 flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[13px] font-semibold text-white transition hover:brightness-110">
+        <QrCode className="h-4 w-4" /> Connect phone
+      </button>
+    </section>
+  );
+}
+
+function UpdateCard({ update }) {
+  return (
+    <section className="rounded-[20px] border border-accent/40 bg-accent/10 p-3.5">
+      <div className="flex items-center gap-2 text-[12.5px] font-semibold">
+        <Sparkles className="h-4 w-4 text-accent" />
+        {update.state === 'ready' ? `DropWave ${update.version} is ready` : `Downloading update… ${update.percent || 0}%`}
+      </div>
+      {update.state === 'ready' && (
+        <button onClick={() => api.installUpdate()} className="no-drag mt-2.5 flex h-8 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[12.5px] font-semibold text-white">
+          <RotateCw className="h-3.5 w-3.5" /> Restart to update
+        </button>
+      )}
+    </section>
+  );
+}

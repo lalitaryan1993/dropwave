@@ -53,14 +53,6 @@
 
   /* 1.7 look */
   header b { font-weight:800; }
-  .welcome { position:relative; overflow:hidden; border-radius:28px; padding:20px; color:#fff; margin-bottom:6px;
-    background:radial-gradient(120% 140% at 100% 0%, color-mix(in oklab, var(--accent2) 70%, transparent), transparent 55%), linear-gradient(140deg, var(--accent), color-mix(in oklab, var(--accent) 55%, #0b0d14));
-    box-shadow:0 22px 48px -26px var(--glow); }
-  .welcome::after { content:""; position:absolute; right:-50px; bottom:-70px; width:210px; height:210px; border-radius:50%; background:rgba(255,255,255,.08); }
-  .welcome b { display:block; font-size:22px; letter-spacing:-.02em; line-height:1.2; }
-  .welcome p { margin:6px 0 14px; font-size:13.5px; color:#ffffffd0; line-height:1.45; }
-  .welcome ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:6px; position:relative; z-index:1; }
-  .welcome li { font-size:12.5px; font-weight:600; padding:8px 10px; border-radius:12px; background:rgba(255,255,255,.15); }
   .card { border-radius:22px; padding:14px 14px 14px 12px; background:var(--panel); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
   .av { width:46px; height:46px; border-radius:15px; }
   .btn { border-radius:16px; height:52px; }
@@ -72,41 +64,80 @@
   .vault-t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .vault-row button { border:0; background:transparent; color:inherit; opacity:.6; font-size:15px; padding:4px 8px; }
   #vaultAdd textarea { width:100%; box-sizing:border-box; border-radius:14px; padding:10px 12px; font:inherit; border:1px solid rgba(128,128,128,.3); background:transparent; color:inherit; min-height:46px; resize:vertical; }
+  /* tools launcher: ink band + tile grids (same language as the phone page) */
+  :root { --ink:#161a3a; --mint:#7ff0d2; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#12152e; } }
+  html[data-scheme="light"] { --ink:#161a3a; } html[data-scheme="dark"] { --ink:#12152e; }
+  .band { position:relative; overflow:hidden; color:#fff; background:var(--ink); border-radius:0 0 26px 26px; margin:calc(-1 * max(22px, env(safe-area-inset-top))) -18px 6px; padding:calc(max(22px, env(safe-area-inset-top)) + 4px) 18px 16px; box-shadow:0 18px 40px -28px rgba(10,12,40,.7); }
+  .band::before { content:""; position:absolute; right:-80px; top:-90px; width:240px; height:240px; border-radius:50%; border:36px solid rgba(127,240,210,.07); pointer-events:none; }
+  .band > * { position:relative; z-index:1; }
+  .band-top { display:flex; align-items:center; gap:10px; }
+  .band-top img { width:38px; height:38px; border-radius:12px; flex:none; }
+  .band-top .bt { flex:1; font-size:21px; font-weight:800; letter-spacing:-.025em; }
+  .bicon { width:44px; height:44px; margin:-4px -8px -4px 0; border-radius:50%; display:grid; place-items:center; color:#ffffffcc; }
+  .bicon svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .tagline { margin:10px 2px 0; font-size:13px; color:#ffffffa6; }
+  .qrow { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin-top:16px; }
+  .qa { display:flex; flex-direction:column; align-items:center; gap:7px; min-height:44px; padding:0; color:#fff; font-size:11.5px; font-weight:650; line-height:1.2; text-align:center; }
+  .qa:active { transform:scale(.94); }
+  .qa i { width:50px; height:50px; border-radius:16px; display:grid; place-items:center; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.06); color:var(--mint); }
+  .qa svg, .tile svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .qa i svg { width:23px; height:23px; }
+  .qa span { max-width:100%; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+
+  .cat { margin-top:12px; padding:14px 10px 8px; border-radius:18px; background:var(--panel); border:1px solid var(--line); --tone:#e0663a; }
+  .cat-h { display:flex; align-items:center; gap:8px; margin:0 4px 12px; font-size:14px; font-weight:750; }
+  .cat-h > i { width:8px; height:8px; border-radius:2.5px; background:var(--tone); }
+  .soontag { margin-left:auto; font-style:normal; font-size:9.5px; font-weight:800; letter-spacing:.07em; padding:3px 7px; border-radius:6px; background:#fff1d6; color:#a86b00; }
+  .tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px 2px; }
+  .tile { display:flex; flex-direction:column; align-items:center; gap:7px; min-height:44px; padding:2px 0 8px; font-size:11px; font-weight:620; line-height:1.2; text-align:center; color:var(--fg); }
+  .tile:active { transform:scale(.94); }
+  .tile svg { box-sizing:border-box; width:48px; height:48px; padding:12px; border-radius:15px; color:var(--tone); background:color-mix(in oklab, var(--tone) 11%, transparent); }
+  .tile span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:100%; overflow-wrap:anywhere; }
+  .tile.soonT { color:var(--muted); }
+  .tile.soonT svg { background:transparent; border:1.5px dashed color-mix(in oklab, var(--tone) 60%, transparent); }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><img src="icon-192.png" alt="" /><b style="flex:1">DropWave</b><button onclick="DWLook.open()" aria-label="Appearance" style="width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--raised);border:1px solid var(--line)"><svg viewBox="0 0 24 24" style="width:19px;height:19px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2v-.5a2 2 0 0 1 2-2h1.5A4.5 4.5 0 0 0 22 13 10 10 0 0 0 12 2z"/></svg></button></header>
-
-  <div class="welcome" id="welcome">
-    <b>Your phone and PC,<br/>working as one</b>
-    <p>Files, calls, clipboard, notifications and a touchpad for your PC. Everything stays on your Wi-Fi.</p>
-    <ul><li><svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>Send files</li><li><svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>Control PC</li><li><svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>Notifications</li><li><svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>Clipboard</li></ul>
+  <div class="band">
+    <div class="band-top">
+      <img src="icon-192.png" alt="" />
+      <b class="bt">DropWave</b>
+      <button class="bicon" onclick="DWLook.open()" aria-label="Appearance" title="Appearance"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2v-.5a2 2 0 0 1 2-2h1.5A4.5 4.5 0 0 0 22 13 10 10 0 0 0 12 2z"/></svg></button>
+    </div>
+    <div class="tagline">Your phone and PC, working as one</div>
+    <div class="qrow">
+      <button class="qa" onclick="location.href='p2p.html'"><i><svg viewBox="0 0 24 24"><rect x="2" y="5" width="7" height="14" rx="2"/><rect x="15" y="5" width="7" height="14" rx="2"/><path d="M11 9.5q1 2.5 0 5M13 8q2 4 0 8"/></svg></i><span>Phone to phone</span></button>
+      <button class="qa" onclick="location.href='tv.html'"><i><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i><span>TV remote</span></button>
+      <button class="qa" onclick="location.href='cast.html'"><i><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M10 8.5v5l4-2.5z" fill="currentColor"/></svg></i><span>Show on TV</span></button>
+      <button class="qa" onclick="window.DWCodes && DWCodes.open()"><i><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg></i><span>Scan</span></button>
+    </div>
   </div>
 
-  <button class="card p2p" id="p2pCard" onclick="location.href='p2p.html'">
-    <span class="av" style="background:linear-gradient(140deg,#ff7a59,#ff3d77)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="7" height="14" rx="2"/><rect x="15" y="5" width="7" height="14" rx="2"/><path d="M11 9.5q1 2.5 0 5M13 8q2 4 0 8"/></svg></span>
-    <span class="meta"><span class="n">Phone to phone</span><span class="s">Send to any phone nearby. No internet, no PC.</span></span>
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint)"><path d="M9 18l6-6-6-6"/></svg>
-  </button>
-  <button class="card" onclick="location.href='tv.html'">
-    <span class="av" style="background:linear-gradient(140deg,#6366f1,#06b6d4)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
-    <span class="meta"><span class="n">TV remote</span><span class="s">Android TV and Google TV. No PC needed.</span></span>
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint)"><path d="M9 18l6-6-6-6"/></svg>
-  </button>
-  <button class="card" onclick="location.href='cast.html'">
-    <span class="av" style="background:linear-gradient(140deg,#ff8a4c,#e83e8c)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M10 8.5v5l4-2.5z" fill="#fff"/></svg></span>
-    <span class="meta"><span class="n">Show on TV</span><span class="s">Photos and videos from this phone on the big screen.</span></span>
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint)"><path d="M9 18l6-6-6-6"/></svg>
-  </button>
-  <button class="card" id="codesCard" onclick="window.DWCodes && DWCodes.open()">
-    <span class="av" style="background:linear-gradient(140deg,#10b981,#06b6d4)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg></span>
-    <span class="meta"><span class="n">Scan a QR or barcode</span><span class="s">QR, barcodes, UPI, Wi-Fi. No PC needed.</span></span>
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint)"><path d="M9 18l6-6-6-6"/></svg>
-  </button>
+  <section class="cat" style="--tone:#e0663a">
+    <div class="cat-h"><i></i><span>Tools</span></div>
+    <div class="tiles">
+      <button class="tile" id="p2pCard" onclick="location.href='p2p.html'"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="7" height="14" rx="2"/><rect x="15" y="5" width="7" height="14" rx="2"/><path d="M11 9.5q1 2.5 0 5M13 8q2 4 0 8"/></svg><span>Phone to phone</span></button>
+      <button class="tile" style="--tone:#7a4dff" onclick="location.href='tv.html'"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>TV remote</span></button>
+      <button class="tile" style="--tone:#7a4dff" onclick="location.href='cast.html'"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M10 8.5v5l4-2.5z" fill="currentColor"/></svg><span>Show on TV</span></button>
+      <button class="tile" id="codesCard" style="--tone:#d4930b" onclick="window.DWCodes && DWCodes.open()"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg><span>Scan codes</span></button>
+      <button class="tile hidden" id="vaultTile" style="--tone:#0ea37a"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M12 9V7M7 20v1M17 20v1"/></svg><span>Keep for PC</span></button>
+    </div>
+  </section>
+
+  <section class="cat soon" style="--tone:#d4930b">
+    <div class="cat-h"><i></i><span>New tools</span><em class="soontag">COMING</em></div>
+    <div class="tiles">
+      <button class="tile soonT" data-soon><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>Wedding photos</span></button>
+      <button class="tile soonT" data-soon><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Exam form helper</span></button>
+      <button class="tile soonT" data-soon><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.3 4.3M14.8 14.8l4.3 4.3M14.8 9.2l4.3-4.3M4.9 19.1l4.3-4.3"/></svg><span>Storage rescue</span></button>
+    </div>
+  </section>
+
   <div id="vaultBox" class="hidden"></div>
   <details id="vaultAdd" class="hidden" style="margin:8px 0 4px">
-    <summary style="font-size:13.5px;font-weight:600;cursor:pointer">🗄️ Keep something for the PC</summary>
+    <summary style="font-size:13.5px;font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center">🗄️ Keep something for the PC</summary>
     <div class="hint">PC off or you're away from the Wi-Fi? Put a link, a note or files in the Vault. They go to your PC by themselves when you're back.</div>
     <textarea id="vaultText" placeholder="Link or note…"></textarea>
     <div class="row" style="margin-top:8px">
@@ -144,6 +175,7 @@
   </form>
 </div></div>
 
+<script src="translate.js"></script>
 <script src="vault.js"></script>
 <script src="codes.js"></script>
 <script>
@@ -155,6 +187,9 @@
   // Opened from the "Scan code" tile or shortcut: show the scanner here, and stay on this screen.
   let scanning = false;
   DW?.addListener('openCodes', () => { scanning = true; const go = () => (window.DWCodes ? window.DWCodes.open() : setTimeout(go, 150)); go(); });
+  try { window.DWTranslate?.set(localStorage.getItem('dw_lang') || 'en'); } catch {}
+  $('#vaultTile').addEventListener('click', () => { const v = $('#vaultAdd'); v.open = true; v.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  document.querySelectorAll('[data-soon]').forEach((b) => b.addEventListener('click', () => toast('Coming soon')));
   const AppP = window.Capacitor?.Plugins?.App;
   const PORT = 47823;
   const USB = `http://127.0.0.1:${PORT}`; // a PC with USB on forwards the phone's 127.0.0.1 to itself (adb reverse)
@@ -209,7 +244,6 @@
   const online = new Set();
   function renderMine() {
     $('#mine-box').classList.toggle('hidden', !pcs.length);
-    $('#welcome').classList.toggle('hidden', !!pcs.length); // first run only
     const box = $('#mine'); box.innerHTML = '';
     for (const pc of [...pcs].sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0))) {
       box.appendChild(card(pc, {
@@ -343,7 +377,7 @@
   const V = window.DWVault;
   if (V) {
     V.mount($('#vaultBox'), 'Goes to your PC by itself when the phone and PC are on the same Wi-Fi again.');
-    if (pcs.length) $('#vaultAdd').classList.remove('hidden');
+    if (pcs.length) { $('#vaultAdd').classList.remove('hidden'); $('#vaultTile').classList.remove('hidden'); }
     if (localStorage.getItem('dw_vault_note')) { localStorage.removeItem('dw_vault_note'); toast('PC not reachable: saved in the Vault'); }
     $('#vaultSave').onclick = async () => {
       const text = $('#vaultText').value.trim();

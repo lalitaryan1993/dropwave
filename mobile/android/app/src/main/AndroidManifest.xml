@@ -227,6 +227,8 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <!-- Music section: the phone's own songs, read through MediaStore (Android 13+ per-type access). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- Calls on the PC (asked only when you tap "Show calls on PC") -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />

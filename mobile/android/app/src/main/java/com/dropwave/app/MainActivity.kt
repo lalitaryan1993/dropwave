@@ -2,10 +2,12 @@ package com.dropwave.app
 
 import android.os.Bundle
 import com.getcapacitor.BridgeActivity
+import com.dropwave.app.music.MusicPlugin
 
 class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(DropWavePlugin::class.java) // must be registered before the bridge starts
+        registerPlugin(MusicPlugin::class.java) // Music section: the phone's own library
         super.onCreate(savedInstanceState)
         // HTTPS to paired PCs: accept their pinned self-signed certificates, nothing else.
         bridge.webViewClient = PinningWebViewClient(bridge)

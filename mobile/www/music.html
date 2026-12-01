@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="theme-color" content="#0b0d14" />
+<title>Music · DropWave</title>
+<script src="look.js"></script>
+<style>
+  :root {
+    --bg:#f4f5fa; --panel:#ffffffdb; --raised:#fff; --line:rgba(20,24,40,.08); --line2:rgba(20,24,40,.15);
+    --fg:#141726; --muted:#5d6278; --faint:#8a8fa3; --accent:#6d5dfc; --accent2:#19b5d8;
+    --good:#12a36b; --bad:#e5484d; --sunk:rgba(20,24,40,.04);
+    --ink:#161a3a; --mint:#7ff0d2; --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0a0c13; --panel:#151927d9; --raised:#1a1f30; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.13);
+      --fg:#e9ebf4; --muted:#a1a7be; --faint:#6d7490; --accent:#8b7dff; --accent2:#2cc8ea; --good:#3ddc97; --bad:#ff6369;
+      --sunk:rgba(255,255,255,.03); --ink:#12152e; }
+  }
+  @font-face { font-family:'Jakarta'; src:url('fonts/jakarta.woff2') format('woff2'); font-weight:200 800; font-display:swap; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; }
+  body { background:var(--bg); color:var(--fg); font-family:'Jakarta',system-ui,-apple-system,'Segoe UI',sans-serif; overscroll-behavior-y:none; }
+  button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+  input { font:inherit; color:inherit; }
+  .tabnum { font-variant-numeric:tabular-nums; }
+
+  /* ---------- the groove band: the one loud element on the page ---------- */
+  .band { position:relative; overflow:hidden; color:#fff; background:var(--ink);
+    padding:calc(var(--safe-t) + 14px) 18px 0; border-radius:0 0 26px 26px; }
+  .band::before { /* vinyl grooves */
+    content:""; position:absolute; right:-120px; top:-140px; width:360px; height:360px; border-radius:50%;
+    background:repeating-radial-gradient(circle at center, rgba(255,255,255,.055) 0 1.5px, transparent 1.5px 12px);
+    -webkit-mask-image:radial-gradient(circle at center, #000 40%, transparent 72%); mask-image:radial-gradient(circle at center, #000 40%, transparent 72%);
+    pointer-events:none; }
+  .band::after { /* mint hairline, the DropWave tell */
+    content:""; position:absolute; left:18px; right:18px; bottom:0; height:1px;
+    background:linear-gradient(90deg, transparent, color-mix(in oklab, var(--mint) 55%, transparent), transparent); }
+  .band > * { position:relative; z-index:1; }
+  .top { display:flex; align-items:center; gap:10px; }
+  .bicon { width:40px; height:40px; margin-left:-8px; border-radius:12px; display:grid; place-items:center; color:#ffffffd9; }
+  .bicon:active { background:rgba(255,255,255,.1); }
+  .bicon svg, .svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .title { flex:1; font-size:22px; font-weight:800; letter-spacing:-.03em; }
+  .out { display:inline-flex; align-items:center; gap:7px; height:34px; max-width:47%; padding:0 12px;
+    border-radius:999px; background:rgba(255,255,255,.1); font-size:12.5px; font-weight:650; color:#ffffffe0; }
+  .out .dot { width:7px; height:7px; border-radius:50%; background:var(--mint); flex:none; box-shadow:0 0 8px var(--mint); }
+  .out span.txt { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sub { margin:10px 2px 0; font-size:12.5px; color:#ffffffa8; }
+  .qsearch { display:flex; align-items:center; gap:10px; height:46px; margin-top:14px; padding:0 13px;
+    border-radius:15px; background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.07); color:#ffffff99; }
+  .qsearch:focus-within { border-color:var(--mint); box-shadow:0 0 0 3px rgba(127,240,210,.16); }
+  .qsearch input { flex:1; min-width:0; height:100%; border:0; outline:0; background:transparent; color:#fff; font-size:15px; }
+  .qsearch input::-webkit-search-cancel-button { display:none; }
+  .qsearch .ph { position:absolute; left:42px; font-size:15px; color:#ffffff8c; pointer-events:none; }
+  .qsearch { position:relative; }
+  .qsearch:has(input:not(:placeholder-shown)) .ph { display:none; }
+  .clear { width:28px; height:28px; border-radius:50%; display:none; place-items:center; color:#ffffffb0; background:rgba(255,255,255,.12); }
+  .qsearch:has(input:not(:placeholder-shown)) .clear { display:grid; }
+
+  .tabs { display:flex; gap:6px; margin-top:14px; padding-bottom:14px; overflow-x:auto; scrollbar-width:none; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab { flex:none; height:34px; padding:0 13px; border-radius:999px; font-size:12.5px; font-weight:700;
+    color:#cfd4e8; background:rgba(255,255,255,.08); transition:background .15s, color .15s; }
+  .tab.on { background:var(--mint); color:#06261f; }
+  .tab:active { transform:scale(.97); }
+
+  /* ---------- content ---------- */
+  main { padding:12px 12px calc(28px + var(--safe-b)); min-height:60vh; }
+  .bar { display:flex; align-items:center; gap:8px; padding:2px 4px 8px; }
+  .count { font-size:12px; color:var(--faint); flex:1; }
+  .sortbtn { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 11px; border-radius:10px;
+    border:1px solid var(--line); color:var(--muted); font-size:12px; font-weight:650; }
+  .sortbtn:active { background:var(--sunk); }
+  .menu { position:absolute; right:14px; z-index:30; margin-top:-4px; min-width:150px; padding:6px;
+    border-radius:14px; border:1px solid var(--line2); background:var(--raised); box-shadow:0 18px 40px -18px rgba(0,0,0,.5); display:none; }
+  .menu.open { display:block; }
+  .menu button { display:flex; width:100%; align-items:center; gap:8px; height:38px; padding:0 10px; border-radius:9px; font-size:13px; }
+  .menu button.on { color:var(--accent); font-weight:700; }
+  .menu button:active { background:var(--sunk); }
+
+  .list { border-radius:20px; }
+  .row { position:relative; display:flex; align-items:center; gap:12px; padding:9px 6px; border-radius:14px; width:100%; text-align:left; }
+  .row:active { background:var(--sunk); }
+  .row + .row::before { content:""; position:absolute; left:64px; right:8px; top:0; height:1px; background:var(--line); }
+  .art { width:46px; height:46px; border-radius:13px; flex:none; display:grid; place-items:center; overflow:hidden;
+    background:linear-gradient(145deg, hsl(var(--h, 232) 34% 34%), hsl(var(--h, 232) 40% 20%)); color:#f0f2fb;
+    font-size:14px; font-weight:800; letter-spacing:.02em; text-transform:uppercase; }
+  .art img { width:100%; height:100%; object-fit:cover; display:block; }
+  .art.round { border-radius:50%; }
+  .txt { min-width:0; flex:1; }
+  .name { display:block; font-size:14.5px; font-weight:650; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .meta { display:block; margin-top:2px; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .time { font-size:12px; color:var(--faint); flex:none; }
+  .chev { color:var(--faint); flex:none; }
+  .chev svg { width:18px; height:18px; }
+
+  .grid2 { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; }
+  .album { text-align:left; }
+  .album .cover { aspect-ratio:1; width:100%; border-radius:16px; overflow:hidden; display:grid; place-items:center;
+    background:linear-gradient(145deg, hsl(var(--h, 232) 34% 34%), hsl(var(--h, 232) 40% 20%)); color:#f0f2fb; font-size:26px; font-weight:800; text-transform:uppercase; }
+  .album .cover img { width:100%; height:100%; object-fit:cover; }
+  .album .an { margin-top:8px; font-size:13.5px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .album .am { font-size:11.5px; color:var(--muted); margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .state { padding:44px 22px; text-align:center; }
+  .state .ic { width:64px; height:64px; margin:0 auto 14px; border-radius:20px; display:grid; place-items:center;
+    background:color-mix(in oklab, var(--accent) 12%, transparent); color:var(--accent); }
+  .state .ic svg { width:28px; height:28px; }
+  .state h2 { margin:0; font-size:16px; font-weight:750; letter-spacing:-.01em; }
+  .state p { margin:6px auto 0; max-width:290px; font-size:13px; line-height:1.5; color:var(--muted); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:44px; padding:0 20px; margin-top:16px;
+    border-radius:14px; background:var(--accent); color:#fff; font-size:13.5px; font-weight:700; }
+  .btn.ghost { background:transparent; border:1px solid var(--line2); color:var(--fg); }
+  .btn:active { transform:scale(.98); }
+
+  .skeleton .sk { height:46px; border-radius:13px; background:var(--sunk); margin:10px 0; animation:pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:.55 } 50% { opacity:1 } }
+
+  /* ---------- bottom sheet ---------- */
+  .scrim { position:fixed; inset:0; background:rgba(4,6,14,.55); opacity:0; pointer-events:none; transition:opacity .2s; z-index:40; }
+  .scrim.on { opacity:1; pointer-events:auto; }
+  .sheet { position:fixed; left:0; right:0; bottom:0; z-index:41; transform:translateY(102%); transition:transform .26s cubic-bezier(.3,.8,.3,1);
+    background:var(--raised); border-radius:24px 24px 0 0; padding:10px 18px calc(22px + var(--safe-b)); box-shadow:0 -20px 50px -20px rgba(0,0,0,.6); }
+  .sheet.on { transform:none; }
+  .grab { width:42px; height:5px; border-radius:99px; background:var(--line2); margin:0 auto 14px; }
+  .sheet .head { display:flex; align-items:center; gap:14px; }
+  .sheet .art { width:76px; height:76px; border-radius:18px; font-size:22px; }
+  .sheet h3 { margin:0; font-size:17px; font-weight:750; letter-spacing:-.02em; }
+  .sheet .by { margin-top:3px; font-size:13px; color:var(--muted); }
+  .chips { display:flex; flex-wrap:wrap; gap:7px; margin-top:16px; }
+  .chip { height:30px; padding:0 11px; border-radius:999px; background:var(--sunk); border:1px solid var(--line);
+    font-size:11.5px; font-weight:600; color:var(--muted); display:inline-flex; align-items:center; gap:6px; }
+  .sheet .actions { display:flex; gap:10px; margin-top:18px; }
+  .sheet .actions .btn { flex:1; margin:0; }
+  .hint { margin-top:10px; font-size:11.5px; color:var(--faint); text-align:center; }
+
+  .toast { position:fixed; left:50%; bottom:calc(26px + var(--safe-b)); transform:translate(-50%, 20px); z-index:60;
+    max-width:86vw; padding:11px 16px; border-radius:14px; background:#1d2233; color:#fff; font-size:12.5px; font-weight:600;
+    box-shadow:0 16px 40px -16px rgba(0,0,0,.7); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; }
+  .toast.on { opacity:1; transform:translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition:none !important; animation:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="top">
+    <button class="bicon" id="back" aria-label="Back">
+      <svg class="svg" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <div class="title">Music</div>
+    <button class="out" id="out" aria-label="Output device"><span class="dot"></span><span class="txt" id="outName">This phone</span></button>
+    <button class="bicon" id="look" aria-label="Appearance">
+      <svg class="svg" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2v-.5a2 2 0 0 1 2-2h1.5A4.5 4.5 0 0 0 22 13 10 10 0 0 0 12 2z"/></svg>
+    </button>
+  </div>
+  <p class="sub" id="stats">Reading your music…</p>
+  <label class="qsearch">
+    <svg class="svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder=" " autocomplete="off" enterkeyhint="search" aria-label="Search songs, albums, artists" />
+    <span class="ph">Songs, albums, artists…</span>
+    <button class="clear" id="clear" aria-label="Clear search">×</button>
+  </label>
+  <nav class="tabs" id="tabs" aria-label="Library sections">
+    <button class="tab on" data-tab="songs">Songs</button>
+    <button class="tab" data-tab="albums">Albums</button>
+    <button class="tab" data-tab="artists">Artists</button>
+    <button class="tab" data-tab="folders">Folders</button>
+  </nav>
+</header>
+
+<main id="main" aria-live="polite">
+  <div class="skeleton" id="skeleton"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="grab"></div>
+  <div class="head">
+    <div class="art" id="shArt">♪</div>
+    <div style="min-width:0">
+      <h3 id="shTitle">—</h3>
+      <div class="by" id="shBy">—</div>
+    </div>
+  </div>
+  <div class="chips" id="shChips"></div>
+  <div class="actions">
+    <button class="btn" id="shPlay">Play</button>
+    <button class="btn ghost" id="shClose">Close</button>
+  </div>
+  <div class="hint" id="shHint">The player arrives in the next update.</div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script src="music-lib.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const Lib = window.MusicLib;
+  const params = new URLSearchParams(location.search);
+  const DEMO = params.has('demo') || !window.Capacitor?.Plugins?.DropWaveMusic;
+  const plugin = window.Capacitor?.Plugins?.DropWaveMusic || null;
+
+  const state = { tracks: [], tab: 'songs', sort: 'az', q: '', shown: 120, art: new Map(), loading: true, denied: false, error: '' };
+
+  // ---------- demo library: the page opens without a phone for design checks and tests ----------
+  const DEMO_SONGS = [
+    ['Kesariya', 'Arijit Singh', 'Brahmastra', 268, 2022], ['Tum Hi Ho', 'Arijit Singh', 'Aashiqui 2', 262, 2013],
+    ['Apna Bana Le', 'Arijit Singh', 'Bhediya', 261, 2022], ['Chaleya', 'Arijit Singh', 'Jawan', 200, 2023],
+    ['Heeriye', 'Jasleen Royal', 'Heeriye', 204, 2023], ['Tera Hone Laga Hoon', 'Atif Aslam', 'Ajab Prem Ki Ghazab Kahani', 300, 2009],
+    ['Tujhe Kitna Chahne Lage', 'Arijit Singh', 'Kabir Singh', 284, 2019], ['Raataan Lambiyan', 'Jubin Nautiyal', 'Shershaah', 230, 2021],
+    ['Pehle Bhi Main', 'Vishal Mishra', 'Animal', 234, 2023], ['Sajni', 'Arijit Singh', 'Laapataa Ladies', 226, 2024],
+    ['Satranga', 'Arijit Singh', 'Animal', 236, 2023], ['Zinda Banda', 'Anirudh Ravichander', 'Jawan', 234, 2023],
+    ['Nadaaniyan', 'Akshath', 'Nadaaniyan', 190, 2024], ['Husn', 'Anuv Jain', 'Husn', 232, 2023],
+    ['Jo Tum Mere Ho', 'Anuv Jain', 'Jo Tum Mere Ho', 217, 2024], ['Aaj Ki Raat', 'Sachin-Jigar', 'Stree 2', 189, 2024],
+    ['Khoobsurat', 'Vishal Mishra', 'Stree 2', 212, 2024], ['Tum Se Hi', 'Mohit Chauhan', 'Jab We Met', 322, 2007],
+    ['Kun Faya Kun', 'A. R. Rahman', 'Rockstar', 471, 2011], ['Tum Tak', 'A. R. Rahman', 'Raanjhanaa', 322, 2013],
+    ['Nazm Nazm', 'Arko', 'Bareilly Ki Barfi', 214, 2017], ['Mast Magan', 'Arijit Singh', '2 States', 262, 2014],
+    ['Gerua', 'Arijit Singh', 'Dilwale', 345, 2015], ['Janam Janam', 'Arijit Singh', 'Dilwale', 301, 2015],
+    ['Darkhaast', 'Arijit Singh', 'Shivaay', 336, 2016], ['Soch Na Sake', 'Arijit Singh', 'Airlift', 281, 2016],
+    ['Enna Sona', 'Arijit Singh', 'OK Jaanu', 234, 2017], ['Ae Dil Hai Mushkil', 'Arijit Singh', 'Ae Dil Hai Mushkil', 268, 2016],
+    ['Channa Mereya', 'Arijit Singh', 'Ae Dil Hai Mushkil', 289, 2016], ['Bulleya', 'Amit Mishra', 'Ae Dil Hai Mushkil', 348, 2016],
+    ['Ghungroo', 'Arijit Singh', 'War', 302, 2019], ['Kalank', 'Arijit Singh', 'Kalank', 336, 2019],
+    ['First Class', 'Arijit Singh', 'Kalank', 291, 2019], ['Tera Ban Jaunga', 'Akhil Sachdeva', 'Kabir Singh', 237, 2019],
+    ['Bekhayali', 'Sachet Tandon', 'Kabir Singh', 371, 2019], ['Mere Sohneya', 'Sachet Tandon', 'Kabir Singh', 219, 2019],
+    ['Dil Diyan Gallan', 'Atif Aslam', 'Tiger Zinda Hai', 260, 2017], ['Swag Se Swagat', 'Vishal Dadlani', 'Tiger Zinda Hai', 240, 2017],
+    ['Jai Jai Shivshankar', 'Vishal Dadlani', 'War', 216, 2019], ['Garmi', 'Badshah', 'Street Dancer 3D', 219, 2020],
+  ];
+  function demoLibrary() {
+    const now = Date.now();
+    return DEMO_SONGS.map(([title, artist, album, dur, year], i) => ({
+      id: 1000 + i, title, artist, album, albumId: 500 + (i % 18), durationMs: dur * 1000,
+      addedAt: now - i * 86400000, path: `/storage/emulated/0/Music/${album}/${title}.mp3`,
+      mime: 'audio/mpeg', size: 3_200_000 + i * 150_000, year, trackNo: (i % 10) + 1,
+    }));
+  }
+
+  // ---------- boot ----------
+  function toast(t) {
+    const el = $('#toast');
+    el.textContent = t;
+    el.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('on'), 2600);
+  }
+
+  async function boot() {
+    try {
+      if (DEMO) {
+        state.tracks = demoLibrary();
+        state.loading = false;
+      } else {
+        const perm = await plugin.permission();
+        if (!perm.granted) { state.denied = true; state.loading = false; render(); return; }
+        const res = await plugin.library({});
+        state.tracks = (res?.tracks || []).map(normalizeTrack);
+        state.loading = false;
+      }
+    } catch (e) {
+      state.error = String(e?.message || e);
+      state.loading = false;
+    }
+    render();
+  }
+
+  function normalizeTrack(t) {
+    return {
+      id: Number(t.id), title: t.title || 'Unknown', artist: t.artist || 'Unknown artist', album: t.album || 'Unknown album',
+      albumId: Number(t.albumId || 0), durationMs: Number(t.durationMs || 0), addedAt: Number(t.addedAt || 0),
+      path: t.path || '', mime: t.mime || '', size: Number(t.size || 0), year: Number(t.year || 0), trackNo: Number(t.trackNo || 0),
+    };
+  }
+
+  // ---------- rendering ----------
+  function statsLine() {
+    const n = state.tracks.length;
+    if (!n) return 'Nothing here yet';
+    const albums = Lib.albums(state.tracks).length;
+    const total = state.tracks.reduce((a, t) => a + (t.durationMs || 0), 0);
+    const size = state.tracks.reduce((a, t) => a + (t.size || 0), 0);
+    return `${n} ${n === 1 ? 'song' : 'songs'} · ${albums} albums · ${Lib.fmtTotal(total)}${size ? ` · ${Lib.fmtSize(size)}` : ''}`;
+  }
+
+  const icon = {
+    music: '<svg class="svg" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+    search: '<svg class="svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    lock: '<svg class="svg" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+    folder: '<svg class="svg" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  };
+
+  /** A cover that hasn't loaded yet: the album's initials on a colour of its own, so a long list
+   *  reads as many records instead of one repeated note. */
+  function hueOf(key) {
+    // FNV-1a: sequential album ids ("500", "501"…) must land on different hues, not neighbours.
+    let h = 2166136261;
+    for (const ch of String(key)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return (h >>> 0) % 360;
+  }
+
+  function artHtml(item, round) {
+    const key = item.albumId || item.id;
+    const src = state.art.get(key);
+    const label = Lib.initials(item.album || item.name || item.title || '?');
+    const hue = hueOf(item.albumId || item.album || item.name || item.title || '');
+    const cls = `art${round ? ' round' : ''}`;
+    if (src) return `<span class="${cls}"><img alt="" loading="lazy" src="${src}"></span>`;
+    return `<span class="${cls}" style="--h:${hue}" data-art="${key}">${escapeHtml(label)}</span>`;
+  }
+
+  function render() {
+    $('#stats').textContent = state.loading ? 'Reading your music…' : statsLine();
+    const main = $('#main');
+    if (state.loading) { main.innerHTML = '<div class="skeleton"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>'; return; }
+    if (state.denied) {
+      main.innerHTML = `<div class="state">
+        <div class="ic">${icon.lock}</div>
+        <h2>Your music stays on your phone</h2>
+        <p>DropWave needs to see the songs on this phone to list and play them. Nothing is uploaded, and the PC never gets your library.</p>
+        <button class="btn" id="allow">Allow access</button>
+        <button class="btn ghost" id="demoBtn">See it with sample songs</button>
+      </div>`;
+      $('#allow')?.addEventListener('click', requestAccess);
+      $('#demoBtn')?.addEventListener('click', () => { state.denied = false; state.tracks = demoLibrary(); render(); });
+      return;
+    }
+    if (state.error) {
+      main.innerHTML = `<div class="state"><div class="ic">${icon.music}</div><h2>Couldn’t read the library</h2><p>${escapeHtml(state.error)}</p><button class="btn" id="retry">Try again</button></div>`;
+      $('#retry')?.addEventListener('click', () => { state.error = ''; state.loading = true; render(); boot(); });
+      return;
+    }
+    const q = state.q.trim();
+    const list = Lib.sortTracks(Lib.search(state.tracks, q), state.sort);
+    if (!list.length) {
+      main.innerHTML = `<div class="state"><div class="ic">${q ? icon.search : icon.music}</div>
+        <h2>${q ? 'Nothing matches' : 'No songs on this phone yet'}</h2>
+        <p>${q ? `No song, album or artist matches “${escapeHtml(q)}”. Try a shorter word.` : 'Copy songs to this phone (or share them to DropWave) and they show up here.'}</p>
+        ${q ? '<button class="btn ghost" id="clearEmpty">Clear search</button>' : ''}</div>`;
+      $('#clearEmpty')?.addEventListener('click', clearSearch);
+      return;
+    }
+
+    if (state.tab === 'albums') {
+      const items = Lib.albums(list);
+      main.innerHTML = `<div class="bar"><span class="count">${items.length} ${items.length === 1 ? 'album' : 'albums'}</span></div>
+        <div class="grid2">${items.map((a) => `<button class="album" data-album="${escapeAttr(a.id)}">
+          <span class="cover" style="--h:${hueOf(a.albumId || a.name)}" data-art="${a.albumId || ''}">${Lib.initials(a.name)}</span>
+          <div class="an">${escapeHtml(a.name)}</div><div class="am">${escapeHtml(a.artist || '')}${a.artist ? ' · ' : ''}${a.count} songs</div></button>`).join('')}</div>`;
+      bindAlbums();
+    } else if (state.tab === 'artists') {
+      const items = Lib.artists(list);
+      main.innerHTML = `<div class="bar"><span class="count">${items.length} ${items.length === 1 ? 'artist' : 'artists'}</span></div>
+        <div class="list">${items.map((a) => `<button class="row" data-artist="${escapeAttr(a.id)}">
+          <span class="art round" style="--h:${hueOf(a.name)}">${Lib.initials(a.name)}</span>
+          <span class="txt"><span class="name">${escapeHtml(a.name)}</span><span class="meta">${a.count} songs · ${a.albums} albums</span></span>
+          <span class="chev">${icon.chev}</span></button>`).join('')}</div>`;
+      bindArtists();
+    } else if (state.tab === 'folders') {
+      const items = Lib.folders(list);
+      main.innerHTML = `<div class="bar"><span class="count">${items.length} ${items.length === 1 ? 'folder' : 'folders'}</span></div>
+        <div class="list">${items.map((f) => `<button class="row" data-folder="${escapeAttr(f.id)}">
+          <span class="art">${icon.folder}</span>
+          <span class="txt"><span class="name">${escapeHtml(f.name)}</span><span class="meta">${f.count} songs · ${Lib.fmtTotal(f.durationMs)}</span></span>
+          <span class="chev">${icon.chev}</span></button>`).join('')}</div>`;
+      bindFolders();
+    } else {
+      const shown = list.slice(0, state.shown);
+      main.innerHTML = `<div class="bar"><span class="count">${list.length} ${list.length === 1 ? 'song' : 'songs'}</span>
+        <button class="sortbtn" id="sortBtn" aria-haspopup="menu">${sortLabel()} <svg class="svg" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="m6 9 6 6 6-6"/></svg></button></div>
+        <div class="menu" id="sortMenu" role="menu">
+          <button data-sort="az" class="${state.sort === 'az' ? 'on' : ''}">A to Z</button>
+          <button data-sort="newest" class="${state.sort === 'newest' ? 'on' : ''}">Newest first</button>
+          <button data-sort="duration" class="${state.sort === 'duration' ? 'on' : ''}">Longest first</button>
+        </div>
+        <div class="list" id="songList">${shown.map(songRow).join('')}</div>
+        ${list.length > shown.length ? '<button class="btn ghost" id="more" style="width:100%;margin-top:12px">Show more</button>' : ''}`;
+      bindSongs();
+      loadArt(shown);
+    }
+  }
+
+  function sortLabel() { return state.sort === 'newest' ? 'Newest' : state.sort === 'duration' ? 'Longest' : 'A–Z'; }
+
+  function songRow(t) {
+    return `<button class="row" data-id="${t.id}">
+      ${artHtml(t)}
+      <span class="txt"><span class="name">${escapeHtml(t.title)}</span><span class="meta">${escapeHtml(t.artist)}${t.album ? ` · ${escapeHtml(t.album)}` : ''}</span></span>
+      <span class="time tabnum">${Lib.fmtDuration(t.durationMs)}</span>
+      <span class="chev">${icon.chev}</span></button>`;
+  }
+
+  function bindSongs() {
+    const menu = $('#sortMenu');
+    $('#sortBtn')?.addEventListener('click', (e) => { e.stopPropagation(); menu?.classList.toggle('open'); });
+    menu?.querySelectorAll('[data-sort]').forEach((b) => b.addEventListener('click', () => {
+      state.sort = b.dataset.sort; state.shown = 120; menu.classList.remove('open'); render();
+    }));
+    $('#more')?.addEventListener('click', () => { state.shown += 200; render(); });
+    $('#songList')?.querySelectorAll('.row').forEach((r) => r.addEventListener('click', () => openSong(Number(r.dataset.id))));
+  }
+
+  function bindAlbums() {
+    $('#main').querySelectorAll('.album').forEach((b) => b.addEventListener('click', () => {
+      const a = Lib.albums(state.tracks).find((x) => String(x.id) === b.dataset.album);
+      if (a) toast(`${a.name} · ${a.count} songs. Albums open in the player update.`);
+    }));
+    loadArt(Lib.albums(state.tracks), true);
+  }
+  function bindArtists() {
+    $('#main').querySelectorAll('.row').forEach((b) => b.addEventListener('click', () => {
+      const a = Lib.artists(state.tracks).find((x) => String(x.id) === b.dataset.artist);
+      if (a) toast(`${a.name} · ${a.count} songs`);
+    }));
+  }
+  function bindFolders() {
+    $('#main').querySelectorAll('.row').forEach((b) => b.addEventListener('click', () => {
+      const f = Lib.folders(state.tracks).find((x) => x.id === b.dataset.folder);
+      if (f) toast(`${f.name} · ${f.count} songs`);
+    }));
+  }
+
+  // ---------- album art (native writes a cached file; demo has none) ----------
+  function loadArt(items, albumGrid = false) {
+    if (!plugin?.albumArt || DEMO) return;
+    const seen = new Set();
+    const nodes = [...document.querySelectorAll('[data-art]')].slice(0, albumGrid ? 60 : 40);
+    for (const node of nodes) {
+      const id = Number(node.dataset.art);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      plugin.albumArt({ albumId: id }).then((r) => {
+        if (!r?.path) return;
+        const src = window.Capacitor.convertFileSrc(r.path);
+        state.art.set(id, src);
+        node.innerHTML = `<img alt="" loading="lazy" src="${src}">`;
+      }).catch(() => {});
+    }
+  }
+
+  // ---------- sheet ----------
+  let sheetTrack = null;
+  function openSong(id) {
+    const t = state.tracks.find((x) => x.id === id);
+    if (!t) return;
+    sheetTrack = t;
+    $('#shTitle').textContent = t.title;
+    $('#shBy').textContent = `${t.artist}${t.album ? ` · ${t.album}` : ''}`;
+    const art = state.art.get(t.albumId || t.id);
+    $('#shArt').innerHTML = art ? `<img alt="" src="${art}">` : Lib.initials(t.album || t.title);
+    $('#shChips').innerHTML = [
+      Lib.fmtDuration(t.durationMs), t.mime ? t.mime.replace('audio/', '').toUpperCase() : '', t.size ? Lib.fmtSize(t.size) : '',
+      t.year ? String(t.year) : '', t.trackNo ? `Track ${t.trackNo}` : '',
+    ].filter(Boolean).map((c) => `<span class="chip">${escapeHtml(c)}</span>`).join('');
+    $('#sheet').classList.add('on');
+    $('#scrim').classList.add('on');
+  }
+  function closeSheet() {
+    sheetTrack = null;
+    $('#sheet').classList.remove('on');
+    $('#scrim').classList.remove('on');
+  }
+  $('#shClose').addEventListener('click', closeSheet);
+  $('#scrim').addEventListener('click', closeSheet);
+  $('#shPlay').addEventListener('click', () => toast('The player arrives in the next update.'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (sheetTrack) closeSheet(); else if (state.q) clearSearch(); } });
+
+  // ---------- search & tabs ----------
+  function clearSearch() { state.q = ''; $('#q').value = ''; render(); }
+  $('#clear').addEventListener('click', clearSearch);
+  let typing = 0;
+  $('#q').addEventListener('input', (e) => {
+    state.q = e.target.value;
+    state.shown = 120;
+    clearTimeout(typing);
+    typing = setTimeout(render, 90); // keep typing smooth on a 5k song library
+  });
+  $('#tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (!b) return;
+    state.tab = b.dataset.tab;
+    state.shown = 120;
+    document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === b));
+    render();
+  });
+
+  // ---------- access, back, appearance ----------
+  async function requestAccess() {
+    try {
+      const r = await plugin?.requestPermission?.();
+      if (r?.granted) { state.loading = true; render(); boot(); return; }
+      toast('Allow music access in Settings to see your songs');
+    } catch { toast('Couldn’t ask for access'); }
+  }
+  $('#back').addEventListener('click', () => { if (history.length > 1) history.back(); else location.href = 'index.html'; });
+  $('#look').addEventListener('click', () => (window.DWLook ? window.DWLook.open() : toast('Appearance is in Settings')));
+
+  // Clear the search when the page is hidden for a long time (keeps a return visit predictable).
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && state.tracks.length && !state.q) render(); });
+
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function escapeAttr(s) { return escapeHtml(s); }
+
+  boot();
+  window.__music = { state, render }; // for the headless tests
+})();
+</script>
+</body>
+</html>

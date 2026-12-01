@@ -24,6 +24,7 @@ The biggest thing stopping people is **install warnings**, not missing features.
 - [x] Microsoft Store package, tiles, listing text and privacy policy
 - [x] Microsoft Store developer account and the name "DropWave" reserved (28 Nov 2026, Store ID 9MT1LJ95VB1H; submit within 3 months)
 - [x] First Microsoft Store submission (1.11.0, sent for certification 28 Nov 2026; English + Hindi listings) (free for individuals; the Store signs it, so no SmartScreen warning)
+- [x] **Live in the Microsoft Store** (1.11.0, 1 Dec 2026, after fixing the keywords for policy 10.1.3): https://apps.microsoft.com/detail/9MT1LJ95VB1H. 1.13.0 update sent next
 - [ ] Play Console account ($25, also covers Android developer verification)
 - [x] Release the done-but-unreleased work (1.12.0, 29 Nov 2026)
 - [x] Reconnect fix: the locked phone keeps looking for the PC and rejoins by itself; opens any saved PC that is on (README "Stays connected")
@@ -92,4 +93,4 @@ Scam Shield, keep photo dates, Bluetooth mouse/keyboard, Help Mode for parents, 
 - Settings can't be opened directly on the Mi TV Stick
 - No real mouse pointer on the TV yet
 - No call audio on the PC yet
-- Windows installer isn't code-signed yet, so Windows shows a warning
+- The Windows installer from GitHub isn't code-signed yet, so Windows shows a warning (the Microsoft Store version doesn't)

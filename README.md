@@ -10,6 +10,8 @@
 
 <br />
 
+<a href="https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="52" /></a>
+
 [![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-v1.13.0-6d5dfc?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
 &nbsp;
 [![Get the Android app](https://img.shields.io/badge/Android%20app-APK-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
@@ -142,8 +144,8 @@ DropWave started as the fastest way to move files around the house, and it does 
 ## 🚀 Install in 2 minutes
 
 ### 💻 On the Windows PC
-1. Open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.13.0.exe`**.
-2. Run it. Windows may show a blue box, **“Windows protected your PC”**: click **More info → Run anyway**. *(Why? See below.)*
+1. **Easiest:** get DropWave from the [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct). No install warning, and the Store keeps it updated.<br />Or open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.13.0.exe`**.
+2. With the installer, Windows may show a blue box, **“Windows protected your PC”**: click **More info → Run anyway**. *(Why? See below.)* The Store version never shows it.
 3. Click **Next → Install**. DropWave opens and shows a QR code. It updates itself from then on.
 
 ### 📱 On the Android phone (Android 10+)
@@ -162,7 +164,7 @@ The warnings are about **where the app comes from, not about what it does**:
 
 | Warning | Why it shows | What it would take to remove it |
 |---|---|---|
-| Windows: *“Windows protected your PC”* (SmartScreen) | The installer isn't **code-signed** with a paid certificate, and the app is new, so Windows hasn't seen many downloads yet | A code-signing certificate (yearly fee) or the Microsoft Store; it's on the roadmap |
+| Windows: *“Windows protected your PC”* (SmartScreen) | The installer isn't **code-signed** with a paid certificate, and the app is new, so Windows hasn't seen many downloads yet | Install from the [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct): the Store signs it, so no warning shows |
 | Android: *“Install unknown apps”* | The APK comes from GitHub, not the Play Store | Publishing on the Play Store |
 | Android: Play Protect *“unknown app”* | Google hasn't scanned this developer's apps before | Same as above |
 

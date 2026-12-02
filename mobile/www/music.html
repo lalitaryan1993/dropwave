@@ -205,6 +205,21 @@
   const $ = (s) => document.querySelector(s);
   const Lib = window.MusicLib;
   const params = new URLSearchParams(location.search);
+
+  // Test seam (never used by the app): ?stub=1 gives the page a fake native plugin that starts
+  // without permission and grants it on request, so the permission flow can be tested headlessly.
+  if (params.has('stub')) {
+    let granted = false;
+    window.Capacitor = {
+      Plugins: { DropWaveMusic: {
+        permission: async () => ({ granted }),
+        requestPermission: async () => { granted = true; return { granted: true }; },
+        library: async () => ({ tracks: demoLibrary(), total: DEMO_SONGS.length }),
+      } },
+      convertFileSrc: (p) => p,
+    };
+  }
+
   const DEMO = params.has('demo') || !window.Capacitor?.Plugins?.DropWaveMusic;
   const plugin = window.Capacitor?.Plugins?.DropWaveMusic || null;
 
@@ -259,6 +274,7 @@
       } else {
         const perm = await plugin.permission();
         if (!perm.granted) { state.denied = true; state.loading = false; render(); return; }
+        state.denied = false;
         const res = await plugin.library({});
         state.tracks = (res?.tracks || []).map(normalizeTrack);
         state.loading = false;

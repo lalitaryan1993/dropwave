@@ -115,6 +115,15 @@ if (process.versions.electron) {
       results.longestFirst = await js('document.querySelector("#songList .row .time").textContent');
       results.sortLabel = await js('document.querySelector("#sortBtn").textContent.trim().split(" ")[0]');
 
+      // 10. permission flow: the page asks first, then lists the library once access is granted
+      await win.loadURL(url.replace('?demo=1', '?stub=1'));
+      await waitFor('!!window.__music');
+      results.permHeading = await js('document.querySelector("#main h2")?.textContent || ""');
+      await js('document.querySelector("#allow").click()');
+      await wait(700);
+      results.permRows = await js('document.querySelectorAll("#songList .row").length');
+      results.permStats = await js('document.querySelector("#stats").textContent');
+
       results.consoleErrors = consoleErrors;
       out({ ok: true, results });
       app.exit(0);
@@ -178,6 +187,8 @@ if (process.versions.electron) {
     check(r.sheetClosed, 'the sheet closes again');
     check(r.longestFirst === '7:51', 'longest-first sorting puts the 7:51 track on top');
     check(r.sortLabel === 'Longest', 'the sort button shows the active order');
+    check(r.permHeading === 'Your music stays on your phone', 'without access the page asks instead of showing an empty library');
+    check(r.permRows === 40 && /^40 songs/.test(r.permStats), 'granting access loads the library without a reload');
     check(r.consoleErrors.length === 0, 'no console errors while using the page');
 
     console.log('\nAll music UI checks passed');

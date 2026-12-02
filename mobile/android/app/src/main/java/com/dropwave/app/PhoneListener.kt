@@ -250,6 +250,7 @@ class PhoneListener : NotificationListenerService() {
             .put("title", title ?: "Playing in $app")
             .put("artist", artist ?: "")
             .put("app", app)
+            .put("pkg", c.packageName)
             .put("playing", c.isPlaying())
             .put("canSeek", actions and PlaybackState.ACTION_SEEK_TO != 0L)
             .put("canSkip", actions and (PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0L)

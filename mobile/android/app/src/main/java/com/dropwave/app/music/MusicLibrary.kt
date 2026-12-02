@@ -103,7 +103,21 @@ object MusicLibrary {
                 )
             }
         }
+        cache = out.associateBy { it.id }
         return out
+    }
+
+    /** The last full read, by id: the player looks songs up here instead of querying again. */
+    @Volatile private var cache: Map<Long, Track>? = null
+
+    /**
+     * Songs for these ids, in the same order. Ids that are no longer on the phone (deleted, SD card
+     * out) are dropped, so the player never queues a file it can't open.
+     */
+    fun byIds(ctx: Context, ids: List<Long>): List<Track> {
+        var map = cache
+        if (map == null || ids.any { it !in map!! }) map = tracks(ctx).associateBy { it.id }
+        return ids.mapNotNull { map[it] }
     }
 
     /** MediaStore writes "<unknown>" for files with no artist tag; the page shows a friendlier label. */

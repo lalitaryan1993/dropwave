@@ -28,6 +28,12 @@ class MainActivity : BridgeActivity() {
 
     /** The Scan code tile or shortcut: open the scanner in the page. */
     private fun openTapped(i: android.content.Intent?) {
+        if (i?.getStringExtra("open") == "music") {
+            // The music notification: show the Music page (unless it's already open).
+            i.removeExtra("open")
+            bridge?.webView?.post { bridge.webView.evaluateJavascript("if(!/music[.]html/.test(location.pathname)) location.href='music.html'", null) }
+            return
+        }
         if (i?.getStringExtra("open") != "codes") return
         i.removeExtra("open")
         android.util.Log.i(TAG, "open: code scanner")

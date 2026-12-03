@@ -44,7 +44,7 @@ function Stat({ n, label }) {
 function Arch({ ev, className = '' }) {
   return (
     <div className={`wed-arch wed-serif grid shrink-0 place-items-center text-white ${className}`} style={ev.coverUrl ? { backgroundImage: `url(${ev.coverUrl})` } : undefined}>
-      {!ev.coverUrl && <span className="text-[30px] font-semibold">{initialsOf(ev.name)}</span>}
+      {!ev.coverUrl && (ev.name ? <span className="text-[30px] font-semibold">{initialsOf(ev.name)}</span> : <Heart className="h-10 w-10 opacity-90" />)}
     </div>
   );
 }
@@ -121,7 +121,7 @@ function Setup({ s, run, busy }) {
   const [dir, setDir] = useState('');
   const [cover, setCover] = useState(null);
   const folder = dir || `${s.defaultDir}\\${name.replace(/[<>:"|?*\\/]/g, '_').trim() || '…'}`;
-  const ev = { name: name || 'Your event', coverUrl: cover?.url };
+  const ev = { name: name.trim(), coverUrl: cover?.url };
   return (
     <div className="mx-auto max-w-[920px] px-7 pb-10 pt-7">
       <h1 className="font-display text-[22px] font-semibold tracking-tight">Wedding photos</h1>
@@ -186,7 +186,7 @@ function PastEvents({ s, run }) {
         {s.events.map((e) => (
           <button key={e.id} className="no-drag flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-[var(--line)]" onClick={() => run('switch', () => api.collectSwitch(e.id))}>
             <Heart className="h-4 w-4 text-[#d35400]" /><span className="wed-serif text-[15px] font-semibold">{e.name}</span>
-            <span className="text-[12px] text-faint">{e.date || new Date(e.created).toLocaleDateString()} · {e.photos} photos · {e.videos} videos · {e.guests} guests · {fmtSize(e.bytes)}</span>
+            <span className="text-[12px] text-faint">{e.date || new Date(e.created).toLocaleDateString()} · {plural(e.photos, 'photo')} · {plural(e.videos, 'video')} · {plural(e.guests, 'guest')} · {fmtSize(e.bytes)}</span>
           </button>
         ))}
       </div>

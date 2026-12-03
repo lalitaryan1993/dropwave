@@ -123,6 +123,7 @@
       <button class="tile" style="--tone:#7a4dff" onclick="location.href='tv.html'"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>TV remote</span></button>
       <button class="tile" style="--tone:#7a4dff" onclick="location.href='cast.html'"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M10 8.5v5l4-2.5z" fill="currentColor"/></svg><span>Show on TV</span></button>
       <button class="tile" id="codesCard" style="--tone:#d4930b" onclick="window.DWCodes && DWCodes.open()"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg><span>Scan codes</span></button>
+      <button class="tile" id="wedTile" style="--tone:#d35400"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>Wedding photos</span></button>
       <button class="tile hidden" id="vaultTile" style="--tone:#0ea37a"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M12 9V7M7 20v1M17 20v1"/></svg><span>Keep for PC</span></button>
     </div>
   </section>
@@ -130,7 +131,6 @@
   <section class="cat soon" style="--tone:#d4930b">
     <div class="cat-h"><i></i><span>New tools</span><em class="soontag">COMING</em></div>
     <div class="tiles">
-      <button class="tile soonT" data-soon><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>Wedding photos</span></button>
       <button class="tile soonT" data-soon><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Exam form helper</span></button>
       <button class="tile soonT" data-soon><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.3 4.3M14.8 14.8l4.3 4.3M14.8 9.2l4.3-4.3M4.9 19.1l4.3-4.3"/></svg><span>Storage rescue</span></button>
     </div>
@@ -166,6 +166,16 @@
   <div class="hint">The address and PIN are shown on the PC under <b>Phone or TV</b>. Different network? With Tailscale, type the PC’s address from there (for example 100.101.102.103). With a USB cable, turn on <b>USB</b> in the PC’s Settings › Phones &amp; TVs, then Scan.</div>
 </div>
 
+<div id="wedSheet" class="sheet hidden"><div>
+  <div style="font-weight:700;font-size:18px;text-align:center">Wedding &amp; function photos</div>
+  <div class="hint" style="text-align:center;margin-top:6px">Guests send their photos and videos in full quality to the host’s PC. No app, no internet.</div>
+  <ol class="hint" style="margin:12px 0 0;padding-left:20px;line-height:1.6">
+    <li><b>Hosting?</b> On your PC open DropWave › <b>Wedding photos</b>, name the event and print the table card.</li>
+    <li><b>A guest?</b> Just scan the event’s QR with your camera. Pick photos and videos, tap Send.</li>
+  </ol>
+  <div class="row" style="margin-top:14px"><button type="button" id="wedClose" class="btn soft">Close</button><button type="button" id="wedScan" class="btn primary">Scan the QR</button></div>
+</div></div>
+
 <div id="pinSheet" class="sheet hidden"><div>
   <div style="font-weight:700;font-size:18px;text-align:center">Connect to <span id="pinName"></span></div>
   <div class="hint" style="text-align:center">Enter the 6-digit PIN shown on the PC (Nearby → Phone or TV)</div>
@@ -190,6 +200,9 @@
   DW?.addListener('openCodes', () => { scanning = true; const go = () => (window.DWCodes ? window.DWCodes.open() : setTimeout(go, 150)); go(); });
   try { window.DWTranslate?.set(localStorage.getItem('dw_lang') || 'en'); } catch {}
   $('#vaultTile').addEventListener('click', () => { const v = $('#vaultAdd'); v.open = true; v.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  $('#wedTile').addEventListener('click', () => $('#wedSheet').classList.remove('hidden'));
+  $('#wedClose').addEventListener('click', () => $('#wedSheet').classList.add('hidden'));
+  $('#wedScan').addEventListener('click', () => { $('#wedSheet').classList.add('hidden'); window.DWCodes && DWCodes.open(); });
   document.querySelectorAll('[data-soon]').forEach((b) => b.addEventListener('click', () => toast('Coming soon')));
   const AppP = window.Capacitor?.Plugins?.App;
   const PORT = 47823;

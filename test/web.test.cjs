@@ -337,7 +337,7 @@ const post = (p, cookie, body, raw = false) => fetch(base + p, {
 
     // collect
     const col = dweb.openDrop({ kind: 'collect', name: 'Riya & Aman', dir: evDir, meta: { date: '12 Dec', cover } });
-    assert.match(await (await fetch(`${dbase}/d/${col.token}`)).text(), /collect/i);
+    assert.match(await (await fetch(`${dbase}/d/${col.token}`)).text(), /Share your photos/);
     const info = await (await fetch(`${dbase}/api/drop/${col.token}/info`)).json();
     assert.equal(info.kind, 'collect'); assert.equal(info.cover, true); assert.equal(info.date, '12 Dec'); assert.equal(info.resume, true);
     assert.equal(await (await fetch(`${dbase}/api/drop/${col.token}/cover`)).text(), 'coverbytes');

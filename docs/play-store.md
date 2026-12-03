@@ -265,3 +265,30 @@ Install over the GitHub build (same key) or fresh. Check:
 | Dictate | Dictate on the PC |
 | Print shop, Music, Vault | Open and use |
 | Screen on PC | Shows. The PC says control isn't in this version |
+
+### Results on a Realme RMX3392 (Android 14), 3 Dec 2026
+
+The play APK was installed over the GitHub 1.14.0 install with `adb install -r`. It works because both are signed with the same key, and the app's data and pairings were kept.
+
+| Check | Result |
+|---|---|
+| Installed package | targetSdk 36. None of the 8 removed permissions is held. `ControlService` is not registered; `PhoneListener` is |
+| Launch, Android 16 target | Opens without a crash. Edge-to-edge layout is fine (status bar and gesture bar) |
+| PC link | Connected to the PC, encrypted, ~30 ms. Notification access stayed on across the swap |
+| Home › Phone on PC | Only the notifications card. No messages, phone files or control cards |
+| Privacy | No SMS or Phone files rows. The "Not in this version" card lists Messages, Caller number and recent calls, Phone files and Control from PC. The note says only Notification access is changed in settings |
+| Phone to phone | 5 tiles, no "Give the app" tile, even grid |
+| Scan codes | The page opens, and Google's camera scanner opens and closes |
+| TV remote | Opens, and the paired TV is still listed. The TV was off, so no keys were sent |
+| Show on TV | Opens, and the Cast search runs |
+| Logcat | No crash and no JavaScript errors. The only chromium SSL handshake lines are the expected tries before the pinned PC certificate |
+| Back to the GitHub build | `adb install -r` of the full APK works and the app runs (targetSdk 35) |
+
+Not checked on the device:
+
+- a call ringing on the PC
+- a received APK (*Find in Files*)
+- dictation, print, music and Vault (unchanged code, and covered by the page tests)
+- the PC pages that explain the Play edition
+
+Going from play back to full, Android drops SMS, call log and All files access. Realme blocks `adb shell pm grant`, so allow them again in DropWave (Privacy) after moving back.

@@ -29,3 +29,7 @@ mobile/www/look.js
 mobile/www/vault.js
 mobile/www/fonts/
 site/hi/
+
+# Serena (code-mapping MCP) local data
+.serena/
+NEXT.md

@@ -14,7 +14,7 @@
     'Connected': 'जुड़ा है', 'Encrypted': 'एन्क्रिप्टेड', 'Screen': 'स्क्रीन', 'Send files': 'फ़ाइलें भेजें', 'Clipboard': 'क्लिपबोर्ड',
     'Find phone': 'फ़ोन ढूँढें', 'Call': 'कॉल', 'Stop': 'रोकें', 'Notifications': 'सूचनाएँ', 'Clear all': 'सब हटाएँ', 'Reply': 'जवाब दें',
     'Mark as read': 'पढ़ा हुआ करें', 'Dismiss': 'हटाएँ', 'Copy code': 'कोड कॉपी करें', 'Nothing playing': 'कुछ नहीं चल रहा',
-    'Music and videos on the phone show up here': 'फ़ोन के गाने और वीडियो यहाँ दिखते हैं', 'Phone volume': 'फ़ोन की आवाज़',
+    'Music and videos on the phone show up here': 'फ़ोन के गाने और वीडियो यहाँ दिखते हैं', 'Phone volume': 'फ़ोन की आवाज़', 'Now playing': 'अभी चल रहा', 'Paused': 'रुका हुआ', 'Music': 'संगीत',
     'Recent calls': 'हाल की कॉल', 'Dial': 'डायल', 'Missed': 'मिस्ड', 'Incoming': 'आने वाली', 'Outgoing': 'जाने वाली', 'No recent calls.': 'हाल में कोई कॉल नहीं।',
     'Phone controls': 'फ़ोन कंट्रोल', 'Torch': 'टॉर्च', 'DND': 'DND', 'Ring': 'रिंग', 'Vibrate': 'वाइब्रेट', 'Silent': 'साइलेंट', 'Lock': 'लॉक',
     'Ringtone': 'रिंगटोन', 'Alarms': 'अलार्म', 'Brightness': 'ब्राइटनेस', 'Auto': 'ऑटो', 'Asking the phone…': 'फ़ोन से पूछ रहे हैं…',

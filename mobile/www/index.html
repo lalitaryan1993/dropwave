@@ -96,6 +96,17 @@
   .tile span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:100%; overflow-wrap:anywhere; }
   .tile.soonT { color:var(--muted); }
   .tile.soonT svg { background:transparent; border:1.5px dashed color-mix(in oklab, var(--tone) 60%, transparent); }
+  /* music playing: a small now-playing card under the band (opens the Music page) */
+  .np-card { display:none; align-items:center; gap:11px; margin:12px 0 0; padding:9px 9px 9px 10px; border-radius:18px; background:var(--panel); border:1px solid var(--line); }
+  .np-card.on { display:flex; }
+  .np-card .na { width:44px; height:44px; border-radius:12px; flex:none; display:grid; place-items:center; overflow:hidden; color:#fff; font-weight:800; font-size:13px; background:linear-gradient(145deg,#4b3fd8,#1d2160); }
+  .np-card .na img { width:100%; height:100%; object-fit:cover; }
+  .np-card .nt { flex:1; min-width:0; text-align:left; }
+  .np-card .nt small { display:block; font-size:10px; font-weight:780; letter-spacing:.09em; text-transform:uppercase; color:var(--accent); }
+  .np-card .nt b { display:block; font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .np-card .nt span { display:block; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .np-card .npp { width:42px; height:42px; border-radius:50%; flex:none; display:grid; place-items:center; background:var(--ink); color:var(--mint); }
+  .np-card .npp svg { width:18px; height:18px; fill:currentColor; }
 </style>
 </head>
 <body>
@@ -114,6 +125,8 @@
       <button class="qa" onclick="window.DWCodes && DWCodes.open()"><i><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg></i><span>Scan</span></button>
     </div>
   </div>
+
+  <div class="np-card" id="npCard"><button class="na" id="npCardArt" aria-label="Open Music"></button><button class="nt" id="npCardOpen"><small id="npCardKind">Now playing</small><b id="npCardTitle"></b><span id="npCardArtist"></span></button><button class="npp" id="npCardPlay" aria-label="Play or pause"></button></div>
 
   <section class="cat" style="--tone:#e0663a">
     <div class="cat-h"><i></i><span>Tools</span></div>
@@ -213,6 +226,38 @@
   const remember = (pc, base) => { if (base === USB) return; pc.addrs = [base, ...(pc.addrs || []).filter((a) => a !== base)].slice(0, 6); };
   const toast = (t) => { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 3000); };
 
+
+  // Music: when a song is playing (or paused mid-way), a small card to get back to it.
+  (() => {
+    const M = window.Capacitor?.Plugins?.DropWaveMusic;
+    if (!M) return;
+    const play = '<svg viewBox="0 0 24 24"><path d="M7 4.8v14.4l12-7.2z"/></svg>';
+    const pause = '<svg viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.5" height="16" rx="1.3"/><rect x="14" y="4" width="4.5" height="16" rx="1.3"/></svg>';
+    let art = null;
+    const show = (s) => {
+      const t = s?.track;
+      $('#npCard').classList.toggle('on', !!t);
+      if (!t) return;
+      $('#npCardTitle').textContent = t.title || '';
+      $('#npCardArtist').textContent = t.artist || '';
+      $('#npCardKind').textContent = s.playing ? 'Now playing' : 'Paused';
+      $('#npCardPlay').innerHTML = s.playing ? pause : play;
+      if (art !== t.albumId) {
+        art = t.albumId;
+        $('#npCardArt').textContent = (t.title || '?').slice(0, 1).toUpperCase();
+        if (t.albumId) M.albumArt({ albumId: t.albumId }).then((r) => { if (r?.path && art === t.albumId) $('#npCardArt').innerHTML = '<img alt="" src="' + window.Capacitor.convertFileSrc(r.path) + '">'; }).catch(() => {});
+      }
+      try { window.DWTranslate?.set(localStorage.getItem('dw_lang') || 'en'); } catch {}
+    };
+    M.addListener('musicState', show);
+    const refresh = () => M.state({}).then(show).catch(() => {});
+    refresh();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    const open = () => { location.href = 'music.html'; };
+    $('#npCardArt').addEventListener('click', open);
+    $('#npCardOpen').addEventListener('click', open);
+    $('#npCardPlay').addEventListener('click', () => M.control({ action: 'toggle' }).then(show).catch(() => open()));
+  })();
   AppP?.addListener('backButton', () => { if (!$('#pinSheet').classList.contains('hidden')) return closePin(); DW?.minimize(); });
 
   // GET /api/hello with a timeout; resolves null if nothing answers.

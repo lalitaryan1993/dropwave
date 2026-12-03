@@ -72,6 +72,17 @@
                 android:value="Keeps a local-network connection to the user's own PC open so files and messages sent from it arrive while the app is in the background." />
         </service>
 
+        <!-- Music: DropWave's own player. Plays in the background with a media notification, lock-screen
+             and Bluetooth/headset controls; calls pause it through audio focus. -->
+        <service
+            android:name=".music.MusicService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+
         <!-- Phone on PC: reads notifications and what's playing, only after the user turns on
              notification access for DropWave in Android settings. -->
         <service
@@ -221,6 +232,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Photos on the PC (asked only when you tap "Share photos with PC") -->

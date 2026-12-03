@@ -288,3 +288,20 @@ input[type="text"], input:not([type]) { user-select: text; }
   content: ""; position: absolute; right: -70px; top: -110px; width: 280px; height: 280px; border-radius: 50%;
   border: 40px solid rgba(24, 199, 160, 0.12); pointer-events: none;
 }
+
+/* ---- Wedding photos ("Shehnai"): ivory, marigold and maroon, in light and dark ---- */
+.wed { --w-ivory: #fffaf2; --w-hero: linear-gradient(120deg, #fff6e8, #fbeee3 60%, #f8e6e6); --w-line: #f0e2d0; --w-maroon: #7a1f2b; --w-gold: #e8a317; --w-saffron: #d35400; --w-ink: #2a1d1a; --w-soft: #8a6f5e; --w-chip: #fff; }
+.dark .wed { --w-ivory: #1f1714; --w-hero: linear-gradient(120deg, #2a1b16, #2b1a1c 60%, #2a1620); --w-line: #3c2b25; --w-maroon: #f0a7a0; --w-gold: #f0b43c; --w-saffron: #f08a3c; --w-ink: #f6ece0; --w-soft: #c2a898; --w-chip: #2a201c; }
+.wed-serif { font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; }
+.wed-hero { background: var(--w-hero); border: 1px solid var(--w-line); }
+.wed-toran { height: 16px; background: radial-gradient(circle at 10px 0, var(--w-gold) 9px, transparent 10px) 0 0/20px 16px repeat-x; }
+.wed-toran2 { height: 12px; margin-top: -9px; background: radial-gradient(circle at 20px 0, var(--w-saffron) 7px, transparent 8px) 0 0/40px 12px repeat-x; opacity: .8; }
+.wed-arch { border-radius: 999px 999px 14px 14px; border: 4px solid #fff; box-shadow: 0 0 0 2px var(--w-gold), 0 16px 30px -14px rgba(122, 31, 43, .55); background: linear-gradient(160deg, #f6c86a, #e17055 55%, #7a1f2b) center/cover; }
+.dark .wed-arch { border-color: #3a2a24; }
+.wed-card { background: var(--w-chip); border: 1px solid var(--w-line); }
+.wed-maroon { color: var(--w-maroon); }
+.wed-soft { color: var(--w-soft); }
+.wed-btn { background: #7a1f2b; color: #fff; }
+.wed-btn:hover { filter: brightness(1.08); }
+.wed-gold { background: var(--w-gold); color: #3b2306; }
+.wed-new { outline: 3px solid var(--w-gold); outline-offset: -3px; }

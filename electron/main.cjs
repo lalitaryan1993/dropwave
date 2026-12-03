@@ -17,6 +17,7 @@ const { PhoneHub } = require('./phone.cjs');
 const { UsbLink } = require('./usb.cjs');
 const { setupDocs } = require('./docs.cjs');
 const { setupPrintShop } = require('./printshop.cjs');
+const { setupCollector } = require('./collector.cjs');
 const { Flow } = require('./flow.cjs');
 const clip = require('./clip.cjs');
 
@@ -58,6 +59,7 @@ let tray = null;
 let engine = null;
 let web = null;
 let printShop = null; // Print shop (printshop.cjs)
+let collector = null; // Wedding / function photos (collector.cjs)
 let webError = null;
 let usb = null; // USB cable link (adb reverse), started when settings.usb is on
 let quitting = false;
@@ -96,6 +98,8 @@ function defaultSettings() {
     printWifiMode: 'router', // Print shop: 'router' (the shop's Wi-Fi) or 'own' (this PC's Mobile hotspot)
     printWifiSsid: '', printWifiPass: '', // Print shop: this PC's own Wi-Fi name and password
     printPosterHost: '', // Print shop: the address printed on the last saved poster
+    collectWifiMode: 'router', // Wedding photos: 'router' (the venue's Wi-Fi) or 'own' (this PC's Mobile hotspot)
+    collectWifiSsid: '', collectWifiPass: '', // Wedding photos: this PC's own Wi-Fi name and password
   };
 }
 
@@ -609,6 +613,8 @@ async function startWeb() {
     remote: (from, ev) => phoneHub.remote(from, ev),
     dropInbox: (token, cid) => printShop?.inbox(token, cid) || [],
     dropGot: (token, cid, id) => printShop?.got(token, cid, id),
+    dropPrepare: (token, o) => collector ? collector.prepare(token, o) : Promise.reject(Object.assign(new Error('Not ready'), { status: 503 })),
+    dropFile: (token, f) => collector?.onFile(token, f) || { dup: false },
   });
   w.on('clients', (list) => { push('peers', allPeers()); phoneHub.sync(list); vaultSoon(); });
   w.on('phone', (m) => phoneHub.handle(m));
@@ -616,13 +622,15 @@ async function startWeb() {
   w.on('text', handleText);
   w.on('rtc', handleRtc);
   w.on('docs', openDocs);
-  w.on('drop', (e) => printShop?.onDrop(e));
+  w.on('drop', (e) => { printShop?.onDrop(e); collector?.onDrop(e); });
+  w.on('drop-progress', (p) => collector?.onProgress(p));
   w.on('request-closed', (id) => { pendingRequests.delete(id); push('request-closed', id); });
   try {
     await w.start();
     web = w;
     if (engine) engine.webPort = port;
     printShop?.resume();
+    collector?.resume();
     usb?.poll();
   } catch (e) {
     webError = e.code === 'EADDRINUSE' ? `Port ${port} is used by another program` : e.message;
@@ -638,6 +646,7 @@ async function stopWeb() {
   push('peers', allPeers());
   phoneHub.sync([]);
   printShop?.pushState();
+  collector?.pushState();
 }
 
 // ---- one mouse and keyboard for two PCs (flow.cjs + native/kvm/dwkvm.exe) ----
@@ -1294,6 +1303,12 @@ app.whenReady().then(async () => {
     push, notify, openDocs, iconPath, lan: localIPv4s,
   });
   printShop.register();
+  collector = setupCollector({
+    load, save, web: () => web, settings: () => settings,
+    saveSettings: (patch) => { Object.assign(settings, patch); save('settings.json', settings); },
+    push, notify, iconPath, lan: localIPv4s,
+  });
+  collector.register();
   registerIpc();
   await startEngine();
   usb = new UsbLink({ dir: app.getPath('userData'), ports: () => (web ? [web.port, web.tlsInfo?.port] : []) });
@@ -1301,6 +1316,7 @@ app.whenReady().then(async () => {
   usb.on('connected', (d) => console.log('[usb] phone connected', d.serial, d.model));
   await startWeb();
   printShop.begin();
+  collector.begin();
   if (settings.usb) usb.start();
   const startupSend = pathsFromArgv(process.argv);
   if (startupSend.length) pendingSend = startupSend; // picked up by the UI via send:pending

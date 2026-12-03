@@ -42,6 +42,7 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
         { id: 'received', name: 'Received files', Icon: FolderOpen, run: () => api.openSaveDir(), keys: 'downloads folder' },
         { id: 'activity', name: 'Activity', Icon: History, go: 'activity', keys: 'history sent received' },
         { id: 'add', name: 'Add a PC', Icon: Plus, run: onAdd, keys: 'ip address computer' },
+        { id: 'collect', name: 'Wedding photos', Icon: Heart, go: 'collect', keys: 'shaadi album guests event function party collect qr' },
       ] },
       { id: 'tv', name: 'TV', hi: 'टीवी', hue: HUE.tv, tools: [
         { id: 'tv', name: 'TV remote', Icon: Tv, run: () => { try { localStorage.setItem('dw_tv_tab', 'remote'); } catch {} onGo('tv'); }, keys: 'android google tv remote' },
@@ -60,7 +61,6 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
         { id: 'power', name: 'Lock & wake', Icon: Power, run: onPhone('Lock PC, Sleep, Wake PC'), keys: 'sleep wake lock shutdown' },
       ] },
       { id: 'soon', name: 'New tools', hi: 'नए टूल', hue: HUE.soon, soon: true, tools: [
-        { id: 'wedding', name: 'Wedding photos', Icon: Heart, run: soon, keys: 'shaadi album guests event' },
         { id: 'exam', name: 'Exam forms', Icon: FileSignature, run: soon, keys: 'photo signature pdf resize form' },
         { id: 'rescue', name: 'Storage rescue', Icon: Eraser, run: soon, keys: 'space clean free backup' },
       ] },

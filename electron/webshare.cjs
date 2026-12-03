@@ -56,8 +56,12 @@ const DROP_CID = /^[A-Za-z0-9_-]{20,64}$/; // a customer's page: a random id it 
 const DROP_PRINT_EXT = /\.(pdf|jpe?g|png|webp|heic)$/i;
 const DROP_MAX_FILES = 50;
 const DROP_PRINT_MAX = 50 * 1024 * 1024;
-const DROP_COLLECT_MAX = 200 * 1024 * 1024;
+// Collect (wedding / function photos): full-quality phone videos are big, and a send can resume after the
+// Wi-Fi drops, so a file may be up to 4 GB and one send up to 8 GB. The page splits a big pick into sends.
+const DROP_COLLECT_MAX = 4 * 1024 * 1024 * 1024;
+const DROP_COLLECT_TOTAL = 8 * 1024 * 1024 * 1024;
 const DROP_TOTAL_MAX = 1024 * 1024 * 1024;
+const COVER_EXT = /\.(jpe?g|png|webp)$/i;
 const DROP_STARTS = 20, DROP_STARTS_WINDOW = 10 * 60 * 1000; // per client address and session
 const DROP_IDLE_MS = 30 * 60 * 1000;                         // an unfinished send is dropped after this long
 const DROP_ACTIVE_MAX = 10;                                  // unfinished sends per session at once
@@ -307,7 +311,7 @@ class WebShare extends EventEmitter {
     const dm = p.match(/^\/d\/([^/]+)\/?$/);
     if (dm && req.method === 'GET') return this.#dropPage(res, dm[1]);
     // The only files served here are ones the shop sent to one customer, and only to that customer's page.
-    const da = p.match(/^\/api\/drop\/([^/]+)\/(info|start|upload|inbox|file)$/);
+    const da = p.match(/^\/api\/drop\/([^/]+)\/(info|start|upload|status|cover|inbox|file)$/);
     if (da) return this.#dropApi(req, res, url, ip, da[1], da[2]);
 
     const sm = p.match(/^\/s\/([a-f0-9]{32})\/(\d+)(?:\/.*)?$/);
@@ -536,31 +540,50 @@ class WebShare extends EventEmitter {
   }
 
   // Stream one file of a batch into its folder (shared by the PIN-protected upload and drop sessions).
-  async #receive(req, res, batch, i) {
+  // A "resumable" batch (collect) writes to a hidden .dwpart file that survives a dropped connection: the
+  // page asks /status how much arrived and sends the rest with ?offset=. Only when complete is it renamed.
+  async #receive(req, res, batch, i, offset = 0) {
     if (!batch || !(i >= 0 && i < batch.files.length) || batch.received[i]) { req.resume(); return json(res, 400, { error: 'Unknown upload' }); }
     const f = batch.files[i];
-    const dest = await uniquePath(path.join(batch.dir, f.name));
+    const resumable = !!batch.resumable;
+    if (resumable) {
+      if (batch.busy[i]) { req.resume(); return json(res, 409, { error: 'Already sending this file', have: batch.have[i] }); }
+      if (offset !== batch.have[i]) { req.resume(); return json(res, 409, { error: 'Send from where it stopped', have: batch.have[i] }); }
+      batch.busy[i] = true;
+    } else if (offset) { req.resume(); return json(res, 400, { error: 'Unknown upload' }); }
+    const dest = resumable ? path.join(batch.dir, `.${batch.id.slice(0, 8)}-${i}.dwpart`) : await uniquePath(path.join(batch.dir, f.name));
     await fsp.mkdir(path.dirname(dest), { recursive: true });
-    const out = fs.createWriteStream(dest);
+    const out = fs.createWriteStream(dest, { flags: offset ? 'a' : 'w' });
     batch.reqs.add(req);
     let got = 0;
     let failed = false;
-    const fail = (msg) => {
+    const fail = (msg, hard = !resumable) => {
       if (failed) return;
       failed = true;
       out.destroy();
-      fsp.rm(dest, { force: true }).catch(() => {});
       batch.reqs.delete(req);
+      if (!res.headersSent) json(res, 400, { error: msg });
+      if (!hard) {
+        // Keep what arrived: the page sends the rest after reconnecting.
+        out.once('close', async () => {
+          const st = await fsp.stat(dest).catch(() => null);
+          batch.have[i] = Math.min(st?.size || 0, f.size);
+          batch.busy[i] = false;
+          batch.t.done = batch.files.reduce((a, x, k) => a + (batch.received[k] ? x.size : batch.have[k]), 0);
+          this.#emitBatch(batch, true);
+        });
+        return;
+      }
+      fsp.rm(dest, { force: true }).catch(() => {});
       if (batch.t.status === 'active') {
-        batch.t.status = batch.t.status === 'cancelled' ? 'cancelled' : 'failed';
+        batch.t.status = 'failed';
         batch.t.error = msg;
         this.#finishBatch(batch);
       }
-      if (!res.headersSent) json(res, 400, { error: msg });
     };
     req.on('data', (chunk) => {
       got += chunk.length;
-      if (batch.drop && got > f.size) { req.pause(); return fail('File is bigger than announced'); }
+      if (batch.drop && offset + got > f.size) { req.pause(); return fail('File is bigger than announced', true); }
       batch.lastActivity = Date.now();
       batch.t.done += chunk.length;
       if (!out.write(chunk)) { req.pause(); out.once('drain', () => req.resume()); }
@@ -568,15 +591,30 @@ class WebShare extends EventEmitter {
     });
     req.on('aborted', () => fail('Upload interrupted'));
     req.on('error', () => fail('Upload interrupted'));
-    out.on('error', (e) => fail(`Can't save file: ${e.message}`));
+    out.on('error', (e) => fail(`Can't save file: ${e.message}`, true));
     req.on('end', () => {
       if (failed) return;
-      out.end(() => {
+      out.end(async () => {
         batch.reqs.delete(req);
-        if (got !== f.size) return fail('File arrived incomplete');
+        if (offset + got !== f.size) return fail('File arrived incomplete');
+        let final = dest, dup = false;
+        if (resumable) {
+          try {
+            final = await uniquePath(path.join(batch.dir, f.name));
+            await fsp.rename(dest, final);
+            if (f.lm > 0) await fsp.utimes(final, new Date(), new Date(f.lm)).catch(() => {}); // keep the photo's own date
+            batch.have[i] = f.size;
+            batch.busy[i] = false;
+            if (this.o.dropFile) {
+              const d = batch.drop;
+              const r = await this.o.dropFile(d.token, { cid: d.cid, guest: d.guest, name: path.basename(final), path: final, size: f.size, lm: f.lm || 0, hash: await hashFile(final) });
+              if (r?.dup) { dup = true; batch.dups++; await fsp.rm(final, { force: true }).catch(() => {}); }
+            }
+          } catch (e) { return fail(`Can't save file: ${e.message}`, true); }
+        }
         batch.received[i] = true;
-        batch.paths[i] = dest;
-        json(res, 200, { ok: true });
+        batch.paths[i] = dup ? null : final;
+        json(res, 200, { ok: true, ...(dup ? { dup: true } : {}) });
         if (batch.received.every(Boolean)) {
           batch.t.status = 'completed';
           batch.t.done = batch.t.total;
@@ -591,18 +629,34 @@ class WebShare extends EventEmitter {
     if (!force && now - batch.lastEmit < PROGRESS_EVERY_MS) return;
     batch.lastEmit = now;
     if (batch.toPc) this.emit('transfer', this.#withSpeed(batch.t));
+    if (batch.drop) this.emit('drop-progress', this.#dropProgress(batch));
+  }
+
+  // A send in progress, for the host's "arriving now" view (no paths: those stay on this PC).
+  #dropProgress(b) {
+    return {
+      token: b.drop.token, kind: b.drop.kind, id: b.id, guest: b.drop.guest, cid: b.drop.cid,
+      count: b.files.length, received: b.received.filter(Boolean).length, done: b.t.done, total: b.t.total,
+      status: b.t.status, startedAt: b.t.startedAt, waiting: b.resumable && b.t.status === 'active' && !b.reqs.size,
+    };
   }
 
   #finishBatch(batch) {
     this.uploads.delete(batch.id);
     batch.t.finishedAt = Date.now();
     if (batch.drop) {
-      if (batch.t.status !== 'completed') { fsp.rm(batch.dir, { recursive: true, force: true }).catch(() => {}); return; }
+      this.emit('drop-progress', this.#dropProgress(batch));
+      if (batch.t.status !== 'completed') {
+        // Collect: the guest's folder holds earlier sends, so only this send's unfinished pieces go.
+        if (batch.resumable) for (let k = 0; k < batch.files.length; k++) { if (!batch.received[k]) fsp.rm(path.join(batch.dir, `.${batch.id.slice(0, 8)}-${k}.dwpart`), { force: true }).catch(() => {}); }
+        else fsp.rm(batch.dir, { recursive: true, force: true }).catch(() => {});
+        return;
+      }
       const d = this.drops.get(batch.drop.token);
       const job = {
         id: batch.id, guest: batch.drop.guest, options: batch.drop.options,
-        files: batch.paths.map((abs, k) => ({ name: path.basename(abs), size: batch.files[k].size, path: abs })),
-        folder: batch.dir, at: Date.now(), cid: batch.drop.cid || '',
+        files: batch.paths.map((abs, k) => abs && { name: path.basename(abs), size: batch.files[k].size, path: abs }).filter(Boolean),
+        folder: batch.dir, at: Date.now(), cid: batch.drop.cid || '', dups: batch.dups || 0,
       };
       if (d) d.jobs.push(job);
       this.emit('drop', { token: batch.drop.token, kind: batch.drop.kind, name: batch.drop.name, job });
@@ -632,14 +686,17 @@ class WebShare extends EventEmitter {
   // ---------- drop sessions (QR drop, Print shop) ----------
 
   /** Open a session: a link anyone on the network can send files through. kind: 'print' | 'collect'. */
-  openDrop({ kind, name, token: keep }) {
+  // Collect only: dir = the event folder (a folder per guest inside), meta = { date, cover } shown to guests.
+  openDrop({ kind, name, token: keep, dir, meta }) {
     if (kind !== 'print' && kind !== 'collect') throw new Error('Unknown drop kind');
     // A saved token (the shop's poster) is reused, so a printed QR keeps working after a restart.
     const token = typeof keep === 'string' && DROP_TOKEN.test(keep) ? keep : crypto.randomBytes(18).toString('base64url'); // 24 url-safe characters
     const nm = String(name || '').replace(/[\x00-\x1f]/g, ' ').trim().slice(0, 60) || (kind === 'print' ? 'Print shop' : 'Drop');
+    const m = kind === 'collect' ? { date: String(meta?.date || '').slice(0, 40), cover: meta?.cover && COVER_EXT.test(meta.cover) ? String(meta.cover) : '' } : {};
+    const folder = kind === 'collect' && dir ? path.resolve(String(dir)) : '';
     const open = this.drops.get(token);
-    if (open) { open.name = nm; return { token, url: `http://${this.#lanIp()}:${this.port}/d/${token}` }; }
-    this.drops.set(token, { token, kind, name: nm, created: Date.now(), starts: new Map(), jobs: [] });
+    if (open) { open.name = nm; open.meta = m; open.dir = folder; return { token, url: `http://${this.#lanIp()}:${this.port}/d/${token}` }; }
+    this.drops.set(token, { token, kind, name: nm, created: Date.now(), starts: new Map(), jobs: [], meta: m, dir: folder });
     return { token, url: `http://${this.#lanIp()}:${this.port}/d/${token}` };
   }
 
@@ -674,15 +731,30 @@ class WebShare extends EventEmitter {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end('This link is no longer open.');
     }
-    return this.#static('/drop.html', res);
+    return this.#static(this.drops.get(token).kind === 'collect' ? '/collect.html' : '/drop.html', res);
   }
 
   async #dropApi(req, res, url, ip, token, what) {
     const d = DROP_TOKEN.test(token) ? this.drops.get(token) : null;
     if (!d) { req.resume(); return json(res, 404, { error: 'This link is no longer open' }); }
     if (what === 'info' && req.method === 'GET') {
-      const mb = (d.kind === 'print' ? DROP_PRINT_MAX : DROP_COLLECT_MAX) / 1048576;
-      return json(res, 200, { kind: d.kind, name: d.name, pc: this.o.me().name, limits: { files: DROP_MAX_FILES, fileMB: mb, totalMB: DROP_TOTAL_MAX / 1048576 } });
+      const pr = d.kind === 'print';
+      const limits = { files: DROP_MAX_FILES, fileMB: (pr ? DROP_PRINT_MAX : DROP_COLLECT_MAX) / 1048576, totalMB: (pr ? DROP_TOTAL_MAX : DROP_COLLECT_TOTAL) / 1048576 };
+      return json(res, 200, { kind: d.kind, name: d.name, pc: this.o.me().name, limits, ...(pr ? {} : { date: d.meta.date, cover: !!d.meta.cover, resume: true }) });
+    }
+    if (what === 'cover' && req.method === 'GET') {
+      const f = d.kind === 'collect' ? d.meta.cover : '';
+      const st = f ? await fsp.stat(f).catch(() => null) : null;
+      if (!st?.isFile() || st.size > 30 * 1048576) return json(res, 404, { error: 'No cover' });
+      res.writeHead(200, { 'Content-Type': mimeOf(f), 'Content-Length': st.size, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      const rs = fs.createReadStream(f);
+      rs.on('error', () => res.destroy());
+      return rs.pipe(res);
+    }
+    if (what === 'status' && req.method === 'GET') {
+      const batch = this.uploads.get(String(url.searchParams.get('batch')));
+      if (!batch || batch.drop?.token !== token || !batch.resumable) return json(res, 404, { error: 'This send has expired. Send again.' });
+      return json(res, 200, { have: batch.have, done: batch.received });
     }
     // Files the shop sent back to this customer. cid is the private id that customer's page made for itself.
     if ((what === 'inbox' || what === 'file') && req.method === 'GET') {
@@ -708,7 +780,8 @@ class WebShare extends EventEmitter {
     if (what === 'upload') {
       const batch = this.uploads.get(String(url.searchParams.get('batch')));
       if (!batch || batch.drop?.token !== token) { req.resume(); return json(res, 400, { error: 'Unknown upload' }); }
-      return this.#receive(req, res, batch, Number(url.searchParams.get('i')));
+      const off = Number(url.searchParams.get('offset') || 0);
+      return this.#receive(req, res, batch, Number(url.searchParams.get('i')), Number.isSafeInteger(off) && off >= 0 ? off : -1);
     }
 
     // start
@@ -716,12 +789,12 @@ class WebShare extends EventEmitter {
     const now = Date.now();
     const recent = (d.starts.get(ip) || []).filter((t) => now - t < DROP_STARTS_WINDOW);
     if (recent.length >= DROP_STARTS) return json(res, 429, { error: 'Too many sends from this phone. Please wait a few minutes.' });
+    const print = d.kind === 'print';
     const guest = String(b.guest || '').replace(/[\x00-\x1f]/g, ' ').trim().slice(0, 40);
-    if (!guest) return json(res, 400, { error: 'Please type your name' });
+    if (!guest && print) return json(res, 400, { error: 'Please type your name' }); // collect: welcome but optional
     const list = Array.isArray(b.files) ? b.files : [];
     if (!list.length) return json(res, 400, { error: 'Choose at least one file' });
     if (list.length > DROP_MAX_FILES) return json(res, 400, { error: `You can send up to ${DROP_MAX_FILES} files at a time` });
-    const print = d.kind === 'print';
     const maxEach = print ? DROP_PRINT_MAX : DROP_COLLECT_MAX;
     const files = [];
     let total = 0;
@@ -736,34 +809,63 @@ class WebShare extends EventEmitter {
       if (print && !DROP_PRINT_EXT.test(name)) return json(res, 400, { error: `${name}: only PDF and photos (JPG, PNG, WEBP, HEIC) can be printed` });
       if (size > maxEach) return json(res, 400, { error: `${name} is too big (${Math.round(maxEach / 1048576)} MB limit per file)` });
       total += size;
-      files.push({ name, size: Math.floor(size) });
+      const lm = Number(f?.lm);
+      files.push({ name, size: Math.floor(size), lm: Number.isFinite(lm) && lm > 0 ? Math.floor(lm) : 0 });
     }
-    if (total > DROP_TOTAL_MAX) return json(res, 400, { error: 'That is more than 1 GB in one go. Send fewer files at a time.' });
-    if ([...this.uploads.values()].filter((x) => x.drop?.token === token).length >= DROP_ACTIVE_MAX) return json(res, 429, { error: 'The counter is busy. Please try again in a minute.' });
+    if (total > (print ? DROP_TOTAL_MAX : DROP_COLLECT_TOTAL)) return json(res, 400, { error: `That is more than ${print ? 1 : 8} GB in one go. Send fewer files at a time.` });
+    if ([...this.uploads.values()].filter((x) => x.drop?.token === token).length >= DROP_ACTIVE_MAX) {
+      return json(res, 429, { error: print ? 'The counter is busy. Please try again in a minute.' : 'Many guests are sending right now. Please try again in a minute.' });
+    }
+    const cid = DROP_CID.test(String(b.cid || '')) ? String(b.cid) : '';
+    const clean = (x) => String(x).replace(/[<>:"|?*\\/\x00-\x1f]/g, '_').replace(/[. ]+$/, '').trim() || 'guest';
+
+    // Collect: one folder per guest for all their sends; files this guest already sent are skipped.
+    let dir = '';
+    let take = files.map((_, k) => k);
+    if (!print) {
+      if (this.o.dropPrepare) {
+        let r;
+        try { r = await this.o.dropPrepare(token, { cid, guest, total, files: files.map(({ name, size, lm }) => ({ name, size, lm })) }); }
+        catch (e) { return json(res, e.status || 507, { error: e.message || 'The host’s PC can’t take files right now' }); }
+        if (!r?.dir) return json(res, 507, { error: 'The host’s PC can’t take files right now' });
+        dir = path.resolve(r.dir);
+        const skip = new Set(r.skip || []);
+        take = take.filter((k) => !skip.has(k));
+      } else {
+        dir = path.join(d.dir || path.join(path.resolve(this.o.saveDir()), 'DropWave drops', clean(d.name)), clean(guest || 'Guest'));
+      }
+    }
     recent.push(now);
     d.starts.set(ip, recent);
+    if (!take.length) return json(res, 200, { id: null, take: [], skipped: files.length });
 
     const options = print ? {
       copies: Math.max(1, Math.min(50, Math.round(Number(b.options?.copies)) || 1)),
       color: !(b.options?.color === false || b.options?.color === 'bw'),
       note: String(b.options?.note || '').replace(/[\x00-\x1f]/g, ' ').trim().slice(0, 200),
     } : {};
-    const two = (x) => String(x).padStart(2, '0');
-    const n = new Date();
-    const stamp = `${n.getFullYear()}-${two(n.getMonth() + 1)}-${two(n.getDate())} ${two(n.getHours())}${two(n.getMinutes())}`;
-    const clean = (x) => String(x).replace(/[<>:"|?*\\/\x00-\x1f]/g, '_').replace(/[. ]+$/, '').trim() || 'guest';
-    const root = path.join(path.resolve(this.o.saveDir()), 'DropWave drops', clean(d.name));
-    await fsp.mkdir(root, { recursive: true });
-    const dir = await uniquePath(path.join(root, `${stamp} ${clean(guest)}`));
+    if (print) {
+      const two = (x) => String(x).padStart(2, '0');
+      const n = new Date();
+      const stamp = `${n.getFullYear()}-${two(n.getMonth() + 1)}-${two(n.getDate())} ${two(n.getHours())}${two(n.getMinutes())}`;
+      const root = path.join(path.resolve(this.o.saveDir()), 'DropWave drops', clean(d.name));
+      await fsp.mkdir(root, { recursive: true });
+      dir = await uniquePath(path.join(root, `${stamp} ${clean(guest)}`));
+    }
     await fsp.mkdir(dir, { recursive: true });
     const id = crypto.randomUUID();
-    this.uploads.set(id, {
-      id, from: { id: `drop-${ip}`, name: guest, kind: 'phone' }, toPc: false, dir, files, received: new Array(files.length).fill(false), paths: [],
-      drop: { token, kind: d.kind, name: d.name, guest, options, cid: DROP_CID.test(String(b.cid || '')) ? String(b.cid) : '' },
-      t: { id, direction: 'in', files, count: files.length, total, done: 0, status: 'active', startedAt: now },
+    const sent = take.map((k) => files[k]);
+    const sentTotal = sent.reduce((x, f) => x + f.size, 0);
+    const batch = {
+      id, from: { id: `drop-${ip}`, name: guest, kind: 'phone' }, toPc: false, dir, files: sent, received: new Array(sent.length).fill(false), paths: [],
+      drop: { token, kind: d.kind, name: d.name, guest, options, cid },
+      t: { id, direction: 'in', files: sent, count: sent.length, total: sentTotal, done: 0, status: 'active', startedAt: now },
       lastEmit: 0, lastActivity: now, reqs: new Set(),
-    });
-    return json(res, 200, { id });
+      ...(print ? {} : { resumable: true, have: new Array(sent.length).fill(0), busy: new Array(sent.length).fill(false), dups: 0 }),
+    };
+    this.uploads.set(id, batch);
+    if (!print) this.emit('drop-progress', this.#dropProgress(batch));
+    return json(res, 200, print ? { id } : { id, take });
   }
 
   // ---------- PC / browser -> browser ----------
@@ -1052,6 +1154,14 @@ class WebShare extends EventEmitter {
   }
 }
 
+/** SHA-256 of a file, streamed (big videos never sit in memory). */
+function hashFile(file) {
+  return new Promise((resolve, reject) => {
+    const h = crypto.createHash('sha256');
+    fs.createReadStream(file, { highWaterMark: 1024 * 1024 }).on('data', (c) => h.update(c)).on('end', () => resolve(h.digest('hex'))).on('error', reject);
+  });
+}
+
 function readJson(req, limit) {
   return new Promise((resolve, reject) => {
     let size = 0;
@@ -1062,4 +1172,4 @@ function readJson(req, limit) {
   });
 }
 
-module.exports = { WebShare, DEFAULT_WEB_PORT, deviceFromUA, DROP_PRINT_EXT };
+module.exports = { WebShare, DEFAULT_WEB_PORT, deviceFromUA, DROP_PRINT_EXT, hashFile };

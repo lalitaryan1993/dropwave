@@ -302,6 +302,92 @@ const post = (p, cookie, body, raw = false) => fetch(base + p, {
     console.log('ok  phone on PC: status in, commands out, touchpad only for a connected device');
   }
 
+  // Drop sessions: print (name required, own folder per send) and collect (wedding photos: name optional,
+  // one folder per guest, skip what a guest already sent, resume after a dropped connection, cover picture).
+  {
+    const dport = PORT + 30, dbase = `http://127.0.0.1:${dport}`;
+    const evDir = path.join(root, 'Riya-Aman');
+    const cover = path.join(root, 'cover.jpg');
+    fs.writeFileSync(cover, Buffer.from('coverbytes'));
+    const seen = new Set(), hashes = new Set(), prepared = [], drops = [], progress = [];
+    const dweb = new WebShare({
+      me: () => ({ id: 'PC', name: 'Test PC' }), saveDir: () => saveDir, pin: () => '123456',
+      webRoot: path.join(__dirname, '..', 'electron', 'web'), port: dport,
+      dropPrepare: async (token, o) => {
+        prepared.push(o);
+        if (o.total > 1e12) throw Object.assign(new Error('The host’s PC is full'), { status: 507 });
+        return { dir: path.join(evDir, o.guest || 'Guest 1'), skip: o.files.map((f, k) => (seen.has(`${o.cid}|${f.name}|${f.size}|${f.lm}`) ? k : -1)).filter((k) => k >= 0) };
+      },
+      dropFile: async (token, f) => { const dup = hashes.has(f.hash); hashes.add(f.hash); seen.add(`${f.cid}|${f.name}|${f.size}|${f.lm}`); return { dup }; },
+    });
+    dweb.on('drop', (e) => drops.push(e));
+    dweb.on('drop-progress', (e) => progress.push(e));
+    await dweb.start();
+    const dpost = (p, body, raw) => fetch(dbase + p, { method: 'POST', headers: raw ? {} : { 'Content-Type': 'application/json' }, body: raw ? body : JSON.stringify(body) });
+
+    // print
+    const pr = dweb.openDrop({ kind: 'print', name: 'Sharma Xerox' });
+    assert.equal((await dpost(`/api/drop/${pr.token}/start`, { guest: '', files: [{ name: 'a.pdf', size: 3 }] })).status, 400);
+    assert.equal((await dpost(`/api/drop/${pr.token}/start`, { guest: 'Ravi', files: [{ name: 'a.exe', size: 3 }] })).status, 400);
+    const ps = await (await dpost(`/api/drop/${pr.token}/start`, { guest: 'Ravi', files: [{ name: 'a.pdf', size: 3 }] })).json();
+    assert.equal((await dpost(`/api/drop/${pr.token}/upload?batch=${ps.id}&i=0`, Buffer.from('pdf'), true)).status, 200);
+    assert.equal(drops.at(-1).job.guest, 'Ravi');
+    assert.match(await (await fetch(`${dbase}/d/${pr.token}`)).text(), /Send files/);
+    console.log('ok  print drop: name required, PDFs and photos only, job arrives');
+
+    // collect
+    const col = dweb.openDrop({ kind: 'collect', name: 'Riya & Aman', dir: evDir, meta: { date: '12 Dec', cover } });
+    assert.match(await (await fetch(`${dbase}/d/${col.token}`)).text(), /Share your photos/);
+    const info = await (await fetch(`${dbase}/api/drop/${col.token}/info`)).json();
+    assert.equal(info.kind, 'collect'); assert.equal(info.cover, true); assert.equal(info.date, '12 Dec'); assert.equal(info.resume, true);
+    assert.equal(await (await fetch(`${dbase}/api/drop/${col.token}/cover`)).text(), 'coverbytes');
+    assert.equal((await fetch(`${dbase}/api/drop/${pr.token}/cover`)).status, 404);
+    const cid = 'c'.repeat(24);
+    const photo = crypto.randomBytes(2 * 1024 * 1024 + 7);
+    const lm = 1700000000000;
+    let st = await (await dpost(`/api/drop/${col.token}/start`, { guest: '', cid, files: [{ name: 'IMG_1.jpg', size: photo.length, lm }, { name: 'IMG_2.jpg', size: 5, lm }] })).json();
+    assert.deepEqual(st.take, [0, 1]);
+    // Wi-Fi drops halfway through the first file…
+    await new Promise((resolve) => {
+      const q = http.request(`${dbase}/api/drop/${col.token}/upload?batch=${st.id}&i=0`, { method: 'POST', headers: { 'Content-Length': photo.length } });
+      q.on('error', () => resolve());
+      q.write(photo.subarray(0, 1024 * 1024), () => setTimeout(() => { q.destroy(); resolve(); }, 200));
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    const s1 = await (await fetch(`${dbase}/api/drop/${col.token}/status?batch=${st.id}`)).json();
+    assert.ok(s1.have[0] > 0 && s1.have[0] <= 1024 * 1024 && !s1.done[0], `kept part ${s1.have[0]}`);
+    assert.equal((await dpost(`/api/drop/${col.token}/upload?batch=${st.id}&i=0&offset=5`, photo.subarray(5), true)).status, 409); // wrong place
+    // …and carries on from where it stopped.
+    assert.equal((await dpost(`/api/drop/${col.token}/upload?batch=${st.id}&i=0&offset=${s1.have[0]}`, photo.subarray(s1.have[0]), true)).status, 200);
+    assert.equal((await dpost(`/api/drop/${col.token}/upload?batch=${st.id}&i=1`, Buffer.from('hello'), true)).status, 200);
+    const g1 = path.join(evDir, 'Guest 1');
+    assert.equal(sha(fs.readFileSync(path.join(g1, 'IMG_1.jpg'))), sha(photo));
+    assert.equal(fs.statSync(path.join(g1, 'IMG_1.jpg')).mtimeMs, lm);
+    assert.deepEqual(fs.readdirSync(g1).sort(), ['IMG_1.jpg', 'IMG_2.jpg']); // no .dwpart left
+    assert.equal(drops.at(-1).job.files.length, 2);
+    assert.ok(progress.some((p) => p.status === 'completed' && p.received === 2));
+    console.log('ok  collect: name optional, upload resumes after a dropped connection, photo date kept');
+    // Same files again from the same phone: skipped before sending.
+    st = await (await dpost(`/api/drop/${col.token}/start`, { guest: '', cid, files: [{ name: 'IMG_1.jpg', size: photo.length, lm }, { name: 'IMG_2.jpg', size: 5, lm }] })).json();
+    assert.equal(st.id, null); assert.equal(st.skipped, 2);
+    // Same picture under another name from another guest: arrives, then is dropped as a duplicate.
+    st = await (await dpost(`/api/drop/${col.token}/start`, { guest: 'Neha', cid: 'd'.repeat(24), files: [{ name: 'copy.jpg', size: 5, lm }] })).json();
+    const dupR = await (await dpost(`/api/drop/${col.token}/upload?batch=${st.id}&i=0`, Buffer.from('hello'), true)).json();
+    assert.equal(dupR.dup, true);
+    assert.ok(!fs.existsSync(path.join(evDir, 'Neha', 'copy.jpg')));
+    assert.equal(drops.at(-1).job.dups, 1);
+    console.log('ok  collect: files a guest already sent are skipped, duplicate photos are not kept');
+    // Nothing to read back: no listing, and a closed event's links stop at once.
+    assert.equal((await fetch(`${dbase}/api/drop/${col.token}/inbox`)).status, 400);
+    assert.equal((await fetch(`${dbase}/api/drop/${col.token}/status?batch=nope`)).status, 404);
+    assert.equal((await dpost(`/api/drop/${col.token}/start`, { cid, files: [{ name: 'big.mp4', size: 5 * 1024 ** 4 }] })).status, 400);
+    dweb.closeDrop(col.token);
+    assert.equal((await fetch(`${dbase}/d/${col.token}`)).status, 404);
+    assert.equal((await fetch(`${dbase}/api/drop/${col.token}/info`)).status, 404);
+    console.log('ok  collect: nothing browsable, closed link stops working');
+    await dweb.stop();
+  }
+
   await fsp.rm(root, { recursive: true, force: true });
   console.log('\nAll web tests passed');
   process.exit(0);

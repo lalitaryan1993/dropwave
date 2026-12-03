@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#fbf6ee" />
+<meta name="robots" content="noindex" />
+<link rel="icon" href="/favicon.png" />
+<title>Share your photos · DropWave</title>
+<style>
+  :root { --bg:#fbf6ee; --card:#fff; --line:#efdfca; --line2:#e6d4bd; --fg:#2a1d1a; --muted:#8a6f5e; --maroon:#7a1f2b; --gold:#e8a317; --saffron:#d35400; --good:#1fae6a; --bad:#c0392b; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; }
+  body { font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",sans-serif; color:var(--fg); background:var(--bg); font-size:15px; -webkit-font-smoothing:antialiased; }
+  .serif { font-family:"Palatino Linotype","Book Antiqua",Palatino,"Noto Serif",Georgia,serif; }
+  button,input { font:inherit; color:inherit; }
+  button { cursor:pointer; border:0; background:none; }
+  :focus-visible { outline:3px solid var(--gold); outline-offset:3px; border-radius:12px; }
+  .wrap { max-width:520px; margin:0 auto; padding-bottom:calc(110px + env(safe-area-inset-bottom)); }
+  .hidden { display:none !important; }
+  .toran { height:16px; background:radial-gradient(circle at 10px 0,var(--gold) 9px,transparent 10px) 0 0/20px 16px repeat-x; }
+  .toran2 { height:12px; margin-top:-10px; background:radial-gradient(circle at 20px 0,var(--saffron) 7px,transparent 8px) 0 0/40px 12px repeat-x; opacity:.85; }
+  .hero { position:relative; padding:14px 0 6px; background:linear-gradient(180deg,#fff3df,var(--bg)); text-align:center; }
+  .lang { position:absolute; right:14px; top:28px; display:flex; border-radius:99px; background:#fff; border:1px solid var(--line2); overflow:hidden; z-index:2; }
+  .lang button { padding:6px 11px; font-size:12.5px; font-weight:700; color:var(--muted); }
+  .lang button.on { background:var(--maroon); color:#fff; }
+  .arch { width:168px; height:204px; margin:22px auto 0; border-radius:84px 84px 16px 16px; border:5px solid #fff; box-shadow:0 0 0 2px var(--gold),0 20px 40px -20px rgba(122,31,43,.6); background:linear-gradient(160deg,#f6c86a,#e17055 55%,#7a1f2b); background-size:cover; background-position:center; display:grid; place-items:center; color:#fff; font-size:46px; font-weight:600; letter-spacing:-.02em; overflow:hidden; }
+  .arch.photo { font-size:0; }
+  h1 { margin:18px 20px 0; font-size:31px; line-height:1.12; color:var(--maroon); font-weight:600; overflow-wrap:anywhere; }
+  .date { margin-top:6px; font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .lead { margin:10px 26px 0; color:var(--muted); line-height:1.5; }
+  .card { margin:14px 16px 0; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px; }
+  .k { font-size:11.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin-bottom:7px; }
+  input[type=text] { width:100%; height:48px; padding:0 14px; border-radius:13px; border:1px solid var(--line2); background:#fffdf9; outline:none; font-size:16px; }
+  input[type=text]:focus { border-color:var(--gold); box-shadow:0 0 0 4px rgba(232,163,23,.2); }
+  .small { font-size:12.5px; color:var(--muted); margin-top:7px; line-height:1.45; }
+  .pick { display:grid; justify-items:center; gap:5px; width:calc(100% - 32px); margin:14px 16px 0; padding:20px 14px; border-radius:20px; border:2px dashed #e1b56b; background:#fffaf1; text-align:center; transition:transform .12s; }
+  .pick:active { transform:scale(.985); }
+  .pick .ic { width:54px; height:54px; border-radius:17px; background:var(--gold); color:#3b2306; display:grid; place-items:center; box-shadow:0 12px 24px -12px var(--saffron); }
+  .pick strong { font-size:17px; } .pick span { font-size:13px; color:var(--muted); }
+  svg.i { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .sel { display:flex; justify-content:space-between; align-items:baseline; margin:16px 18px 8px; font-size:13.5px; color:var(--muted); }
+  .sel b { color:var(--fg); }
+  .sel button { color:var(--maroon); font-weight:700; font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:0 16px; }
+  .t { position:relative; aspect-ratio:1; border-radius:11px; overflow:hidden; background:#f1e4d1; }
+  .t img,.t video { width:100%; height:100%; object-fit:cover; display:block; }
+  .t .x { position:absolute; right:4px; top:4px; width:24px; height:24px; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; display:grid; place-items:center; }
+  .t .x svg { width:13px; height:13px; stroke-width:3; }
+  .t .v { position:absolute; left:5px; bottom:4px; font-size:10.5px; font-weight:800; color:#fff; text-shadow:0 1px 3px #000; }
+  .t.more { display:grid; place-items:center; font-weight:800; color:var(--muted); background:#f6ead8; }
+  .err { margin:14px 16px 0; padding:12px 14px; border-radius:14px; color:var(--bad); background:#fdeceb; border:1px solid #f3c9c5; font-size:14px; line-height:1.4; }
+  .bottom { position:fixed; left:0; right:0; bottom:0; padding:12px 16px calc(14px + env(safe-area-inset-bottom)); background:linear-gradient(to top,var(--bg) 62%,rgba(251,246,238,0)); }
+  .bottom .in { max-width:520px; margin:0 auto; padding:0 0; }
+  .btn { width:100%; height:56px; border-radius:18px; background:var(--maroon); color:#fff; font-weight:700; font-size:17px; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 16px 30px -14px var(--maroon); transition:transform .12s; }
+  .btn small { font-weight:500; opacity:.8; font-size:13.5px; }
+  .btn:active { transform:scale(.98); }
+  .btn[disabled] { opacity:.45; box-shadow:none; pointer-events:none; }
+  .btn.soft { background:#fff; color:var(--maroon); border:1.5px solid var(--maroon); box-shadow:none; }
+  .center { text-align:center; padding:56px 24px 0; }
+  .ring { --p:0; width:184px; height:184px; margin:0 auto; border-radius:50%; background:conic-gradient(var(--gold) calc(var(--p)*1%),#f3e3c8 0); display:grid; place-items:center; transition:--p .3s; }
+  .ring > div { width:156px; height:156px; border-radius:50%; background:var(--bg); display:grid; place-items:center; align-content:center; }
+  .ring b { font-size:44px; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+  .ring span { font-size:13px; color:var(--muted); }
+  .ring.done { background:var(--gold); animation:pop .5s cubic-bezier(.2,1.4,.4,1); }
+  .ring.done > div { color:var(--good); }
+  .ring.done svg { width:70px; height:70px; stroke-width:2.6; }
+  @keyframes pop { from { transform:scale(.6); opacity:0; } to { transform:scale(1); opacity:1; } }
+  .center h2 { margin:22px 0 6px; font-size:32px; color:var(--maroon); font-weight:600; }
+  .center p { margin:0; color:var(--muted); line-height:1.5; }
+  .now { margin:22px 16px 0; text-align:left; }
+  .row { display:flex; align-items:center; gap:10px; padding:9px 12px; background:#fff; border:1px solid var(--line); border-radius:14px; margin-bottom:6px; font-size:13.5px; }
+  .row .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row .pc { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .wait { margin:14px 16px 0; padding:12px 14px; border-radius:14px; background:#fff8ec; border:1px solid #f3dcb5; font-size:13.5px; color:#7a5a2a; line-height:1.45; text-align:left; display:flex; gap:10px; }
+  .chips { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:18px; }
+  .chips span { background:#fff; border:1px solid var(--line); border-radius:99px; padding:6px 13px; font-size:13.5px; font-weight:600; }
+  .note { margin:14px 16px 0; padding:11px 14px; border-radius:14px; background:#fff; border:1px solid var(--line); font-size:13.5px; color:var(--muted); text-align:left; }
+  .spin { animation:spin 1.2s linear infinite; } @keyframes spin { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap" aria-live="polite">
+  <div class="toran"></div><div class="toran2"></div>
+
+  <!-- link closed -->
+  <section id="closed" class="center hidden">
+    <svg class="i" style="width:46px;height:46px;color:var(--muted)" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>
+    <h2 class="serif" data-t="closedTitle"></h2>
+    <p data-t="closedText"></p>
+  </section>
+
+  <!-- pick -->
+  <section id="form" class="hidden">
+    <div class="hero">
+      <div class="lang" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="hi">हिं</button></div>
+      <div class="arch serif" id="arch" role="img"></div>
+      <h1 class="serif" id="title"></h1>
+      <div class="date" id="date"></div>
+      <p class="lead" id="lead"></p>
+    </div>
+    <div class="err hidden" id="err" role="alert"></div>
+    <div class="card">
+      <label class="k" for="guest" data-t="yourName"></label>
+      <input type="text" id="guest" maxlength="40" autocomplete="name" enterkeyhint="done" />
+      <div class="small" id="nameHint"></div>
+    </div>
+    <button class="pick" id="pickBtn" type="button">
+      <span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-9 8"/><path d="M12 2v5M9.5 4.5 12 2l2.5 2.5"/></svg></span>
+      <strong id="pickTitle"></strong><span id="pickHint"></span>
+    </button>
+    <input type="file" id="file" multiple accept="image/*,video/*" class="hidden" />
+    <div class="sel hidden" id="sel"><span id="selText"></span><button type="button" id="clearAll" data-t="clear"></button></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- sending -->
+  <section id="sending" class="center hidden">
+    <div class="ring" id="ring"><div><b id="pct">0%</b><span id="cnt"></span></div></div>
+    <h2 class="serif" data-t="sending"></h2>
+    <p data-t="keepOpen"></p>
+    <div class="wait hidden" id="waitBox"><svg class="i spin" style="width:18px;height:18px;flex:none" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span id="waitText"></span></div>
+    <div class="now" id="now"></div>
+  </section>
+
+  <!-- thank you -->
+  <section id="done" class="center hidden">
+    <div class="ring done"><div><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div></div>
+    <h2 class="serif" data-t="thanks"></h2>
+    <p id="doneLead"></p>
+    <div class="chips" id="chips"></div>
+    <div class="note hidden" id="skipNote"></div>
+  </section>
+</div>
+
+<div class="bottom" id="bar"><div class="in"><button class="btn" id="send" disabled></button></div></div>
+
+<script>
+(function () {
+  'use strict';
+  const token = location.pathname.split('/')[2] || '';
+  const $ = (id) => document.getElementById(id);
+  const api = (p) => `/api/drop/${encodeURIComponent(token)}/${p}`;
+  const STR = {
+    en: {
+      closedTitle: 'This link is closed', closedText: 'Ask the hosts to show you the QR code again.',
+      yourName: 'Your name · optional', namePh: 'e.g. Neha Mausi', nameHint: 'So the family knows who took these 💛',
+      lead: 'Share your photos and videos of the day. Full quality, no app, no sign-up.',
+      choose: 'Choose photos & videos', chooseMore: 'Add more', pickHint: 'As many as you like · big videos too',
+      clear: 'Clear', selected: '{n} selected · {size}', selected1: '1 selected · {size}',
+      send: 'Send', sendN: 'Send {n}', sending: 'Sending…', keepOpen: 'Keep this page open until it says thank you.',
+      of: '{a} of {b}', waiting: 'The Wi-Fi dropped. Waiting to reconnect… it carries on from where it stopped.', queued: 'waiting',
+      thanks: 'Thank you!', doneLead: 'Your photos and videos are saved for {name}, in full quality.',
+      photos: '{n} photos', photo1: '1 photo', videos: '{n} videos', video1: '1 video',
+      skipped: '{n} were already sent before, so they were not sent again.', skipped1: '1 was already sent before, so it was not sent again.',
+      sendMore: 'Send more', cancel: 'Stop', stopped: 'Sending stopped. What arrived is saved.',
+      tooBig: '{name} is too big (limit {gb} GB per file).', notMedia: '{name} is not a photo or video.',
+      netFail: 'Can’t reach the hosts’ computer. Make sure you are on the venue Wi-Fi, then try again.',
+      closed: 'The hosts closed this link while you were sending.', expired: 'The send took too long. Tap Send to try again; files that arrived are not sent twice.',
+    },
+    hi: {
+      closedTitle: 'यह लिंक बंद हो गया है', closedText: 'मेज़बानों से QR कोड फिर से दिखाने को कहें।',
+      yourName: 'आपका नाम · वैकल्पिक', namePh: 'जैसे नेहा मौसी', nameHint: 'ताकि परिवार को पता रहे कि ये किसने खींचीं 💛',
+      lead: 'आज की अपनी फ़ोटो और वीडियो शेयर करें। पूरी क्वालिटी में, न ऐप, न साइन-अप।',
+      choose: 'फ़ोटो और वीडियो चुनें', chooseMore: 'और जोड़ें', pickHint: 'जितनी चाहें · बड़े वीडियो भी',
+      clear: 'हटाएँ', selected: '{n} चुनी गईं · {size}', selected1: '1 चुनी गई · {size}',
+      send: 'भेजें', sendN: '{n} भेजें', sending: 'भेज रहे हैं…', keepOpen: 'जब तक “धन्यवाद” न दिखे, यह पेज खुला रखें।',
+      of: '{b} में से {a}', waiting: 'Wi-Fi टूट गया। दोबारा जुड़ने का इंतज़ार… जहाँ रुका था, वहीं से आगे भेजेगा।', queued: 'कतार में',
+      thanks: 'धन्यवाद!', doneLead: 'आपकी फ़ोटो और वीडियो {name} के लिए सेव हो गईं, पूरी क्वालिटी में।',
+      photos: '{n} फ़ोटो', photo1: '1 फ़ोटो', videos: '{n} वीडियो', video1: '1 वीडियो',
+      skipped: '{n} पहले भेजी जा चुकी थीं, इसलिए दोबारा नहीं भेजीं।', skipped1: '1 पहले भेजी जा चुकी थी, इसलिए दोबारा नहीं भेजी।',
+      sendMore: 'और भेजें', cancel: 'रोकें', stopped: 'भेजना रोका गया। जो पहुँच गया, वह सेव है।',
+      tooBig: '{name} बहुत बड़ी है (हर फ़ाइल {gb} GB तक)।', notMedia: '{name} फ़ोटो या वीडियो नहीं है।',
+      netFail: 'मेज़बान के कंप्यूटर तक नहीं पहुँच पा रहे। पक्का करें कि आप वेन्यू के Wi-Fi पर हैं, फिर कोशिश करें।',
+      closed: 'आपके भेजते समय मेज़बानों ने यह लिंक बंद कर दिया।', expired: 'बहुत देर हो गई। फिर से भेजें दबाएँ; जो पहुँच चुका है वह दोबारा नहीं जाएगा।',
+    },
+  };
+  let lang = 'en';
+  try { lang = localStorage.getItem('dw_drop_lang') || (/^hi\b/i.test(navigator.language || '') ? 'hi' : 'en'); } catch {}
+  try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'hi' || q === 'en') lang = q; } catch {}
+  const t = (k, v) => String((STR[lang] && STR[lang][k]) || STR.en[k] || k).replace(/\{(\w+)\}/g, (_, x) => (v && v[x] != null ? v[x] : ''));
+  const fmt = (b) => { const u = ['B', 'KB', 'MB', 'GB']; let i = 0; while (b >= 1024 && i < 3) { b /= 1024; i++; } return b.toFixed(b < 10 && i ? 1 : 0) + ' ' + u[i]; };
+  const isVideo = (f) => /^video\//.test(f.type) || /\.(mp4|mov|m4v|3gp|webm|mkv|avi)$/i.test(f.name);
+  const isMedia = (f) => /^(image|video)\//.test(f.type) || /\.(jpe?g|png|webp|gif|heic|heif|bmp|dng|mp4|mov|m4v|3gp|webm|mkv|avi)$/i.test(f.name);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const show = (id, on) => $(id).classList.toggle('hidden', !on);
+
+  let info = null, files = [], phase = 'form', stop = false, xhr = null;
+  let cid = '';
+  try { cid = localStorage.getItem('dw_drop_cid_' + token) || ''; } catch {}
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(cid)) {
+    const b = new Uint8Array(18); crypto.getRandomValues(b);
+    cid = btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    try { localStorage.setItem('dw_drop_cid_' + token, cid); } catch {}
+  }
+
+  function error(msg) { $('err').textContent = msg || ''; show('err', !!msg); if (msg) $('err').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  function setView(p) { phase = p; ['form', 'sending', 'done', 'closed'].forEach((x) => show(x, x === p)); show('bar', p !== 'closed'); paint(); }
+  const initials = (n) => { const parts = String(n).replace(/['’]s\b.*/i, '').split(/\s*(?:&|and|weds|\+|,)\s*/i).filter(Boolean); return parts.length > 1 ? `${parts[0][0]} & ${parts[1][0]}` : String(n).trim().slice(0, 2); };
+
+  function paint() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+    document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
+    if (!info) return;
+    $('title').textContent = info.name;
+    $('date').textContent = info.date || '';
+    $('lead').textContent = t('lead');
+    $('guest').placeholder = t('namePh');
+    $('nameHint').textContent = t('nameHint', { name: info.name });
+    $('pickTitle').textContent = t(files.length ? 'chooseMore' : 'choose');
+    $('pickHint').textContent = t('pickHint');
+    const size = fmt(files.reduce((a, f) => a + f.size, 0));
+    show('sel', files.length > 0);
+    $('selText').innerHTML = '';
+    const b = document.createElement('b'); b.textContent = t(files.length === 1 ? 'selected1' : 'selected', { n: files.length, size }); $('selText').append(b);
+    const s = $('send');
+    if (phase === 'form') { s.className = 'btn'; s.disabled = !files.length; s.innerHTML = ''; s.append(files.length ? t('sendN', { n: files.length }) : t('send')); if (files.length) { const sm = document.createElement('small'); sm.textContent = '· ' + size; s.append(sm); } }
+    else if (phase === 'sending') { s.className = 'btn soft'; s.disabled = false; s.textContent = t('cancel'); }
+    else if (phase === 'done') { s.className = 'btn soft'; s.disabled = false; s.textContent = t('sendMore'); }
+    document.title = `${info.name} · DropWave`;
+  }
+
+  function renderGrid() {
+    const g = $('grid');
+    g.innerHTML = '';
+    const MAX = 63;
+    files.slice(0, MAX).forEach((f, i) => {
+      const d = document.createElement('div'); d.className = 't';
+      f._url = f._url || URL.createObjectURL(f);
+      if (isVideo(f)) { const v = document.createElement('video'); v.src = f._url + '#t=0.1'; v.muted = true; v.preload = 'metadata'; v.playsInline = true; d.append(v); const l = document.createElement('span'); l.className = 'v'; l.textContent = '▶ ' + fmt(f.size); d.append(l); }
+      else { const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.src = f._url; d.append(im); }
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.setAttribute('aria-label', 'Remove');
+      x.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+      x.onclick = () => { URL.revokeObjectURL(f._url); files.splice(i, 1); renderGrid(); paint(); };
+      d.append(x); g.append(d);
+    });
+    if (files.length > MAX) { const m = document.createElement('div'); m.className = 't more'; m.textContent = '+' + (files.length - MAX); g.append(m); }
+  }
+
+  function addFiles(list) {
+    error('');
+    const have = new Set(files.map((f) => `${f.name}|${f.size}|${f.lastModified}`));
+    for (const f of list) {
+      if (have.has(`${f.name}|${f.size}|${f.lastModified}`) || !f.size) continue;
+      if (!isMedia(f)) { error(t('notMedia', { name: f.name })); continue; }
+      if (f.size > info.limits.fileMB * 1048576) { error(t('tooBig', { name: f.name, gb: Math.round(info.limits.fileMB / 1024) })); continue; }
+      files.push(f); have.add(`${f.name}|${f.size}|${f.lastModified}`);
+    }
+    renderGrid(); paint();
+  }
+
+  // ---------- sending: in groups (≤ the server's per-send limits), each file resumable ----------
+  let plan = null; // { total, sentBytes, cur: {f, loaded}, done, skipped, dups, photos, videos, bytes }
+  function groups() {
+    const out = []; let g = [], size = 0;
+    const maxN = info.limits.files, maxB = info.limits.totalMB * 1048576;
+    for (const f of files) { if (g.length && (g.length >= maxN || size + f.size > maxB)) { out.push(g); g = []; size = 0; } g.push(f); size += f.size; }
+    if (g.length) out.push(g);
+    return out;
+  }
+  function paintProgress() {
+    const sent = plan.sentBytes + (plan.cur ? plan.cur.loaded : 0);
+    const pct = plan.total ? Math.min(100, Math.floor((sent / plan.total) * 100)) : 100;
+    $('ring').style.setProperty('--p', pct);
+    $('ring').style.background = `conic-gradient(var(--gold) ${pct}%, #f3e3c8 0)`;
+    $('pct').textContent = pct + '%';
+    $('cnt').textContent = t('of', { a: plan.done, b: files.length });
+  }
+  function paintNow(list) {
+    const box = $('now'); box.innerHTML = '';
+    for (const it of list) {
+      const r = document.createElement('div'); r.className = 'row';
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = it.f.name;
+      const pc = document.createElement('span'); pc.className = 'pc'; pc.textContent = it.label;
+      r.append(nm, pc); box.append(r);
+    }
+  }
+  function post(url, body) {
+    return new Promise((resolve, reject) => {
+      xhr = new XMLHttpRequest();
+      xhr.open('POST', url);
+      xhr.upload.onprogress = (e) => { if (plan.cur && e.lengthComputable) { plan.cur.loaded = plan.cur.offset + e.loaded; paintProgress(); paintCur(); } };
+      xhr.onload = () => { let j = {}; try { j = JSON.parse(xhr.responseText); } catch {} if (xhr.status === 200) resolve(j); else reject(Object.assign(new Error(j.error || t('netFail')), { status: xhr.status, have: j.have })); };
+      xhr.onerror = () => reject(Object.assign(new Error(t('netFail')), { net: true }));
+      xhr.onabort = () => reject(Object.assign(new Error('abort'), { aborted: true }));
+      xhr.send(body);
+    });
+  }
+  let nextNames = [];
+  function paintCur() {
+    if (!plan.cur) return;
+    const f = plan.cur.f;
+    paintNow([{ f, label: Math.floor((plan.cur.loaded / f.size) * 100) + '%' }, ...nextNames.slice(0, 2).map((x) => ({ f: x, label: t('queued') }))]);
+  }
+  function waiting(on) { show('waitBox', on); $('waitText').textContent = t('waiting'); }
+
+  async function sendFile(id, i, f) {
+    let offset = 0, delay = 1500;
+    for (;;) {
+      if (stop) throw Object.assign(new Error('abort'), { aborted: true });
+      plan.cur = { f, offset, loaded: offset };
+      try {
+        const r = await post(`${api('upload')}?batch=${encodeURIComponent(id)}&i=${i}&offset=${offset}`, offset ? f.slice(offset) : f);
+        waiting(false);
+        return r;
+      } catch (e) {
+        if (e.aborted || stop) throw Object.assign(new Error('abort'), { aborted: true });
+        if (e.status === 409 && typeof e.have === 'number') { offset = e.have; await sleep(400); continue; }
+        if (e.status && e.status !== 409 && !e.net) throw e;
+        // Wi-Fi gone: wait, then ask how much arrived and send the rest.
+        waiting(true);
+        for (;;) {
+          await sleep(delay); delay = Math.min(delay * 1.6, 10000);
+          if (stop) throw Object.assign(new Error('abort'), { aborted: true });
+          try {
+            const r = await fetch(`${api('status')}?batch=${encodeURIComponent(id)}`, { cache: 'no-store' });
+            if (r.status === 404) throw Object.assign(new Error(t('expired')), { status: 404 });
+            const j = await r.json();
+            if (j.done && j.done[i]) { waiting(false); return {}; }
+            offset = (j.have && j.have[i]) || 0;
+            break;
+          } catch (e2) { if (e2.status === 404) throw e2; }
+        }
+      }
+    }
+  }
+
+  async function send() {
+    if (!files.length) return;
+    error('');
+    const guest = $('guest').value.trim();
+    try { localStorage.setItem('dw_drop_name', guest); } catch {}
+    stop = false;
+    plan = { total: files.reduce((a, f) => a + f.size, 0), sentBytes: 0, cur: null, done: 0, skipped: 0, dups: 0, photos: 0, videos: 0, bytes: 0 };
+    setView('sending'); paintProgress(); waiting(false); $('now').innerHTML = '';
+    try {
+      for (const g of groups()) {
+        let st;
+        for (let tries = 0; ; tries++) {
+          let r;
+          try { r = await fetch(api('start'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ guest, cid, files: g.map((f) => ({ name: f.name, size: f.size, lm: f.lastModified || 0 })) }) }); }
+          catch { if (stop) throw Object.assign(new Error('abort'), { aborted: true }); waiting(true); await sleep(3000); continue; }
+          st = await r.json().catch(() => ({}));
+          if (r.status === 404) throw Object.assign(new Error(t('closed')), { closed: true });
+          if (r.status === 429 && tries < 20) { await sleep(15000); continue; }
+          if (!r.ok) throw new Error(st.error || t('netFail'));
+          break;
+        }
+        waiting(false);
+        const take = new Set(st.take || []);
+        g.forEach((f, k) => { if (!take.has(k)) { plan.skipped++; plan.done++; plan.total -= f.size; } });
+        paintProgress();
+        const list = (st.take || []).map((k) => g[k]);
+        for (let i = 0; i < list.length; i++) {
+          const f = list[i];
+          nextNames = list.slice(i + 1);
+          const r = await sendFile(st.id, i, f);
+          plan.cur = null;
+          plan.sentBytes += f.size; plan.done++;
+          if (r && r.dup) plan.dups++;
+          else { plan.bytes += f.size; if (isVideo(f)) plan.videos++; else plan.photos++; }
+          paintProgress();
+        }
+      }
+      thanks();
+    } catch (e) {
+      plan.cur = null;
+      if (e.closed) { setView('closed'); return; }
+      setView('form');
+      error(e.aborted ? t('stopped') : e.message || t('netFail'));
+    }
+  }
+
+  function thanks() {
+    $('doneLead').textContent = t('doneLead', { name: info.name });
+    const c = $('chips'); c.innerHTML = '';
+    const add = (s) => { const el = document.createElement('span'); el.textContent = s; c.append(el); };
+    if (plan.photos) add(t(plan.photos === 1 ? 'photo1' : 'photos', { n: plan.photos }));
+    if (plan.videos) add(t(plan.videos === 1 ? 'video1' : 'videos', { n: plan.videos }));
+    if (plan.bytes) add(fmt(plan.bytes));
+    const sk = plan.skipped + plan.dups;
+    $('skipNote').textContent = sk ? '↻ ' + t(sk === 1 ? 'skipped1' : 'skipped', { n: sk }) : '';
+    show('skipNote', !!sk);
+    setView('done');
+    try { navigator.vibrate && navigator.vibrate([40, 30, 80]); } catch {}
+  }
+
+  function reset() { files.forEach((f) => f._url && URL.revokeObjectURL(f._url)); files = []; renderGrid(); setView('form'); window.scrollTo(0, 0); }
+
+  $('send').onclick = () => { if (phase === 'sending') { stop = true; if (xhr) xhr.abort(); } else if (phase === 'done') reset(); else send(); };
+  $('pickBtn').onclick = () => $('file').click();
+  $('file').onchange = (e) => { addFiles(Array.from(e.target.files || [])); e.target.value = ''; };
+  $('clearAll').onclick = () => { files.forEach((f) => f._url && URL.revokeObjectURL(f._url)); files = []; renderGrid(); paint(); };
+  document.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('dw_drop_lang', lang); } catch {} paint(); if (phase === 'done') thanks(); }; });
+  window.addEventListener('beforeunload', (e) => { if (phase === 'sending') { e.preventDefault(); e.returnValue = ''; } });
+
+  (async function init() {
+    try { $('guest').value = localStorage.getItem('dw_drop_name') || ''; } catch {}
+    try { const r = await fetch(api('info'), { cache: 'no-store' }); if (!r.ok) throw 0; info = await r.json(); }
+    catch { paint(); setView('closed'); return; }
+    const arch = $('arch');
+    arch.textContent = initials(info.name);
+    if (info.cover) { const im = new Image(); im.onload = () => { arch.style.backgroundImage = `url("${api('cover')}")`; arch.classList.add('photo'); }; im.src = api('cover'); }
+    arch.setAttribute('aria-label', info.name);
+    setView('form');
+  })();
+})();
+</script>
+</body>
+</html>

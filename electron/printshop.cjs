@@ -12,14 +12,12 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
-const QRCode = require('qrcode');
 const hotspot = require('./hotspot.cjs');
+const { esc, qrOf, newPass } = require('./qrkit.cjs');
 
 const DROPS_DIR = 'DropWave drops';
 const HOUR = 60 * 60 * 1000;
 const IMG = /\.(jpe?g|png|gif|bmp)$/i;
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ALNUM = 'abcdefghjkmnpqrstuvwxyz23456789';
 
 function setupPrintShop({ load, save, web, settings, saveSettings, push, notify, openDocs, iconPath, lan }) {
   let jobs = [];
@@ -51,7 +49,6 @@ function setupPrintShop({ load, save, web, settings, saveSettings, push, notify,
     else counter.name = open.name;
   }
 
-  const qrOf = (text, width = 720) => QRCode.toDataURL(text, { margin: 2, width, errorCorrectionLevel: 'M', color: { dark: '#0b0d14', light: '#ffffff' } });
 
   function wifiInfo() {
     const st = settings();
@@ -128,7 +125,6 @@ function setupPrintShop({ load, save, web, settings, saveSettings, push, notify,
   const hotspotOn = () => { const w = wifiInfo(); return hotspotDo(() => hotspot.start(w.ssid, w.pass)); };
   const hotspotOff = () => hotspotDo(() => hotspot.stop());
 
-  const newPass = () => Array.from({ length: 10 }, () => ALNUM[crypto.randomInt(ALNUM.length)]).join('');
   const defaultSsid = () => {
     let nm = (settings().printShopName || 'Print shop').replace(/[^\x20-\x7e]/g, '').trim() || 'Print shop';
     while (Buffer.byteLength(`${nm} DropWave`) > 32) nm = nm.slice(0, -1);

@@ -12,7 +12,7 @@
 
 <a href="https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="52" /></a>
 
-[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-v1.14.0-6d5dfc?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
+[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-v1.15.0-6d5dfc?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
 &nbsp;
 [![Get the Android app](https://img.shields.io/badge/Android%20app-APK-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
 
@@ -62,7 +62,20 @@
   <sub><b>Safe by default:</b> when a bank or UPI app opens on the phone, control from the PC switches itself off.</sub>
 </p>
 
-## 🆕 New in 1.14: every tool in one place
+## 🆕 New in 1.15: a music player and wedding photos
+
+<table>
+<tr>
+<td width="50%" valign="top"><b>🎵 Music on the phone</b><br />Your songs by album, artist and folder, with search. They keep playing in the background, with controls on the lock screen and on Bluetooth or headset buttons. Calls pause the music. When the headphones come out, it stops.</td>
+<td width="50%" valign="top"><b>📃 Playlists, EQ and sleep timer</b><br />Make and reorder your own playlists and favourites. Use the equaliser and bass boost. A sleep timer fades the music out. Pick the speaker, headphones or car to play on.</td>
+</tr>
+<tr>
+<td valign="top"><b>💍 Wedding photos, all in one place</b><br />Make an event on the PC and print its QR. Guests scan it and send photos and videos in full quality, with no app and no internet. Each guest gets their own folder, and repeated photos are skipped.</td>
+<td valign="top"><b>📺 Watch them arrive</b><br />Photos show up live. Show them on a TV slideshow, or save them all as a copy or one ZIP. Table cards and posters are ready to print. The guest page is in Hindi too.</td>
+</tr>
+</table>
+
+### New in 1.14: every tool in one place
 
 <table>
 <tr>
@@ -157,17 +170,17 @@ DropWave started as the fastest way to move files around the house, and it does 
 ## 🚀 Install in 2 minutes
 
 ### 💻 On the Windows PC
-1. **Easiest:** get DropWave from the [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct). No install warning, and the Store keeps it updated.<br />Or open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.14.0.exe`**.
+1. **Easiest:** get DropWave from the [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct). No install warning, and the Store keeps it updated.<br />Or open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.15.0.exe`**.
 2. With the installer, Windows may show a blue box, **“Windows protected your PC”**: click **More info → Run anyway**. *(Why? See below.)* The Store version never shows it.
 3. Click **Next → Install**. DropWave opens and shows a QR code. It updates itself from then on.
 
 ### 📱 On the Android phone (Android 10+)
-1. On the phone, open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Android-1.14.0.apk`**. (Or send it from the PC with DropWave.)
+1. On the phone, open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Android-1.15.0.apk`**. (Or send it from the PC with DropWave.)
 2. Open the file. Android asks to **allow installs from this source** (Chrome / Files): turn it on, go back, tap **Install**.
 3. If **Play Protect** says it doesn't know the app: **More details → Install anyway**. *(Why? See below.)*
 4. Open DropWave. It finds your PC on the Wi-Fi by itself; enter the PIN shown on the PC once. Then, in **Privacy**, turn on only what you want to share.
 
-> 📺 **Android TV / Google TV (Android 9+):** install **`DropWave-TV-1.14.0.apk`** on the TV (for example with the Downloader app or from a USB stick). It opens as DropWave TV and waits for a PC or phone screen.
+> 📺 **Android TV / Google TV (Android 9+):** install **`DropWave-TV-1.15.0.apk`** on the TV (for example with the Downloader app or from a USB stick). It opens as DropWave TV and waits for a PC or phone screen.
 
 > Phone and PC on the **same Wi-Fi**, no internet needed. **More PCs?** Install on each, they find each other. **iPhones and smart TVs** need nothing: click **Phone or TV** on the PC and scan the QR code.
 
@@ -186,7 +199,7 @@ The warnings are about **where the app comes from, not about what it does**:
 - 🏠 **No server, no account, no tracking.** DropWave only talks to your own devices on your Wi-Fi. It has no analytics and no ads. (Internet is used only for: update checks on GitHub, the TV remote's voice search (the phone's Google speech service), and, if you use phone apps over a USB cable, a one-time download of Google's official adb tool.)
 - 🔐 **Encrypted, and you're asked first.** A PIN to pair, *Accept* before every file, phones ask before they send, TLS 1.3 with pinned certificates, X25519 + AES-256-GCM between PCs.
 - 🎚️ **Nothing is shared until you switch it on.** Every permission on the phone has its own switch in *Privacy*, and you can turn everything off in one tap. Banking and UPI apps are never shown on the PC.
-- ✅ **Check your download is the real one.** Each release lists SHA-256 checksums (`SHA256SUMS.txt`). On Windows: `certutil -hashfile DropWave-Setup-1.14.0.exe SHA256`. Every DropWave APK is signed with the same key, SHA-256 fingerprint:<br />`c4:86:10:41:ec:a6:7c:dd:b8:a1:21:93:8e:bf:a5:7b:7e:bd:86:b9:b7:4c:51:64:72:30:73:6f:82:dc:87:c2`<br /><sub>Android itself refuses an update signed with a different key, so a tampered APK can't replace yours.</sub>
+- ✅ **Check your download is the real one.** Each release lists SHA-256 checksums (`SHA256SUMS.txt`). On Windows: `certutil -hashfile DropWave-Setup-1.15.0.exe SHA256`. Every DropWave APK is signed with the same key, SHA-256 fingerprint:<br />`c4:86:10:41:ec:a6:7c:dd:b8:a1:21:93:8e:bf:a5:7b:7e:bd:86:b9:b7:4c:51:64:72:30:73:6f:82:dc:87:c2`<br /><sub>Android itself refuses an update signed with a different key, so a tampered APK can't replace yours.</sub>
 
 <sub>1.10: print on PC, scan to PC, one mouse for two PCs, Nearby in 3D, bank/UPI guard. 1.9: phone as microphone, USB cable link, phone apps in PC windows (also without a cable), Smart OTP, Lock PC tile and widget. 1.8: phone as webcam, call popup, Hindi, contacts, apps, phone controls, styles. [All releases →](https://github.com/lalitaryan1993/dropwave/releases)</sub>
 

@@ -13,6 +13,7 @@ The reasoning and sources behind this plan: [reports/DropWave growth and earning
 | 1.12 | Calls that ring (ringtone, incoming screen, modern phone call screen, video call from the PC, background ring with Answer / Decline), Show on TV (Chromecast) and DropWave TV for Android TV (PC or phone screen), Scan codes (QR / barcodes, UPI safety, type into the PC, Quick Settings tile), phone as the PC's remote (Restart, Shut down, PC status, Wake PC), locked phone reconnects by itself, Store updates |
 | 1.13 | Print shop (counter QR, its own Wi-Fi, files back to the customer), dictation on the PC, phone battery alerts, Microsoft Store listing live |
 | 1.14 | A new Home on the PC and the phone: every tool on one screen with search, quick actions and groups, the phone's battery and notifications at a glance, a recent-tools rail and a raised Scan button on the phone, in Hindi too |
+| 1.15 | Music on the phone (background player, lock screen and Bluetooth buttons, playlists, favourites, equaliser and bass boost, sleep timer, sound output), Wedding photos (guests scan one QR and send full-quality photos and videos into their own folders, live view, TV slideshow, ZIP, posters and table cards) |
 
 ## Main idea
 

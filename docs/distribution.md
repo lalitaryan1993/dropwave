@@ -90,6 +90,18 @@ file transfer, share files, phone to pc, sms, notifications, tv remote, webcam
 
 **What's new** (fill per release from the GitHub release notes)
 
+1.15.0:
+• Wedding photos: make an event on the PC. Guests scan one QR and send photos and videos in full quality, with no app and no internet, each into their own folder
+• Watch the photos arrive live, show them as a TV slideshow, and save them all as a copy or one ZIP. Posters and table cards are ready to print
+• Music on the phone (DropWave Android app): playlists, favourites, an equaliser, a sleep timer, and lock screen and Bluetooth controls
+• Hindi for the new screens
+
+1.15.0 (हिन्दी):
+• शादी की फ़ोटो: PC पर इवेंट बनाइए। मेहमान एक QR स्कैन करके फ़ोटो और वीडियो पूरी क्वालिटी में भेजें, बिना ऐप और बिना इंटरनेट। हर मेहमान का अलग फ़ोल्डर बनता है
+• फ़ोटो आते ही दिखती हैं। TV पर स्लाइडशो चलाइए, और सब कॉपी या एक ZIP में सेव कीजिए। पोस्टर और टेबल कार्ड प्रिंट के लिए तैयार हैं
+• फ़ोन पर म्यूज़िक (DropWave Android ऐप): प्लेलिस्ट, पसंदीदा गाने, इक्वलाइज़र, स्लीप टाइमर, और लॉक स्क्रीन व ब्लूटूथ से कंट्रोल
+• नई स्क्रीन हिन्दी में भी
+
 1.14.0:
 • A new Home: every tool on one screen, with a search box, four quick actions and groups for phone on PC, send & share, TV, shop & paperwork and phone as remote
 • Your phone's battery, charging and latest notifications beside the tools, with Copy code for an OTP

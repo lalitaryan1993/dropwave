@@ -37,6 +37,27 @@ android {
             }
         }
     }
+    // Two builds of the same app (same package id and key):
+    //   full: the GitHub APK, everything (assembleFullRelease; -PtvBuild for the Android 9 TV build).
+    //   play: Google Play (bundlePlayRelease). Its manifest (src/play) takes out what Play restricts:
+    //         SMS, call log, all-files access, control from PC (Accessibility), APK installs,
+    //         full-screen intents. BuildConfig.PLAY and assets/public/flavor.js tell the code and
+    //         the pages. See docs/play-store.md.
+    buildFeatures { buildConfig true }
+    flavorDimensions = ['store']
+    productFlavors {
+        full {
+            dimension 'store'
+            isDefault = true
+            buildConfigField 'boolean', 'PLAY', 'false'
+        }
+        play {
+            dimension 'store'
+            // Play wants new apps on the newest target (Android 16, API 36, from 31 Aug 2026).
+            targetSdkVersion 36
+            buildConfigField 'boolean', 'PLAY', 'true'
+        }
+    }
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false

@@ -42,6 +42,7 @@ export function MessagesView({ phones, selected, onSelect, toast }) {
   const open = m?.open;
 
   if (!phone) return <Empty Icon={Smartphone} title="No phone connected" text="Open the DropWave app on your Android phone. Its text messages show up here." />;
+  if (phone.status?.edition === 'play') return <Empty Icon={MessageSquareOff} title="Not in the Google Play version" text={`${phone.name} has DropWave from Google Play. Google Play lets only SMS apps read text messages, so this version leaves Messages out.`} />;
   if (smsOff) return <Empty Icon={MessageSquareOff} title="Switched off on the phone" text={`Messages sharing is off in DropWave › Privacy on ${phone.name}. Turn it on there and this page fills in by itself.`} />;
   if (access && access !== 'all' && !(m?.threads || []).length) {
     return <Empty Icon={MessageSquareOff} title="Allow messages on the phone" text={`In the DropWave app on ${phone.name}, tap “Allow messages” on Home. Android asks for SMS and Contacts (for names).`} />;

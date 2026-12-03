@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0b0d14" />
 <title>Phone to phone · DropWave</title>
 <script src="look.js"></script>
+<script src="flavor.js"></script>
 <style>
   :root { --bg:#f4f5fa; --panel:#ffffffdb; --raised:#fff; --sunk:rgba(20,24,40,.04); --line:rgba(20,24,40,.08); --line2:rgba(20,24,40,.15); --fg:#141726; --muted:#5d6278; --faint:#8a8fa3;
     --accent:#6d5dfc; --accent2:#19b5d8; --good:#12a36b; --bad:#e5484d; --warn:#d98a00; --glow:rgba(109,93,252,.30); --a1:rgba(109,93,252,.14); --a2:rgba(25,181,216,.12);
@@ -609,6 +610,15 @@
   $('#permBtn').onclick = () => DW.p2pAllow({});
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkPerm(); if (sheetKind === 'contacts') loadContacts(); else if (sheetKind && sheetKind !== 'apps') loadMedia(true); } });
 
+  // Google Play build: DropWave itself comes from the Play Store (no "Give the app"), and it can't install
+  // apps it receives (Android's Files app can). See docs/play-store.md.
+  const PLAY = window.DW_FLAVOR === 'play';
+  if (PLAY) {
+    document.querySelector('.tile[data-add="dropwave"]')?.classList.add('hidden');
+    document.querySelector('.tile[data-add="contacts"]')?.style.setProperty('grid-column', 'span 2'); // keeps the grid even
+  }
+  const apkAct = PLAY ? 'Find in Files' : 'Install';
+
   $$('.tile').forEach((t) => (t.onclick = async () => {
     buzz();
     const k = t.dataset.add;
@@ -953,9 +963,9 @@
     const has = (re) => rGot.filter((g) => re.test(g.name));
     const acts = [];
     if (has(/\.vcf$/i).length) acts.push(`<button class="btn primary" data-open="${esc(has(/\.vcf$/i)[0].uri)}" data-name="${esc(has(/\.vcf$/i)[0].name)}"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>Import contacts</button>`);
-    if (has(/\.apk$/i).length) acts.push(`<button class="btn ${acts.length ? 'soft' : 'primary'}" data-open="${esc(has(/\.apk$/i)[0].uri)}" data-name="${esc(has(/\.apk$/i)[0].name)}"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>Install ${esc(has(/\.apk$/i)[0].name.replace(/\.apk$/i, ''))}</button>`);
+    if (has(/\.apk$/i).length) acts.push(`<button class="btn ${acts.length ? 'soft' : 'primary'}" data-open="${esc(has(/\.apk$/i)[0].uri)}" data-name="${esc(has(/\.apk$/i)[0].name)}"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>${apkAct} ${esc(has(/\.apk$/i)[0].name.replace(/\.apk$/i, ''))}</button>`);
     $('#doneActions').innerHTML = acts.join('');
-    $('#doneList').innerHTML = rGot.map((g) => `<div class="it">${badge(g)}<div class="n"><b>${esc(label(g))}</b><span class="ok">${esc(g.folder)}</span></div><button class="act" data-open="${esc(g.uri)}" data-name="${esc(g.name)}">${/\.apk$/i.test(g.name) ? 'Install' : /\.vcf$/i.test(g.name) ? 'Import' : 'Open'}</button></div>`).join('');
+    $('#doneList').innerHTML = rGot.map((g) => `<div class="it">${badge(g)}<div class="n"><b>${esc(label(g))}</b><span class="ok">${esc(g.folder)}</span></div><button class="act" data-open="${esc(g.uri)}" data-name="${esc(g.name)}">${/\.apk$/i.test(g.name) ? apkAct : /\.vcf$/i.test(g.name) ? 'Import' : 'Open'}</button></div>`).join('');
     $$('#rDoneV [data-open]').forEach((b) => (b.onclick = () => DW.p2pOpen({ uri: b.dataset.open, name: b.dataset.name }).catch((x) => toast(x.message))));
     rShow('done');
     if (ok && !e.cancelled) { confetti(); buzz([20, 60, 30]); }

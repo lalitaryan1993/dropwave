@@ -22,7 +22,7 @@ object Access {
     val GROUPS: Map<String, Array<String>> = buildMap {
         put("photos", PhotoLibrary.permissions())
         put("calls", Calls.permissions())
-        put("sms", arrayOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS))
+        if (!BuildConfig.PLAY) put("sms", arrayOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS))
         put("contacts", arrayOf(Manifest.permission.READ_CONTACTS))
         put("mic", arrayOf(Manifest.permission.RECORD_AUDIO))
         put("camera", arrayOf(Manifest.permission.CAMERA))
@@ -55,6 +55,7 @@ object Access {
         .put("canRevoke", Build.VERSION.SDK_INT >= 33)
         .put("controlBankingOff", prefs(ctx).getBoolean("controlBankingOff", true))
         .put("controlAutoOff", prefs(ctx).getBoolean("controlAutoOff", false))
+        .put("edition", if (BuildConfig.PLAY) "play" else "full")
 
     /** Allowed to run without battery limits (Doze would otherwise cut the Wi-Fi link a few minutes after the screen goes off). */
     fun unrestricted(ctx: Context) = ctx.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)

@@ -1,6 +1,6 @@
 # DropWave privacy policy
 
-_Last updated: 28 November 2026_
+_Last updated: 3 December 2026_
 
 DropWave connects your own devices (PCs, phones, TVs) directly over your own Wi-Fi or a USB cable. It has **no server, no account, no ads and no analytics or tracking**. The developer never receives your files, messages, notifications, calls, contacts, photos or anything else.
 
@@ -14,11 +14,19 @@ Only in these cases, and never with your data:
 
 - **Updates** (Windows app downloaded from GitHub): it checks GitHub Releases for a newer version. The Microsoft Store version is updated by the Store instead.
 - **USB connection**: the first time you use it, the PC app downloads Google's free Android platform tools from `dl.google.com`.
+- **Google parts of the Android app**:
+  - The code and document scanners use Google's ML Kit. It sends Google basic diagnostics: phone model, Android version and a one-time id for each scan. It never sends the picture or the code.
+  - "Show on TV" uses Google Cast.
+  - Dictation and TV voice search use Android's own speech service, usually the Google app.
+
+  Google's privacy policy covers these. DropWave itself receives none of it.
 - **Links you open**: if you tap a link or an app button (for example YouTube on the TV remote), that app or website opens on your device and its own privacy policy applies.
 
 ## Permissions on Android
 
 The Android app asks for each permission only when you turn on the feature that needs it (for example notifications to show them on the PC, SMS to read and send texts from the PC, the camera to use the phone as a webcam). You can turn any of them off in Android settings at any time.
+
+The version on Google Play doesn't ask for SMS, the call log, all files access, Accessibility (control from PC) or installing apps, and it doesn't have those features.
 
 ## Children
 

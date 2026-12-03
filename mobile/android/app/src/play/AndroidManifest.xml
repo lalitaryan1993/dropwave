@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Google Play build (productFlavor "play"): merged on top of src/main/AndroidManifest.xml.
+  Takes out what Play restricts to other kinds of apps (see docs/play-store.md):
+   - SMS and call log: only default SMS / phone / assistant apps (or an approved exception).
+   - All files access: only file managers, backup, antivirus and the like.
+   - Installing APKs: only apps whose core purpose is sending/receiving app packages.
+   - Accessibility (control from PC): only with a separate declaration and video; not in this build.
+   - Full-screen intents: only alarm and calling apps on Android 14+.
+   - Ignoring battery optimisations: the page opens Android's battery list instead.
+  The GitHub (full) build keeps all of these.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.READ_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.SEND_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" tools:node="remove" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" tools:node="remove" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />
+
+    <application>
+        <!-- Control from PC (AccessibilityService): GitHub build only. -->
+        <service android:name=".ControlService" tools:node="remove" />
+    </application>
+</manifest>

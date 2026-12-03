@@ -166,6 +166,7 @@ class PhoneHub {
           smsAccess: ['all', 'partial', 'none'].includes(d.smsAccess) ? d.smsAccess : null,
           filesAccess: ['all', 'none'].includes(d.filesAccess) ? d.filesAccess : null,
           controlAccess: !!d.controlAccess,
+          edition: d.edition === 'play' ? 'play' : 'full', // the Google Play build has no SMS, call log, all-files access or control
           unrestricted: d.unrestricted === undefined ? null : !!d.unrestricted,
           off: (Array.isArray(d.off) ? d.off : []).filter((x) => typeof x === 'string').slice(0, 12),
           volume: num(d.volume), volumeMax: num(d.volumeMax), muted: !!d.muted,

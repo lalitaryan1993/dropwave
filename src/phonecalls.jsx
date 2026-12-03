@@ -137,9 +137,9 @@ export function RecentCalls({ phone }) {
       </div>
       <AnimatePresence>{pad && <DialPad key="pad" phone={phone} onClose={() => setPad(false)} onDial={(n) => { dial(n); setPad(false); }} />}</AnimatePresence>
       {access !== 'all' ? (
-        <div className="text-[12.5px] text-muted">In the DropWave app on {phone.name}, tap <b>Allow calls</b> to see who’s calling and answer from here.</div>
+        <div className="text-[12.5px] text-muted">In the DropWave app on {phone.name}, tap <b>Allow calls</b> to {phone.status?.edition === 'play' ? 'answer and dial from here' : 'see who’s calling and answer from here'}.</div>
       ) : list.length === 0 ? (
-        <div className="py-4 text-center text-[12.5px] text-faint">No recent calls.</div>
+        <div className="py-4 text-center text-[12.5px] text-faint">{phone.status?.edition === 'play' ? 'The Google Play version of DropWave can’t read the call log. Use Dial to call.' : 'No recent calls.'}</div>
       ) : (
         <div className="-mx-2 space-y-0.5">
           {list.map((c) => {

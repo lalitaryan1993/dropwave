@@ -29,6 +29,7 @@ export function MirrorApp() {
   const [size, setSize] = useState(null);
   const [fps, setFps] = useState(0);
   const [control, setControl] = useState(null); // phone's controlAccess
+  const [playEdition, setPlayEdition] = useState(false); // DropWave from Google Play: no control from PC
   const [toast, setToast] = useState('');
   const [muted, setMuted] = useState(false);
   const [hasSound, setHasSound] = useState(false);
@@ -66,7 +67,7 @@ export function MirrorApp() {
   // Is control from the PC turned on, on the phone?
   useEffect(() => {
     if (appMode) { setControl(true); return undefined; } // the helper taps on its own display, no Accessibility needed
-    const pick = (p) => p?.id === id && setControl(!!p.status?.controlAccess);
+    const pick = (p) => { if (p?.id !== id) return; setControl(!!p.status?.controlAccess); setPlayEdition(p.status?.edition === 'play'); };
     api.phoneList().then((r) => pick(r.phones.find((p) => p.id === id)));
     return api.onPhone(pick);
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -220,7 +221,7 @@ export function MirrorApp() {
         {live && control === false && (
           <div className="absolute left-3 right-3 top-3 flex items-start gap-2 rounded-xl bg-black/75 px-3 py-2 text-[11.5px] text-white/85 backdrop-blur">
             <MousePointer2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            To control the phone from here, turn on “DropWave: control from PC” on the phone (Settings › Accessibility).
+            {playEdition ? 'The Google Play version of DropWave shows the screen only. Control from the PC is in the version from GitHub.' : 'To control the phone from here, turn on “DropWave: control from PC” on the phone (Settings › Accessibility).'}
           </div>
         )}
         {toast && <div className="absolute bottom-4 rounded-xl bg-white/15 px-3 py-1.5 text-[12px] backdrop-blur">{toast}</div>}

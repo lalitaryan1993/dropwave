@@ -5,6 +5,10 @@
 (function () {
   const P = () => window.DW_PAGE;
   const DW = window.Capacitor?.Plugins?.DropWave || null; // only inside the Android app
+  // The Google Play build (mobile/android/app/src/play): no SMS, call log, all-files access, control from PC
+  // or APK installs, because Play allows those only to other kinds of apps. Its cards and switches are left out.
+  const PLAY = !!DW && window.DW_FLAVOR === 'play';
+  const PLAY_NOTE = 'Not in the Google Play version of DropWave';
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -139,16 +143,16 @@
         <button class="pbtn wide" id="pOemDone" style="width:100%;justify-content:center;margin-top:6px">Done</button></div>` : '';
     const callCard = DW && callsAccess !== 'all' ? `<div class="group pcard" style="margin-top:8px">
         <div class="pcard-row"><span class="pcard-ic">${I('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>')}</span><div><b>Show calls on PC</b>
-        <small>See who’s calling, answer, decline or dial from the PC, and recent calls. Android asks for Phone and Call log.</small></div></div>
+        <small>${PLAY ? 'Know when the phone rings, answer, decline or dial from the PC. Android asks for Phone.' : 'See who’s calling, answer, decline or dial from the PC, and recent calls. Android asks for Phone and Call log.'}</small></div></div>
         <button class="pbtn primary wide" id="pCallsOn" style="width:100%;justify-content:center">Allow calls</button></div>` : '';
     const card = (id, icon, title, text, btn) => `<div class="group pcard" style="margin-top:8px">
         <div class="pcard-row"><span class="pcard-ic">${I(icon)}</span><div><b>${title}</b><small>${text}</small></div></div>
         <button class="pbtn primary wide" id="${id}" style="width:100%;justify-content:center">${btn}</button></div>`;
-    const smsCard = DW && smsAccess !== 'all' ? card('pSmsOn', '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    const smsCard = DW && !PLAY && smsAccess !== 'all' ? card('pSmsOn', '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
       'Show messages on PC', 'Read and reply to SMS from the PC. Android asks for SMS and Contacts (for names).', 'Allow messages') : '';
-    const filesCard = DW && filesAccess !== 'all' ? card('pFilesOn', '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    const filesCard = DW && !PLAY && filesAccess !== 'all' ? card('pFilesOn', '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
       'Browse phone files from PC', 'Open this phone’s folders on the PC and copy files. In Android settings, turn on “Allow access to manage all files” for DropWave.', 'Open settings') : '';
-    const ctlCard = DW && !controlAccess ? card('pCtlOn', '<path d="M4 4l7 17 2.5-7.5L21 11 4 4Z"/>',
+    const ctlCard = DW && !PLAY && !controlAccess ? card('pCtlOn', '<path d="M4 4l7 17 2.5-7.5L21 11 4 4Z"/>',
       'Control this phone from PC', 'When the PC shows this screen, use its mouse and keyboard here. In Accessibility, turn on “DropWave: control from PC”.', 'Open settings') : '';
     const photoCard = DW && photosAccess === 'none' ? `<div class="group pcard" style="margin-top:8px">
         <div class="pcard-row"><span class="pcard-ic">${I(ICONS.shot)}</span><div><b>Share photos with PC</b>
@@ -372,6 +376,19 @@
     window.addEventListener('focus', () => setTimeout(checkClipboard, 300));
   }
 
+  // A PC asked for something the Google Play build leaves out: answer it plainly instead of failing silently.
+  function playOff(c) {
+    const error = PLAY_NOTE;
+    if (c.type === 'sms-threads') phone('sms-threads', { error, edition: 'play' });
+    else if (c.type === 'sms-thread') phone('sms-thread', { thread: c.thread, error, edition: 'play' });
+    else if (c.type === 'sms-send') phone('sms-sent', { to: c.to, ref: c.ref, ok: false, error });
+    else if (c.type === 'files-list') phone('files', { path: c.path, error, edition: 'play' });
+    else if (c.type === 'files-get') P().toast(error);
+    else if (c.type === 'mirror-input') phone('mirror', { on: true, error: `${error}: control from PC` });
+    else return false;
+    return true;
+  }
+
   // Commands from the PC
   async function onCommand(c) {
     if (!c || typeof c !== 'object') return;
@@ -382,6 +399,7 @@
     if (c.type === 'rpc') { onRpc(c); return; }
     const need = NEEDS[c.type];
     if (need && !on(need)) { phone('blocked', { type: c.type, what: need, purpose: c.purpose || null }); return; } // switched off in Privacy
+    if (PLAY && playOff(c)) return;
     if (c.type === 'ring') DW.ring({ on: !!c.on }).catch(() => {});
     else if (c.type === 'media') DW.mediaControl({ action: String(c.action), pos: Number(c.pos) || 0 }).catch(() => P().toast('Nothing is playing on this phone'));
     else if (c.type === 'photos') {
@@ -811,6 +829,12 @@
     { k: 'mirror', icon: 'screen', t: 'Screen on PC', d: 'Android asks “Start recording or casting?” every time. Sound needs the microphone permission.', acc: 'mic', accT: 'Sound (microphone)' },
     { k: 'ring', icon: 'ring', t: 'Find my phone', d: 'Let the PC ring this phone, even on silent.' },
   ];
+  // Left out of the Google Play build (see PLAY above); listed once in Privacy so nothing looks broken.
+  const PLAY_ONLY_GITHUB = ['sms', 'files'];
+  if (PLAY) {
+    const calls = ROWS.find((r) => r.k === 'calls');
+    calls.d = 'Know when the phone rings, answer / decline / dial from the PC.'; calls.accT = 'Phone';
+  }
   const EXTRA = [
     { acc: 'usage', icon: 'grid', t: 'Recent apps', d: 'Android’s Usage access: lets the PC’s Apps page show what you used lately. Nothing else is read.' },
     { acc: 'battery', icon: 'shield', t: 'Work when locked', d: 'Lets DropWave skip Android’s battery limits so the PC can still reach this phone while it’s locked or another app is open.' },
@@ -844,6 +868,9 @@
   .sw::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:left .2s; }
   .sw.on { background:linear-gradient(120deg,var(--accent),var(--accent2)); } .sw.on::after { left:21px; }
   .sw.big.on { background:rgba(255,255,255,.35); }
+  .prow-a .ic-s { width:28px; height:28px; border-radius:9px; flex:none; display:grid; place-items:center; color:var(--faint); background:var(--line); align-self:flex-start; }
+  .prow-a .ic-s .i { width:15px; height:15px; }
+  .prow-a .lbl b { color:var(--fg); font-size:13px; }
   .pnote { font-size:12px; color:var(--faint); margin:10px 6px 0; line-height:1.5; }
   `;
 
@@ -878,6 +905,19 @@
     box.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => { store.set('dw_lang', b.dataset.lang); window.DWTranslate?.set(b.dataset.lang); renderPrivacy(); }; });
   }
 
+  // What the Google Play build leaves out, said once, in plain words (no dead switches).
+  function playHtml() {
+    const item = (icon, t, d) => `<div class="prow-a"><span class="ic-s">${I(SVG[icon])}</span><span class="lbl"><b>${t}</b><br>${d}</span></div>`;
+    return `<div class="sec-h">Not in this version</div>
+      <div class="prow"><div class="prow-h"><span class="ic off">${I(SVG.shield)}</span>
+        <div style="flex:1;min-width:0"><b>Google Play version</b><small>Google Play lets only certain kinds of apps read SMS and the call log, open every file or control the phone through Accessibility. So this version leaves them out. Everything else works the same.</small></div></div>
+        ${item('msg', 'Messages (SMS)', 'Reading and replying to SMS from the PC')}
+        ${item('phone', 'Caller number and recent calls', 'The PC still shows a ringing call and can answer or dial')}
+        ${item('files', 'Phone files', 'Browsing all of this phone’s storage from the PC. Send files from Share or the Files tile instead.')}
+        ${item('pointer', 'Control from PC', 'Taps and typing from the PC. The PC can still show this screen.')}
+      </div>`;
+  }
+
   async function renderPrivacy() {
     const box = $('#slotPrivacy');
     if (!box) return;
@@ -896,24 +936,24 @@
       <div class="group pcard" style="margin-top:10px"><div class="pcard-row"><span class="pcard-ic">${I(SVG.shield)}</span><div><b>Stay safe from scams</b>
         <small>DropWave works only with your own PC, on your Wi-Fi or a USB cable. Banks, police and customer care never ask you to install it or to share your screen. If a caller asks, hang up. Banking and UPI apps are never shown on the PC.</small></div></div></div>
       <div class="sec-h">Features</div>
-      ${ROWS.map((r) => {
+      ${ROWS.filter((r) => !PLAY || !PLAY_ONLY_GITHUB.includes(r.k)).map((r) => {
         const sOn = share[r.k] !== false;
         return `<div class="prow"><div class="prow-h"><span class="ic ${sOn && !paused ? '' : 'off'}">${I(SVG[r.icon])}</span>
           <div style="flex:1;min-width:0"><b>${r.t}</b><small>${r.d}</small></div>
           <button class="sw ${sOn ? 'on' : ''}" data-share="${r.k}" aria-label="Share ${esc(r.t)} with PC"></button></div>
           ${r.acc ? accessLine(r.acc, r.accT) : ''}</div>`;
       }).join('')}
-      <div class="sec-h">Control from PC</div>
+      ${PLAY ? playHtml() : `<div class="sec-h">Control from PC</div>
       <div class="prow"><div class="prow-h"><span class="ic ${access?.control ? '' : 'off'}">${I(SVG.pointer)}</span>
         <div style="flex:1;min-width:0"><b>Use this phone from the PC ${tag(!!access?.control)}</b><small>Taps, swipes and typing from the PC while it shows this screen (Android Accessibility). Some banking apps refuse to run while it’s on.</small></div></div>
         <div class="prow-a"><span class="lbl">${access?.control ? 'On' : 'Off'}</span>${access?.control ? '<button class="mini stop" data-revoke="control">Turn off now</button>' : '<button class="mini go" data-allow="control">Turn on</button>'}</div>
         <div class="prow-a"><span class="lbl">Turn off when a banking or payment app opens</span><button class="sw ${access?.controlBankingOff ? 'on' : ''}" data-pref="controlBankingOff"></button></div>
         <div class="prow-a"><span class="lbl">Turn off when the PC stops showing the screen</span><button class="sw ${access?.controlAutoOff ? 'on' : ''}" data-pref="controlAutoOff"></button></div>
-      </div>
+      </div>`}
       <div class="sec-h">Other access</div>
       ${EXTRA.map((r) => `<div class="prow"><div class="prow-h"><span class="ic ${isOn(access?.[r.acc]) ? '' : 'off'}">${I(SVG[r.icon])}</span>
         <div style="flex:1;min-width:0"><b>${r.t}</b><small>${r.d}</small></div></div>${accessLine(r.acc, 'access')}</div>`).join('')}
-      <div class="pnote">${access?.canRevoke ? '“Turn off” gives the permission back to Android; DropWave restarts to finish. ' : ''}Notification access and All files access can only be changed in Android settings. Screen sharing always asks first.</div>
+      <div class="pnote">${access?.canRevoke ? '“Turn off” gives the permission back to Android; DropWave restarts to finish. ' : ''}${PLAY ? 'Notification access' : 'Notification access and All files access'} can only be changed in Android settings. Screen sharing always asks first.</div>
       <button class="pbtn outline wide" id="pvAppSettings" style="margin-top:12px;width:100%;justify-content:center">Open Android’s app settings</button>${lookHtml()}`;
     bindLook(box);
 

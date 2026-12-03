@@ -53,6 +53,7 @@ export function FilesView({ phones, selected, onSelect, toast }) {
   };
 
   if (!phone) return <Empty Icon={Smartphone} title="No phone connected" text="Open the DropWave app on your Android phone to browse its files here." />;
+  if (phone.status?.edition === 'play') return <Empty Icon={FolderLock} title="Not in the Google Play version" text={`${phone.name} has DropWave from Google Play, which can’t open all of the phone’s storage. Send files from the phone with Share › DropWave instead.`} />;
   if (filesOff) return <Empty Icon={FolderLock} title="Switched off on the phone" text={`Phone files sharing is off in DropWave › Privacy on ${phone.name}. Turn it on there and this page fills in by itself.`} />;
   if (access === 'none') {
     return <Empty Icon={FolderLock} title="Allow file access on the phone" text={`In the DropWave app on ${phone.name}, tap “Browse phone files from PC”, then turn on “Allow access to manage all files”.`} />;

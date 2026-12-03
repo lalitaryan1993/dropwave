@@ -222,7 +222,8 @@ class DropWavePlugin : Plugin() {
             .put("controlAccess", ControlService.enabled(context))
             .put("mirroring", MirrorService.running)
             .put("unrestricted", Access.unrestricted(context))
-            .put("maker", Oem.brand()))
+            .put("maker", Oem.brand())
+            .put("edition", if (BuildConfig.PLAY) "play" else "full"))
     }
 
     // ---------- permissions & privacy ----------
@@ -239,6 +240,11 @@ class DropWavePlugin : Plugin() {
             "control" -> return openControlAccess(call)
             "usage" -> { runCatching { activity.startActivity(Apps.usageIntent()) }; return call.resolve() }
             "battery" -> {
+                // Google Play build: no REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, so Android's battery list instead.
+                if (BuildConfig.PLAY) {
+                    if (runCatching { activity.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }.isFailure) openAppSettings(call) else call.resolve()
+                    return
+                }
                 // Android's own "Let app always run in background?" dialog.
                 val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
                 if (runCatching { activity.startActivity(i) }.isFailure) openAppSettings(call) else call.resolve()
@@ -496,6 +502,7 @@ class DropWavePlugin : Plugin() {
     /** Settings › Accessibility, where the user turns on "DropWave: control from PC". */
     @PluginMethod
     fun openControlAccess(call: PluginCall) {
+        if (BuildConfig.PLAY) return call.reject(PLAY_NOTE, "play")
         activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         call.resolve()
     }
@@ -510,6 +517,7 @@ class DropWavePlugin : Plugin() {
 
     @PluginMethod
     fun requestSms(call: PluginCall) {
+        if (BuildConfig.PLAY) return call.reject(PLAY_NOTE, "play")
         ActivityCompat.requestPermissions(activity, Sms.permissions(), 7305)
         call.resolve()
     }
@@ -541,6 +549,7 @@ class DropWavePlugin : Plugin() {
     /** Android settings page for "All files access" (the page re-reads phoneStatus on return). */
     @PluginMethod
     fun openFilesAccess(call: PluginCall) {
+        if (BuildConfig.PLAY) return call.reject(PLAY_NOTE, "play")
         val i = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}"))
         try { activity.startActivity(i) } catch (e: Exception) { activity.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
         call.resolve()
@@ -936,6 +945,11 @@ class DropWavePlugin : Plugin() {
     fun p2pOpen(call: PluginCall) {
         val u = Uri.parse(call.getString("uri") ?: return call.reject("No file"))
         val name = call.getString("name", "")!!
+        if (BuildConfig.PLAY && name.endsWith(".apk", true)) {
+            // Google Play build: no REQUEST_INSTALL_PACKAGES. Android's Files app can install it.
+            runCatching { activity.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            return call.reject("Open it from the Files app to install it (Downloads)", "play")
+        }
         val type = when {
             name.endsWith(".apk", true) -> "application/vnd.android.package-archive"
             name.endsWith(".vcf", true) -> "text/x-vcard"
@@ -1390,6 +1404,8 @@ class DropWavePlugin : Plugin() {
 
     companion object {
         private val UNSAFE = Regex("[\\\\/:*?\"<>|]")
+
+        private const val PLAY_NOTE = "Not in the Google Play version of DropWave"
 
         @Volatile private var instance: DropWavePlugin? = null
 

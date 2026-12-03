@@ -21,7 +21,9 @@ import com.getcapacitor.JSObject
  * The caller's name comes from the call log's cached contact name (no contacts permission needed).
  */
 object Calls {
-    fun permissions(): Array<String> = arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG, Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.CALL_PHONE)
+    // The Google Play build has no call log (Play allows it only to default phone apps): ringing, answer and dial still work.
+    fun permissions(): Array<String> = if (BuildConfig.PLAY) arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.CALL_PHONE)
+        else arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG, Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.CALL_PHONE)
 
     private val DIALABLE = Regex("^[+]?[0-9*#]{2,20}$")
 

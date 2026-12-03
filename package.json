@@ -20,6 +20,7 @@
     "test:web": "node test/web.test.cjs",
     "test": "node test/engine.test.cjs && node test/web.test.cjs && node test/flow.test.cjs",
     "test:music": "node test/music-lib.test.cjs && node test/music-ui.test.cjs",
+    "test:play": "node test/play-ui.test.cjs",
     "dist:store": "npm run vcam && npm run kvm && vite build && electron-builder --win appx"
   },
   "build": {

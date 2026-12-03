@@ -11,7 +11,9 @@ const www = path.join(__dirname, 'www');
 let html = fs.readFileSync(path.join(web, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 const marker = '<script>\n(() => {';
 if (!html.includes(marker)) throw new Error('phone page script marker not found');
-html = html.replace(marker, `<script src="bridge.js"></script>\n${marker}`);
+// flavor.js says which build this is: 'full' here; the Google Play build has its own copy
+// (android/app/src/play/assets/public/flavor.js) that wins over this one.
+html = html.replace(marker, `<script src="flavor.js"></script>\n<script src="bridge.js"></script>\n${marker}`);
 // The app has no manifest/service worker; keep the page self-contained.
 html = html.replace(/<link rel="manifest"[^>]*>\n?/, '');
 fs.writeFileSync(path.join(www, 'client.html'), html);

@@ -578,13 +578,13 @@
             <input id="scanFile" type="file" accept="image/*" capture="environment" multiple class="hidden" />
           </span>
           <button class="pbtn hidden" id="codesCard" data-k="qr barcode upi wifi"><svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg><span>Scan codes</span></button>
+          <button class="pbtn" id="examCard" data-k="exam form photo signature resize kb pdf sign aadhaar documents ssc upsc"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 16.5 1.4-3.6 4.1-4.1a1.2 1.2 0 0 1 1.7 1.7l-4.1 4.1z"/></svg><span>Exam forms</span></button>
         </div>
       </section>
 
       <section class="cat soon" style="--tone:#d4930b">
         <div class="cat-h"><i></i><span>New tools</span><em class="soontag">COMING</em></div>
         <div class="tiles">
-          <button class="pbtn soon" data-soon><svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Exam form helper</span></button>
           <button class="pbtn soon" data-soon><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.3 4.3M14.8 14.8l4.3 4.3M14.8 9.2l4.3-4.3M4.9 19.1l4.3-4.3"/></svg><span>Storage rescue</span></button>
         </div>
       </section>
@@ -795,7 +795,7 @@
       APP?.connected?.(d.pc?.name || pc.name);
       window.dwPhone?.connected();
     });
-    es.addEventListener('phone', (m) => window.dwPhone?.command(JSON.parse(m.data)));
+    es.addEventListener('phone', (m) => { const c = JSON.parse(m.data); if (!window.DWExamUI?.command(c)) window.dwPhone?.command(c); });
     es.addEventListener('peers', (m) => { peers = JSON.parse(m.data); renderTargets(); flushVault(); });
     es.addEventListener('offer', (m) => addOffer(JSON.parse(m.data)));
     es.addEventListener('text', (m) => addText(JSON.parse(m.data)));
@@ -865,6 +865,7 @@
   }
   if (APP) { $('#codesCard').classList.remove('hidden'); $('#codesCard').addEventListener('click', () => window.DWCodes?.open()); $('#tabScan').classList.remove('hidden'); $('#tabScan').addEventListener('click', () => window.DWCodes?.open()); }
   if (APP) { $('#castCard').classList.remove('hidden'); $('#castCard').addEventListener('click', () => { location.href = 'cast.html'; }); }
+  $('#examCard').addEventListener('click', () => window.DWExamUI?.open());
   $('#lookBtn').addEventListener('click', () => window.DWLook?.open());
   $('#bandLook').addEventListener('click', () => window.DWLook?.open());
   if (APP) { $('#switchBtn').classList.remove('hidden'); $('#switchBtn').addEventListener('click', () => APP.switchPC()); }
@@ -1581,5 +1582,7 @@
 <script src="phone.js?v=1.10.0"></script>
 <script src="scan.js?v=1.10.0"></script>
 <script src="codes.js?v=1.12"></script>
+<script src="exam.js?v=1.16.0"></script>
+<script src="examui.js?v=1.16.0"></script>
 </body>
 </html>

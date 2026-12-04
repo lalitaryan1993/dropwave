@@ -53,6 +53,7 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
         { id: 'printpc', name: 'Print from phone', Icon: Printer, run: onPhone('Print on PC'), keys: 'pdf printer' },
         { id: 'scan', name: 'Scan to PC', Icon: Upload, run: onPhone('Scan to PC'), keys: 'document scanner pdf' },
         { id: 'codes', name: 'Scan codes', Icon: QrCode, run: onPhone('Scan codes'), keys: 'qr barcode upi wifi' },
+        { id: 'exam', name: 'Exam forms', Icon: FileSignature, go: 'exam', keys: 'photo signature resize kb ssc upsc ibps railway rrb pan passport pdf sign form sarkari naukri' },
       ] },
       { id: 'remote', name: 'Phone as remote', hi: 'फ़ोन से रिमोट', hue: HUE.remote, tools: [
         { id: 'pad', name: 'Touchpad', Icon: MousePointer2, run: onPhone('Control PC'), keys: 'mouse keyboard' },
@@ -61,7 +62,6 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
         { id: 'power', name: 'Lock & wake', Icon: Power, run: onPhone('Lock PC, Sleep, Wake PC'), keys: 'sleep wake lock shutdown' },
       ] },
       { id: 'soon', name: 'New tools', hi: 'नए टूल', hue: HUE.soon, soon: true, tools: [
-        { id: 'exam', name: 'Exam forms', Icon: FileSignature, run: soon, keys: 'photo signature pdf resize form' },
         { id: 'rescue', name: 'Storage rescue', Icon: Eraser, run: soon, keys: 'space clean free backup' },
       ] },
       { id: 'setup', name: 'Set up', hi: 'सेटअप', hue: HUE.setup, hidden: true, tools: [

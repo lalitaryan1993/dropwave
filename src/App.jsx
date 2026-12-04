@@ -5,11 +5,12 @@ import {
   ShieldCheck, X, Pencil, Check, ArrowUpRight, ArrowDownLeft, Inbox, UploadCloud, QrCode, RefreshCw,
   Stethoscope, Loader2, Info, AlertTriangle, Sparkles, RotateCw, MessagesSquare, House, Command, BellRing,
   Send, FolderUp, ClipboardCopy, Phone, Video, MessageSquare, Smartphone, Palette, Download, Images, MessageSquareText, FolderTree,
-  Contact, LayoutGrid, Camera, Usb, Wifi, Globe2, Tv, ExternalLink, Printer, Heart,
+  Contact, LayoutGrid, Camera, Usb, Wifi, Globe2, Tv, ExternalLink, Printer, Heart, FileSignature,
 } from 'lucide-react';
 import { TvView } from './tv.jsx';
 import { PrintShopView, printChime } from './printshop.jsx';
 import { CollectView } from './collect.jsx';
+import { ExamView } from './exam.jsx';
 import { api, fmtSize } from './lib.js';
 import appIcon from '../electron/web/icon-192.png';
 import { Avatar, Button, DeviceCard, Radar, TransferRow, IncomingModal, AddDeviceModal, PhoneModal, SendToModal, Toasts } from './components.jsx';
@@ -249,6 +250,7 @@ export default function App() {
       go('nearby', 'Nearby devices', RadarIcon, 'Send files by drag and drop'),
       go('print', 'Print shop', Printer, 'Counter QR: customers send files to print'),
       go('collect', 'Wedding photos', Heart, 'Guests scan a QR and send photos in full quality'),
+      go('exam', 'Exam forms', FileSignature, 'Photo and signature at the exact KB and size, sign a PDF on the phone'),
       go('chats', 'Chats', MessagesSquare),
       go('activity', 'Activity', History, 'Everything sent and received'),
       go('settings', 'Settings', SettingsIcon),
@@ -416,6 +418,7 @@ export default function App() {
                 {view === 'tv' && <TvView toast={toast} />}
                 {view === 'print' && <PrintShopView toast={toast} />}
                 {view === 'collect' && <CollectView toast={toast} />}
+                {view === 'exam' && <ExamView toast={toast} onConnect={openConnect} />}
                 {view === 'apps' && <AppsView phones={phones} selected={homePhone} onSelect={setHomePhone} toast={toast} />}
                 {view === 'nearby' && (
                   <Nearby
@@ -458,7 +461,7 @@ export default function App() {
   );
 }
 
-const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect'];
+const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam'];
 
 function RailButton({ on, label, badge, onClick, children }) {
   return (

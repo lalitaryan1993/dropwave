@@ -27,6 +27,8 @@ reports/
 build/*.preview.png
 mobile/www/look.js
 mobile/www/vault.js
+mobile/www/exam.js
+mobile/www/examui.js
 mobile/www/fonts/
 site/hi/
 

@@ -448,6 +448,69 @@ class DropWavePlugin : Plugin() {
         call.resolve(JSObject().put("action", a ?: ""))
     }
 
+    // ---------- Exam forms: save a resized photo, and "My documents" (see MyDocs.kt) ----------
+
+    /** A resized exam photo / signature (JPEG, base64) into Pictures/DropWave. */
+    @PluginMethod
+    fun examSave(call: PluginCall) {
+        val name = call.getString("name", "photo.jpg")!!
+        val data = call.getString("data", "")!!
+        scope.launch {
+            try {
+                val bytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT)
+                if (bytes.isEmpty() || bytes.size > 20 * 1024 * 1024) throw IllegalArgumentException("Nothing to save")
+                MediaSaver.save(context, name, bytes.size.toLong(), bytes.inputStream())
+                call.resolve(JSObject().put("folder", MediaSaver.folderFor(MediaSaver.mimeOf(MediaSaver.cleanName(name)))))
+            } catch (e: Exception) { call.reject(e.message ?: "Couldn’t save") }
+        }
+    }
+
+    @PluginMethod
+    fun docsState(call: PluginCall) = call.resolve(JSObject().put("secure", MyDocs.secure(context)).put("unlocked", MyDocs.unlocked()))
+
+    @PluginMethod
+    fun docsUnlock(call: PluginCall) {
+        MyDocs.unlock(activity, call.getString("title", "My documents")!!, call.getString("subtitle", "")!!) { err ->
+            if (err == null) call.resolve(JSObject().put("ok", true)) else call.reject(err)
+        }
+    }
+
+    @PluginMethod
+    fun docsLock(call: PluginCall) { MyDocs.lock(context); call.resolve() }
+
+    /** All "My documents" calls: off the main thread, and refused while locked. */
+    private fun docs(call: PluginCall, fn: () -> JSObject) {
+        scope.launch { try { call.resolve(fn()) } catch (e: Exception) { call.reject(e.message ?: "Couldn’t do that") } }
+    }
+
+    @PluginMethod
+    fun docsList(call: PluginCall) = docs(call) { JSObject().put("items", MyDocs.list(context)) }
+
+    @PluginMethod
+    fun docsAdd(call: PluginCall) = docs(call) {
+        val item = MyDocs.add(context, call.getString("name", "Document")!!, call.getString("type", "application/octet-stream")!!,
+            call.getString("data", "")!!, call.getString("thumb", "")!!)
+        JSObject().put("item", item)
+    }
+
+    @PluginMethod
+    fun docsGet(call: PluginCall) = docs(call) {
+        val (item, bytes) = MyDocs.get(context, call.getString("id", "")!!)
+        JSObject().put("data", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)).put("type", item.optString("type")).put("name", item.optString("name"))
+    }
+
+    @PluginMethod
+    fun docsRename(call: PluginCall) = docs(call) { MyDocs.rename(context, call.getString("id", "")!!, call.getString("name", "")!!); JSObject() }
+
+    @PluginMethod
+    fun docsDelete(call: PluginCall) = docs(call) { MyDocs.delete(context, call.getString("id", "")!!); JSObject() }
+
+    @PluginMethod
+    fun docsOpen(call: PluginCall) = docs(call) { MyDocs.openWith(activity, call.getString("id", "")!!); JSObject() }
+
+    @PluginMethod
+    fun docsShare(call: PluginCall) = docs(call) { MyDocs.share(activity, call.getString("id", "")!!); JSObject() }
+
     @PluginMethod
     fun webcamSet(call: PluginCall) {
         val s = WebcamService.instance ?: return call.reject("The webcam is off")

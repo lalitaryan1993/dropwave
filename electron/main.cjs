@@ -278,6 +278,7 @@ function openMirror(p) {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
   });
   capture.open(p.id);
+  const wcId = w.webContents.id; // still known after 'closed', when webContents is gone
   const hash = `mirror=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.name)}${p.app ? `&app=1&phone=${encodeURIComponent(p.phone)}` : ''}`;
   if (DEV_URL) w.loadURL(`${DEV_URL}#${hash}`);
   else w.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { hash });
@@ -287,7 +288,7 @@ function openMirror(p) {
     mirrorWins.delete(p.id);
     capture.end(p.id);
     hotkeyWins.delete(w); syncHotkeys();
-    if (vcam?.owner === w.webContents.id) vcamStop();
+    if (vcam?.owner === wcId) vcamStop();
     const a = appWins.get(p.id);
     if (a) { appWins.delete(p.id); web?.endStream(a.token); try { a.child.kill(); } catch {} }
     else phoneHub?.mirrorStop(p.id);

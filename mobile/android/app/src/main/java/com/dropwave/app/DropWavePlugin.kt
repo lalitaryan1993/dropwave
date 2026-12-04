@@ -538,7 +538,7 @@ class DropWavePlugin : Plugin() {
     fun mirrorStart(call: PluginCall) {
         val base = call.getString("base", "")!!
         if (!(base.startsWith("http://") || base.startsWith("https://"))) return call.reject("No PC address")
-        MirrorService.pending = MirrorService.Request(base, call.getString("key", "")!!, call.getString("token", "")!!, call.getString("from", "")!!)
+        MirrorService.pending = MirrorService.Request(base, call.getString("key", "")!!, call.getString("token", "")!!, call.getString("from", "")!!, q = call.getString("q", "")!!.ifEmpty { null })
         val open = Intent(context, MirrorConsentActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (onScreen) {
             activity.startActivity(open)

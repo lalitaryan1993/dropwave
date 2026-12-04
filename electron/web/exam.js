@@ -392,7 +392,8 @@
     loadImage, sizeOf, turned: hasDom ? turned : null, render: hasDom ? render : null, exportFit: hasDom ? exportFit : null,
     signPad: hasDom ? signPad : null,
   };
-  // Always on the global too: Vite's build wraps this file as CommonJS, where `module` exists.
+  // Always set the global: the PC build (vite) wraps this file as CommonJS, where `module` exists too,
+  // and src/exam.jsx reads window.DWExam. Node tests use module.exports.
   root.DWExam = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

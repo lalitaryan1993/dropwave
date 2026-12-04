@@ -161,7 +161,7 @@ DropWave started as the fastest way to move files around the house, and it does 
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/readme/p-pcpc.png" alt="Drag and drop between PCs" /><br /><b>💻 PC ↔ PC drag & drop</b><br />PCs on the network find each other. Drop files <b>or whole folders</b> on a device card. No size limit, original quality.</td>
-<td width="33%" valign="top"><img src="docs/readme/p-mirror.png" alt="The phone's screen in a window on the PC" /><br /><b>📱 Phone screen on your PC</b><br />See the phone's screen in a window and use it with your <b>mouse and keyboard</b>: click, scroll, type, Back / Home, with the phone's sound.</td>
+<td width="33%" valign="top"><img src="docs/readme/p-mirror.png" alt="The phone's screen in a window on the PC" /><br /><b>📱 Phone screen on your PC</b><br />See the phone's screen in a window and use it with your <b>mouse and keyboard</b>: click, scroll, type, Back / Home, with the phone's sound. <b>Game capture</b> works like a capture card: fill the window with no black bars, 720p / 1080p / native at up to 120 fps, a low-latency game mode, a clean window for OBS, the picture as <b>DropWave Camera</b>, MP4 recording and "save the last 30 s".</td>
 <td width="33%" valign="top"><img src="docs/readme/p-calls.png" alt="Video call with screen sharing between PCs" /><br /><b>🎥 Video calls + screen share</b><br />Voice and video calls between PCs and phones. Share your screen, or ask to see another PC's screen, and talk while you work.</td>
 </tr>
 <tr>

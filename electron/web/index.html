@@ -529,6 +529,14 @@
         <div id="targets" class="targets"></div>
       </div>
 
+      <section class="cat" style="--tone:#c4562f">
+        <div class="cat-h"><i></i><span>Ghar</span></div>
+        <div class="tiles">
+          <button class="pbtn" id="gharCard" data-k="intercom announce khana tayyar sabko bolo family voice home"><svg class="i" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span>Intercom</span></button>
+          <button class="pbtn" id="boardCard" data-k="family board shopping list saman todo notes tv"><svg class="i" viewBox="0 0 24 24"><path d="M11 6h10M11 12h10M11 18h10"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Family board</span></button>
+        </div>
+      </section>
+
       <section class="cat" style="--tone:#e0663a">
         <div class="cat-h"><i></i><span>PC remote</span><button class="all hidden" type="button"><span class="a-more">See all</span><span class="a-less">Show less</span> <b class="n"></b></button></div>
         <div class="tiles">
@@ -795,7 +803,7 @@
       APP?.connected?.(d.pc?.name || pc.name);
       window.dwPhone?.connected();
     });
-    es.addEventListener('phone', (m) => { const c = JSON.parse(m.data); if (!window.DWExamUI?.command(c)) window.dwPhone?.command(c); });
+    es.addEventListener('phone', (m) => { const c = JSON.parse(m.data); if (!window.DWGharUI?.command(c) && !window.DWExamUI?.command(c)) window.dwPhone?.command(c); });
     es.addEventListener('peers', (m) => { peers = JSON.parse(m.data); renderTargets(); flushVault(); });
     es.addEventListener('offer', (m) => addOffer(JSON.parse(m.data)));
     es.addEventListener('text', (m) => addText(JSON.parse(m.data)));
@@ -866,6 +874,8 @@
   if (APP) { $('#codesCard').classList.remove('hidden'); $('#codesCard').addEventListener('click', () => window.DWCodes?.open()); $('#tabScan').classList.remove('hidden'); $('#tabScan').addEventListener('click', () => window.DWCodes?.open()); }
   if (APP) { $('#castCard').classList.remove('hidden'); $('#castCard').addEventListener('click', () => { location.href = 'cast.html'; }); }
   $('#examCard').addEventListener('click', () => window.DWExamUI?.open());
+  $('#gharCard').addEventListener('click', () => window.DWGharUI?.open('talk'));
+  $('#boardCard').addEventListener('click', () => window.DWGharUI?.open('board'));
   $('#lookBtn').addEventListener('click', () => window.DWLook?.open());
   $('#bandLook').addEventListener('click', () => window.DWLook?.open());
   if (APP) { $('#switchBtn').classList.remove('hidden'); $('#switchBtn').addEventListener('click', () => APP.switchPC()); }
@@ -1584,5 +1594,7 @@
 <script src="codes.js?v=1.12"></script>
 <script src="exam.js?v=1.16.0"></script>
 <script src="examui.js?v=1.16.0"></script>
+<script src="ghar.js?v=1.16.0"></script>
+<script src="gharui.js?v=1.16.0"></script>
 </body>
 </html>

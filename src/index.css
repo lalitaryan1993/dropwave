@@ -305,3 +305,32 @@ input[type="text"], input:not([type]) { user-select: text; }
 .wed-btn:hover { filter: brightness(1.08); }
 .wed-gold { background: var(--w-gold); color: #3b2306; }
 .wed-new { outline: 3px solid var(--w-gold); outline-offset: -3px; }
+
+/* ---- Ghar (home intercom and family board): terracotta, haldi and leaf on warm paper ---- */
+.ghar { --g-ink: #c4562f; --g-ink2: #e07a3f; --g-turmeric: #d99a0b; --g-leaf: #2f8a5f; --g-paper: #fffaf3; --g-paper2: #fbf1e4; --g-line: #f0e2cf; }
+.dark .ghar { --g-ink: #ef7d52; --g-ink2: #f39a5c; --g-turmeric: #f0b43c; --g-leaf: #4cbf8a; --g-paper: #1e1916; --g-paper2: #241d18; --g-line: #3a2e26; }
+.ghar-ink, .grad-bg.ghar-ink { background: linear-gradient(135deg, var(--g-ink), var(--g-ink2)); box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--g-ink) 80%, transparent); }
+.ghar-leaf { background: linear-gradient(135deg, var(--g-leaf), color-mix(in oklab, var(--g-leaf) 70%, #9ad04a)); }
+.ghar-hero { background:
+    radial-gradient(520px 200px at 100% 0%, color-mix(in oklab, var(--g-turmeric) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--g-paper), var(--g-paper2));
+  border: 1px solid var(--g-line); }
+.ghar-card { background: color-mix(in oklab, var(--raised) 82%, var(--g-paper)); border: 1px solid var(--g-line); }
+.ghar-phrase { background: var(--raised); border: 1px solid var(--g-line); transition: transform .12s, border-color .15s, box-shadow .15s; }
+.ghar-phrase:hover { border-color: color-mix(in oklab, var(--t) 55%, transparent); box-shadow: 0 10px 24px -16px color-mix(in oklab, var(--t) 90%, transparent); }
+.ghar-phrase:active { transform: scale(.97); }
+.ghar-phrase::after { content: ""; position: absolute; right: -18px; bottom: -18px; width: 64px; height: 64px; border-radius: 50%; background: color-mix(in oklab, var(--t) 9%, transparent); transition: transform .25s; }
+.ghar-phrase:hover::after { transform: scale(1.25); }
+.ghar-pi, .ghar-li { background: color-mix(in oklab, var(--t) 14%, transparent); color: var(--t); }
+.ghar-list { background: var(--raised); border: 1px solid var(--g-line); box-shadow: inset 0 3px 0 0 var(--t); }
+.ghar-wave { display: inline-flex; align-items: center; gap: 2px; height: 12px; }
+.ghar-wave i { display: block; width: 2.5px; border-radius: 2px; background: currentColor; opacity: .55; }
+.ghar-wave i.on { animation: gharWave .8s ease-in-out infinite alternate; opacity: .9; }
+@keyframes gharWave { from { transform: scaleY(.4); } to { transform: scaleY(1.15); } }
+.ghar-rec { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: gharBlink 1s steps(2) infinite; }
+@keyframes gharBlink { 50% { opacity: .2; } }
+.ghar-pop { background: linear-gradient(180deg, var(--g-paper), var(--raised)); border: 1px solid var(--g-line); box-shadow: 0 40px 80px -30px rgba(40, 20, 10, .55); }
+.ghar-pop::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: linear-gradient(90deg, var(--g-ink), var(--g-turmeric), var(--g-leaf)); }
+.ghar-ring { background: var(--t); box-shadow: 0 0 0 8px color-mix(in oklab, var(--t) 18%, transparent), 0 0 0 16px color-mix(in oklab, var(--t) 8%, transparent); animation: gharRing 1.6s ease-out 2; }
+@keyframes gharRing { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--t) 45%, transparent), 0 0 0 0 color-mix(in oklab, var(--t) 20%, transparent); } 100% { box-shadow: 0 0 0 14px transparent, 0 0 0 28px transparent; } }
+@media (prefers-reduced-motion: reduce) { .ghar-ring, .ghar-wave i.on, .ghar-rec { animation: none; } }

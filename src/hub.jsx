@@ -6,15 +6,16 @@ import { motion } from 'motion/react';
 import {
   Search, Bell, Images, MessageSquareText, Contact, LayoutGrid, FolderTree, MonitorSmartphone, Video, Camera, BellRing,
   Send, MessagesSquare, FolderOpen, History, Plus, Tv, Cast, Printer, Store, MousePointer2, Grid2x2Plus, Mic, Power,
-  Heart, FileSignature, Eraser, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, BatteryCharging, ShieldCheck, Stethoscope, Sparkles, RotateCw,
+  Heart, FileSignature, Eraser, Megaphone, ListTodo, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, BatteryCharging, ShieldCheck, Stethoscope, Sparkles, RotateCw,
 } from 'lucide-react';
 import { api, timeAgo } from './lib.js';
 import { Avatar } from './components.jsx';
+import { GharGlance } from './ghar.jsx';
 
 const err = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
 // Category colours: fixed hues so a tool is always the same colour, in every style and accent.
-const HUE = { phone: '#2f6bff', share: '#0ea37a', tv: '#7a4dff', work: '#d4930b', remote: '#e0663a', soon: '#c27a00', setup: '#64748b' };
+const HUE = { home: '#c4562f', phone: '#2f6bff', share: '#0ea37a', tv: '#7a4dff', work: '#d4930b', remote: '#e0663a', soon: '#c27a00', setup: '#64748b' };
 
 /** Every tool on Home, in groups. `go` = a page in the app, `run` = an action. */
 export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, onCheck, toast }) {
@@ -24,6 +25,10 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
     const onPhone = (where) => () => toast(`On your phone: DropWave › ${where}`);
     const soon = () => toast('Coming soon. Tell us what you need on GitHub.');
     return [
+      { id: 'home', name: 'Ghar', hi: 'घर', hue: HUE.home, tools: [
+        { id: 'intercom', name: 'Intercom', Icon: Megaphone, go: 'ghar', keys: 'ghar announce khana tayyar sabko bolo family call everyone voice' },
+        { id: 'board', name: 'Family board', Icon: ListTodo, go: 'ghar', keys: 'shopping list saman todo notes family tv board' },
+      ] },
       { id: 'phone', name: 'Phone on PC', hi: 'फ़ोन, PC पर', hue: HUE.phone, tools: [
         { id: 'phone', name: 'My phone', Icon: Smartphone, go: 'phone', keys: 'home dashboard battery music notifications' },
         { id: 'photos', name: 'Photos', Icon: Images, go: 'photos', keys: 'gallery pictures videos backup' },
@@ -207,6 +212,7 @@ export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConne
           {update && <UpdateCard update={update} />}
           {phone ? <PhoneGlance phone={phone} onOpen={() => onGo('phone')} /> : <ConnectCard onConnect={onConnect} />}
           {phone && <LatestNotifs phone={phone} onAll={() => onGo('phone')} />}
+          <GharGlance onOpen={() => onGo('ghar')} toast={toast} />
           {printNew > 0 && (
             <button onClick={() => onGo('print')} className="no-drag hub-band flex w-full items-center gap-3 overflow-hidden rounded-[20px] p-4 text-left">
               <span className="relative z-[1] grid h-10 w-10 place-items-center rounded-[13px] bg-white/10 text-[#ffd27a]"><Store className="h-5 w-5" /></span>

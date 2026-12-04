@@ -392,6 +392,7 @@
     loadImage, sizeOf, turned: hasDom ? turned : null, render: hasDom ? render : null, exportFit: hasDom ? exportFit : null,
     signPad: hasDom ? signPad : null,
   };
+  // Always on the global too: Vite's build wraps this file as CommonJS, where `module` exists.
+  root.DWExam = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.DWExam = api;
 })(typeof window !== 'undefined' ? window : globalThis);

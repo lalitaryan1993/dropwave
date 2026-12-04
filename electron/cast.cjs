@@ -351,4 +351,4 @@ class CastHub extends EventEmitter {
   stop() { this.find(false); this.disconnect(true); try { this.server?.close(); } catch {} this.server = null; }
 }
 
-module.exports = { CastHub };
+module.exports = { CastHub, query, parse, DWTV };

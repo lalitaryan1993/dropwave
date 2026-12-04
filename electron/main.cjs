@@ -19,6 +19,7 @@ const { setupDocs } = require('./docs.cjs');
 const { setupPrintShop } = require('./printshop.cjs');
 const { setupCollector } = require('./collector.cjs');
 const { setupExam } = require('./exam.cjs');
+const { setupGhar } = require('./ghar.cjs');
 const { Flow } = require('./flow.cjs');
 const clip = require('./clip.cjs');
 
@@ -62,6 +63,7 @@ let web = null;
 let printShop = null; // Print shop (printshop.cjs)
 let collector = null; // Wedding / function photos (collector.cjs)
 let exam = null; // Exam / government form helper (exam.cjs)
+let ghar = null; // Home intercom and family board (ghar.cjs)
 let webError = null;
 let usb = null; // USB cable link (adb reverse), started when settings.usb is on
 let quitting = false;
@@ -619,7 +621,7 @@ async function startWeb() {
     dropFile: (token, f) => collector?.onFile(token, f) || { dup: false },
   });
   w.on('clients', (list) => { push('peers', allPeers()); phoneHub.sync(list); vaultSoon(); });
-  w.on('phone', (m) => (m.type === 'sign' ? exam?.gotSign(m) : phoneHub.handle(m)));
+  w.on('phone', (m) => (m.type === 'sign' ? exam?.gotSign(m) : m.type === 'ghar' ? ghar?.onPhone(m) : phoneHub.handle(m)));
   w.on('transfer', handleTransfer);
   w.on('text', handleText);
   w.on('rtc', handleRtc);
@@ -714,6 +716,7 @@ async function startEngine() {
   engine.on('transfer', handleTransfer);
   engine.on('text', handleText);
   engine.on('rtc', handleRtc);
+  engine.on('ghar', (m) => ghar?.onPeer(m));
   startFlow();
 
   try {
@@ -1313,6 +1316,9 @@ app.whenReady().then(async () => {
   collector.register();
   exam = setupExam({ web: () => web, push, settings: () => settings });
   exam.register();
+  ghar = setupGhar({ web: () => web, engine: () => engine, push, notify, settings: () => settings, load, save,
+    focused: () => !!win && win.isVisible() && win.isFocused() });
+  ghar.register();
   registerIpc();
   await startEngine();
   usb = new UsbLink({ dir: app.getPath('userData'), ports: () => (web ? [web.port, web.tlsInfo?.port] : []) });
@@ -1321,6 +1327,7 @@ app.whenReady().then(async () => {
   await startWeb();
   printShop.begin();
   collector.begin();
+  ghar.start();
   if (settings.usb) usb.start();
   const startupSend = pathsFromArgv(process.argv);
   if (startupSend.length) pendingSend = startupSend; // picked up by the UI via send:pending
@@ -1329,7 +1336,7 @@ app.whenReady().then(async () => {
   createTray();
 });
 
-app.on('before-quit', () => { quitting = true; vcamStop(); controlOn = false; remoteInput.stop(); phoneHub?.stop(); usb?.stop(); });
+app.on('before-quit', () => { quitting = true; vcamStop(); controlOn = false; remoteInput.stop(); phoneHub?.stop(); usb?.stop(); ghar?.stop(); });
 app.on('will-quit', (e) => {
   if (engine || web) {
     e.preventDefault();

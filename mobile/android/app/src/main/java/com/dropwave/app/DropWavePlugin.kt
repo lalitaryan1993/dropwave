@@ -1154,6 +1154,10 @@ class DropWavePlugin : Plugin() {
     @PluginMethod
     fun tvHostAnswer(call: PluginCall) { TvHost.answer(call.getInt("id", 0)!!, call.getString("sdp"), call.getString("error")); call.resolve() }
 
+    /** The family board the PC last sent to this TV (JSON text), or null. */
+    @PluginMethod
+    fun tvGharBoard(call: PluginCall) = call.resolve(JSObject().put("board", Ghar.board(context) ?: JSONObject.NULL))
+
     /** DropWave TVs on this Wi-Fi (for "Phone screen on TV"). */
     @PluginMethod
     fun tvScreensFind(call: PluginCall) { TvHost.discover(context, (call.getInt("ms", 2500) ?: 2500).toLong()) { call.resolve(JSObject().put("tvs", JSArray(it))) } }

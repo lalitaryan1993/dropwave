@@ -211,6 +211,12 @@ contextBridge.exposeInMainWorld('dropwave', {
   examShow: (p) => ipcRenderer.invoke('exam:show', p),
   examOpenFile: (p) => ipcRenderer.invoke('exam:openFile', p),
   onExamSign: on('exam-sign'),
+  gharState: () => ipcRenderer.invoke('ghar:state'),
+  gharAnnounce: (a) => ipcRenderer.invoke('ghar:announce', a),
+  gharBoard: (op) => ipcRenderer.invoke('ghar:board', op),
+  gharVoice: (id) => ipcRenderer.invoke('ghar:voice', id),
+  gharFindTvs: () => ipcRenderer.invoke('ghar:findTvs'),
+  onGhar: on('ghar'),
 
   onPeers: on('peers'),
   onTransfer: on('transfer'),

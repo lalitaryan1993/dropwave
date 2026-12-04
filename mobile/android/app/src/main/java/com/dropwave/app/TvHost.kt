@@ -166,6 +166,22 @@ object TvHost {
                 TvMirrorActivity.play(ctx, body, from)
                 reply(out, 200, "{}")
             }
+            // Ghar (home) intercom and family board, from the PC on the home Wi-Fi. Text and a short voice clip only.
+            method == "POST" && (path == "/ghar/announce" || path == "/ghar/board") -> {
+                val len = headers["content-length"]?.toIntOrNull() ?: 0
+                if (len <= 0 || len > 1_500_000) return reply(out, 400, "{\"error\":\"Bad request\"}")
+                val body = ByteArray(len); var got = 0
+                while (got < len) { val n = input.read(body, got, len - got); if (n < 0) break; got += n }
+                val text = String(body, 0, got)
+                val req = runCatching { JSONObject(text) }.getOrNull() ?: return reply(out, 400, "{\"error\":\"Bad request\"}")
+                if (path == "/ghar/board") {
+                    Ghar.saveBoard(ctx, text)
+                    DropWavePlugin.emitOnly("tvhost", JSObject().put("type", "board").put("data", text))
+                } else if (visible && pageReady) {
+                    DropWavePlugin.emitOnly("tvhost", JSObject().put("type", "announce").put("data", text))
+                } else Ghar.showOnTv(ctx, req)
+                reply(out, 200, "{}")
+            }
             method == "POST" && path == "/rtc/stop" -> { DropWavePlugin.emitOnly("tvhost", JSObject().put("type", "stop")); reply(out, 200, "{}") }
             else -> reply(out, 404, "{\"error\":\"Not found\"}")
         }

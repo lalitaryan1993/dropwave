@@ -56,6 +56,7 @@ export function WebcamApp() {
   const [vcam, setVcam] = useState({ status: null, on: false, busy: false });
   const view = useRef({ rot: 0, mirrored: false, on: false });
   const pushVcam = useRef(null);
+  const vcamOwner = useRef(null);
 
   useEffect(() => { document.title = `${name} camera · DropWave`; document.documentElement.classList.add('dark'); }, [name]);
   useEffect(() => save('flip', flip), [flip]);
@@ -122,7 +123,8 @@ export function WebcamApp() {
   // The Windows camera ("DropWave Camera"): what this window shows, at most 30 times a second.
   useEffect(() => {
     api.vcamStatus().then((s) => setVcam((v) => ({ ...v, ...s })));
-    const off = api.onVcam((s) => setVcam((v) => ({ ...v, ...s })));
+    // Another window (a phone screen in game capture) may feed the camera now: then it's off here.
+    const off = api.onVcam((s) => setVcam((v) => ({ ...v, ...s, on: !!s.on && (s.owner == null || vcamOwner.current == null || s.owner === vcamOwner.current) })));
     const oc = new OffscreenCanvas(VW, VH);
     const g = oc.getContext('2d', { willReadFrequently: true });
     const nv12 = new Uint8Array(VW * VH * 3 / 2);
@@ -155,6 +157,7 @@ export function WebcamApp() {
       s = await api.vcamInstall();
     }
     if (s.status === 'installed') s = await api.vcamStart();
+    vcamOwner.current = s.owner ?? null;
     setVcam({ ...s, busy: false });
     if (s.on) flash('In Zoom, Meet or Teams, pick “DropWave Camera”');
     else flash({ unsupported: 'Needs Windows 11', missing: 'This build has no camera driver', 'not-installed': 'DropWave Camera wasn’t added' }[s.status] || s.error || 'Couldn’t start DropWave Camera');

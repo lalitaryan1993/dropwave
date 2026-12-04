@@ -305,3 +305,12 @@ input[type="text"], input:not([type]) { user-select: text; }
 .wed-btn:hover { filter: brightness(1.08); }
 .wed-gold { background: var(--w-gold); color: #3b2306; }
 .wed-new { outline: 3px solid var(--w-gold); outline-offset: -3px; }
+
+/* Game capture sheet (phone screen window) */
+.dw-range { -webkit-appearance: none; appearance: none; height: 18px; background: transparent; cursor: pointer; }
+.dw-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: rgb(255 255 255 / 0.14); }
+.dw-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.5); }
+.dw-range:focus-visible::-webkit-slider-thumb { outline: 2px solid #3ddc97; outline-offset: 2px; }
+.dw-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.15) transparent; }
+aside kbd { font-family: inherit; font-size: 11px; font-weight: 600; color: rgb(255 255 255 / 0.8); }
+.dw-hide-cursor, .dw-hide-cursor * { cursor: none !important; }

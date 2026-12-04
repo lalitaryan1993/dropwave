@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, Tray, Menu, Notification, nativeImage, nativeTheme, clipboard, session, desktopCapturer } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Tray, Menu, Notification, nativeImage, nativeTheme, clipboard, session, desktopCapturer, globalShortcut } = require('electron');
 
 // Calls/screen sharing stay on the local network: offer real LAN addresses instead of
 // mDNS ".local" names, which some phones can't resolve.
@@ -239,17 +239,45 @@ function openPlayer(src, name, local) {
 
 // ---- phone screen windows (one per phone) ----
 const mirrorWins = new Map(); // phone id -> BrowserWindow
+// Game capture (recording, replay buffer) for the phone screen windows: see capture.cjs.
+const capture = require('./capture.cjs').createCapture({
+  dir: () => path.join(settings.saveDir, 'Phone', 'Captures'),
+  push: (id, s) => { const w = mirrorWins.get(id); if (w && !w.isDestroyed()) w.webContents.send('capture-state', s); },
+  askKey: (id) => web?.mirrorSend(id, { t: 'key' }),
+});
+const mirrorIdOf = (sender) => { for (const [id, w] of mirrorWins) if (!w.isDestroyed() && w.webContents === sender) return id; return null; };
+// Ctrl+Alt+R record, Ctrl+Alt+B save replay, Ctrl+Alt+S screenshot: work while the game has the focus.
+// On while a phone screen window is in capture mode; they go to the last one that asked.
+const hotkeyWins = new Set();
+let hotkeysOn = false;
+function syncHotkeys() {
+  for (const w of [...hotkeyWins]) if (w.isDestroyed()) hotkeyWins.delete(w);
+  const want = hotkeyWins.size > 0;
+  if (want === hotkeysOn) return;
+  hotkeysOn = want;
+  const keys = { 'CommandOrControl+Alt+R': 'record', 'CommandOrControl+Alt+B': 'replay', 'CommandOrControl+Alt+S': 'shot' };
+  for (const [acc, action] of Object.entries(keys)) {
+    if (!want) { try { globalShortcut.unregister(acc); } catch {} continue; }
+    try {
+      globalShortcut.register(acc, () => {
+        const w = [...hotkeyWins].pop();
+        if (w && !w.isDestroyed()) w.webContents.send('capture-hotkey', action);
+      });
+    } catch {}
+  }
+}
 function openMirror(p) {
   const old = mirrorWins.get(p.id);
   if (old && !old.isDestroyed()) { old.show(); old.focus(); return; }
-  const c = themeColors();
+  // No system frame: the window draws its own title bar and buttons, so capture mode can hide all of
+  // them and OBS's Window Capture gets the picture only.
   const w = new BrowserWindow({
-    width: 430, height: 880, minWidth: 260, minHeight: 360,
+    width: 430, height: 880, minWidth: 260, minHeight: 300,
     backgroundColor: '#05060a', title: `${p.name} · DropWave`, icon: iconPath(),
-    titleBarStyle: 'hidden', titleBarOverlay: { color: '#05060a', symbolColor: '#e6e8f0', height: 40 },
+    frame: false, thickFrame: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
   });
-  void c;
+  capture.open(p.id);
   const hash = `mirror=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.name)}${p.app ? `&app=1&phone=${encodeURIComponent(p.phone)}` : ''}`;
   if (DEV_URL) w.loadURL(`${DEV_URL}#${hash}`);
   else w.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { hash });
@@ -257,6 +285,9 @@ function openMirror(p) {
   mirrorWins.set(p.id, w);
   w.on('closed', () => {
     mirrorWins.delete(p.id);
+    capture.end(p.id);
+    hotkeyWins.delete(w); syncHotkeys();
+    if (vcam?.owner === w.webContents.id) vcamStop();
     const a = appWins.get(p.id);
     if (a) { appWins.delete(p.id); web?.endStream(a.token); try { a.child.kill(); } catch {} }
     else phoneHub?.mirrorStop(p.id);
@@ -281,7 +312,7 @@ function appWindowStart(phoneId, pkg, label) {
   const token = crypto.randomBytes(16).toString('hex');
   web.allowMirror(token, {
     clientId: id, loopback: true,
-    onFrame: (type, pts, data) => { if (process.env.DROPWAVE_DEBUG && (dbgFrames = (dbgFrames || 0) + 1) % 60 === 1) console.log('[appwin] frame', type, data.length, dbgFrames); sendFrame(mirrorWins.get(id), type, pts, data); },
+    onFrame: (type, pts, data) => { if (process.env.DROPWAVE_DEBUG && (dbgFrames = (dbgFrames || 0) + 1) % 60 === 1) console.log('[appwin] frame', type, data.length, dbgFrames); sendFrame(mirrorWins.get(id), type, pts, data); capture.video(id, type, pts, data); },
     onEnd: () => { if (process.env.DROPWAVE_DEBUG) console.log('[appwin] stream ended'); mirrorStateTo(id, { state: 'off' }); },
   });
   openMirror({ id, name: label || pkg, app: true, phone: phoneId });
@@ -346,19 +377,20 @@ function vcamInstall() {
     require('node:child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { windowsHide: true, timeout: 120000 }, () => resolve(vcamStatus()));
   });
 }
-function vcamStart() {
+// One "DropWave Camera" for the PC: the window that turned it on last feeds it (webcam or phone screen).
+function vcamStart(owner) {
   const exe = vcamExe();
   if (!exe) return Promise.resolve({ status: 'missing', on: false });
-  if (vcam) return Promise.resolve({ status: 'installed', on: vcam.ready });
+  if (vcam) { if (owner != null) vcam.owner = owner; vcamPush({ status: 'installed', on: vcam.ready, owner: vcam.owner }); return Promise.resolve({ status: 'installed', on: vcam.ready, owner: vcam.owner }); }
   return new Promise((resolve) => {
     const child = spawn(exe, ['run'], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
-    vcam = { child, ready: false };
+    vcam = { child, ready: false, owner };
     let out = '';
     let answered = false;
     const answer = (r) => { if (!answered) { answered = true; resolve(r); vcamPush(r); } };
     child.stdout.on('data', (b) => {
       out += b;
-      if (out.includes('ready')) { vcam && (vcam.ready = true); answer({ status: 'installed', on: true }); }
+      if (out.includes('ready')) { vcam && (vcam.ready = true); answer({ status: 'installed', on: true, owner }); }
       else if (out.includes('error')) answer({ status: /not-installed/.test(out) ? 'not-installed' : /unsupported/.test(out) ? 'unsupported' : 'error', on: false, error: out.trim().slice(0, 200) });
     });
     child.stdin.on('error', () => {});
@@ -367,8 +399,9 @@ function vcamStart() {
   });
 }
 function vcamStop() { if (vcam) { try { vcam.child.stdin.end(); } catch {} setTimeout(() => { try { vcam?.child.kill(); } catch {} }, 3000); } }
-function vcamFrame(data) {
+function vcamFrame(data, from) {
   if (!vcam?.ready || !data || data.byteLength !== VCAM_FRAME) return;
+  if (from != null && vcam.owner != null && from !== vcam.owner) return; // another window feeds it now
   const s = vcam.child.stdin;
   if (s.writableLength > VCAM_FRAME * 2) return; // the helper is behind: drop this one
   const h = Buffer.alloc(4); h.writeUInt32LE(VCAM_FRAME, 0);
@@ -990,6 +1023,47 @@ function registerIpc() {
   });
   ipcMain.handle('appwin:start', (_e, phoneId, pkg, label) => appWindowStart(String(phoneId), String(pkg), String(label || '')));
   ipcMain.handle('mirror:stop', (_e, id) => phoneHub.mirrorStop(String(id)));
+  // ---- game capture (phone screen window) ----
+  const capId = (e) => { const id = mirrorIdOf(e.sender); if (!id) throw new Error('Not a phone screen window'); return id; };
+  // Stream quality: saved for next time and sent to a phone that is streaming now (newer phones change on the fly).
+  ipcMain.handle('mirror:quality', (e, q) => {
+    const C = require('./capture-core.js');
+    const r = C.streamRequest(q || {});
+    settings.mirrorQuality = r; save('settings.json', settings);
+    const id = mirrorIdOf(e.sender);
+    return { live: !!(id && web?.mirrorSend(id, { t: 'quality', s: JSON.stringify(r) })), quality: r };
+  });
+  ipcMain.on('mirror:key', (e) => { const id = mirrorIdOf(e.sender); if (id) web?.mirrorSend(id, { t: 'key' }); });
+  ipcMain.on('mirror:probe', (e, n) => { const id = mirrorIdOf(e.sender); if (id) web?.mirrorSend(id, { t: 'probe', s: String(Number(n) || 0) }); });
+  ipcMain.handle('cap:state', (e) => capture.state(capId(e)));
+  ipcMain.handle('cap:rec', (e, on, name) => {
+    const id = capId(e);
+    return on ? capture.recStart(id, String(name || 'Phone')) : capture.recStop(id);
+  });
+  ipcMain.handle('cap:replay', (e, seconds) => capture.replay(capId(e), seconds));
+  ipcMain.handle('cap:replay-save', (e, name) => capture.saveReplay(capId(e), String(name || 'Phone')));
+  ipcMain.on('cap:audio-config', (e, cfg) => { const id = mirrorIdOf(e.sender); if (id) capture.audioConfig(id, cfg); });
+  ipcMain.on('cap:audio', (e, data, pts, dur) => { const id = mirrorIdOf(e.sender); if (id) capture.audio(id, data, Number(pts) || 0, Number(dur) || 0); });
+  ipcMain.on('cap:hotkeys', (e, on) => {
+    const w = BrowserWindow.fromWebContents(e.sender);
+    if (!w) return;
+    hotkeyWins.delete(w); if (on) hotkeyWins.add(w);
+    syncHotkeys();
+  });
+  // The phone screen window's own title bar buttons, full screen and exact sizes (for OBS).
+  ipcMain.handle('win:ctl', (e, what, a, b) => {
+    const w = BrowserWindow.fromWebContents(e.sender);
+    if (!w || w === win) return null;
+    if (what === 'min') w.minimize();
+    else if (what === 'max') { if (w.isMaximized()) w.unmaximize(); else w.maximize(); }
+    else if (what === 'close') w.close();
+    else if (what === 'full') w.setFullScreen(a == null ? !w.isFullScreen() : !!a);
+    else if (what === 'size') {
+      const W = Math.round(Number(a)), H = Math.round(Number(b));
+      if (W >= 200 && H >= 150 && W <= 7680 && H <= 4320) { if (w.isFullScreen()) w.setFullScreen(false); if (w.isMaximized()) w.unmaximize(); w.setContentSize(W, H); w.center(); }
+    }
+    return { full: w.isFullScreen(), max: w.isMaximized(), top: w.isAlwaysOnTop() };
+  });
   ipcMain.handle('webcam:start', (_e, id, front) => phoneHub.webcamStart(String(id), !!front));
   ipcMain.handle('webcam:stop', (_e, id) => phoneHub.webcamStop(String(id)));
   ipcMain.handle('scan:start', (_e, id) => phoneHub.scanStart(String(id)));
@@ -1036,9 +1110,9 @@ function registerIpc() {
     return usb.radios(d.serial);
   });
   ipcMain.handle('vcam:install', () => vcamInstall());
-  ipcMain.handle('vcam:start', () => vcamStart());
-  ipcMain.handle('vcam:stop', () => { vcamStop(); return { on: false }; });
-  ipcMain.on('vcam:frame', (_e, data) => vcamFrame(data));
+  ipcMain.handle('vcam:start', (e) => vcamStart(e.sender.id));
+  ipcMain.handle('vcam:stop', (e) => { if (!vcam || vcam.owner == null || vcam.owner === e.sender.id) vcamStop(); return { on: false }; });
+  ipcMain.on('vcam:frame', (e, data) => vcamFrame(data, e.sender.id));
   ipcMain.handle('win:top', (e, on) => { const w = BrowserWindow.fromWebContents(e.sender); if (w && w !== win) w.setAlwaysOnTop(!!on, 'floating'); return !!on; });
   ipcMain.on('mirror:input', (_e, id, ev) => phoneHub.mirrorInput(String(id), ev));
   ipcMain.handle('mirror:shot', async (_e, name, dataUrl) => {
@@ -1293,7 +1367,9 @@ app.whenReady().then(async () => {
     camState: (id, s) => { const w = camWins.get(id); if (w && !w.isDestroyed()) w.webContents.send('mirror-state', s); },
     micFrame: (id, type, pts, data) => { if (win && !win.isDestroyed()) win.webContents.send('mic-frame', { id, type, data: Buffer.from(data) }); }, // a copy: a view into the socket's buffer doesn't reach the window
     micState: (id, s) => push('phone-mic', { id, ...s }),
-    mirrorFrame: (id, type, pts, data) => sendFrame(mirrorWins.get(id), type, pts, data),
+    mirrorFrame: (id, type, pts, data) => { sendFrame(mirrorWins.get(id), type, pts, data); capture.video(id, type, pts, data); },
+    // Always ask (newer phones then send stats and take changes live); the default is what the mirror always sent.
+    mirrorQuality: () => settings.mirrorQuality || { res: '720p', fps: 60, quality: 'balanced', game: false },
     mirrorState: (id, s) => { const w = mirrorWins.get(id); if (w && !w.isDestroyed()) w.webContents.send('mirror-state', s); },
     inputLog: process.env.DROPWAVE_INPUT_LOG,
     battery: pcBattery,

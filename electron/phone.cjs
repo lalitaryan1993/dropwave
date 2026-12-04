@@ -510,7 +510,9 @@ class PhoneHub {
       onFrame: (type, pts, data) => this.o.mirrorFrame(id, type, pts, data),
       onEnd: () => { p.mirror = 'off'; this.o.mirrorState(id, { state: 'off' }); this.#emit(p); },
     });
-    if (!this.o.web().sendPhone(id, { type: 'mirror-start', token })) throw new Error('The phone is not connected right now. Open DropWave on the phone.');
+    // The picture the PC wants (game capture settings); older phones ignore it and send 720p at 60.
+    const q = this.o.mirrorQuality?.() || null;
+    if (!this.o.web().sendPhone(id, { type: 'mirror-start', token, ...(q ? { q } : {}) })) throw new Error('The phone is not connected right now. Open DropWave on the phone.');
     p.mirror = 'asking';
     this.o.openMirror(p);
     this.o.mirrorState(id, { state: 'asking' });

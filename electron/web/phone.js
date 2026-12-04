@@ -434,7 +434,7 @@
         .then(() => P().toast(`Sending ${c.paths.length} file${c.paths.length > 1 ? 's' : ''} to ${P().pcName()}…`)).catch(() => P().toast('Couldn’t send the files'));
     } else if (c.type === 'mirror-start') {
       const app = window.DW_APP || {};
-      DW.mirrorStart({ token: String(c.token || ''), base: app.base || '', key: app.key || '', from: P().myId })
+      DW.mirrorStart({ token: String(c.token || ''), base: app.base || '', key: app.key || '', from: P().myId, q: c.q && typeof c.q === 'object' ? JSON.stringify(c.q) : '' })
         .then((r) => { if (!r?.prompted) P().toast(`Tap the notification to show this screen on ${P().pcName()}`); })
         .catch((e) => phone('mirror', { on: false, error: e?.message || 'Couldn’t start' }));
     } else if (c.type === 'camera') {

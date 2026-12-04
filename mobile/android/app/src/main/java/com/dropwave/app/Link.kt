@@ -262,7 +262,7 @@ object Link {
                 else Upload.file(app, a.first, a.second, "0", k.base, k.key, c.optString("token"), k.id)
             }
             "mirror-start" -> {
-                MirrorService.pending = MirrorService.Request(k.base, k.key, c.optString("token"), k.id)
+                MirrorService.pending = MirrorService.Request(k.base, k.key, c.optString("token"), k.id, q = c.optJSONObject("q")?.toString())
                 Launch.openOrNotify(app, Intent(app, MirrorConsentActivity::class.java), false, "Your PC wants to see this screen", "Tap to start showing it on the PC")
             }
             "mirror-stop" -> { MirrorService.pending = null; MirrorService.stop(app) }

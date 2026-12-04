@@ -5,13 +5,14 @@ import {
   ShieldCheck, X, Pencil, Check, ArrowUpRight, ArrowDownLeft, Inbox, UploadCloud, QrCode, RefreshCw,
   Stethoscope, Loader2, Info, AlertTriangle, Sparkles, RotateCw, MessagesSquare, House, Command, BellRing,
   Send, FolderUp, ClipboardCopy, Phone, Video, MessageSquare, Smartphone, Palette, Download, Images, MessageSquareText, FolderTree,
-  Contact, LayoutGrid, Camera, Usb, Wifi, Globe2, Tv, ExternalLink, Printer, Heart, FileSignature, Megaphone,
+  Contact, LayoutGrid, Camera, Usb, Wifi, Globe2, Tv, ExternalLink, Printer, Heart, FileSignature, Megaphone, NotebookPen,
 } from 'lucide-react';
 import { TvView } from './tv.jsx';
 import { PrintShopView, printChime } from './printshop.jsx';
 import { CollectView } from './collect.jsx';
 import { ExamView } from './exam.jsx';
 import { GharView, GharAnnounceLayer } from './ghar.jsx';
+import { HisabView } from './hisab.jsx';
 import { api, fmtSize } from './lib.js';
 import appIcon from '../electron/web/icon-192.png';
 import { Avatar, Button, DeviceCard, Radar, TransferRow, IncomingModal, AddDeviceModal, PhoneModal, SendToModal, Toasts } from './components.jsx';
@@ -252,7 +253,8 @@ export default function App() {
       go('print', 'Print shop', Printer, 'Counter QR: customers send files to print'),
       go('collect', 'Wedding photos', Heart, 'Guests scan a QR and send photos in full quality'),
       go('exam', 'Exam forms', FileSignature, 'Photo and signature at the exact KB and size, sign a PDF on the phone'),
-      go('ghar', 'Ghar: intercom and family board', Megaphone, '“Khana tayyar hai” on every screen; one shopping list for the family'),
+      go('ghar', 'Family: intercom and family board', Megaphone, '“Food is ready” on every screen; one shopping list for the family'),
+      go('hisab', 'Daily register: milk, maid, newspaper', NotebookPen, 'Mark the days from the phone, print the month’s bill here'),
       go('chats', 'Chats', MessagesSquare),
       go('activity', 'Activity', History, 'Everything sent and received'),
       go('settings', 'Settings', SettingsIcon),
@@ -422,6 +424,7 @@ export default function App() {
                 {view === 'collect' && <CollectView toast={toast} />}
                 {view === 'exam' && <ExamView toast={toast} onConnect={openConnect} />}
                 {view === 'ghar' && <GharView toast={toast} />}
+                {view === 'hisab' && <HisabView toast={toast} />}
                 {view === 'apps' && <AppsView phones={phones} selected={homePhone} onSelect={setHomePhone} toast={toast} />}
                 {view === 'nearby' && (
                   <Nearby
@@ -465,7 +468,7 @@ export default function App() {
   );
 }
 
-const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar'];
+const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab'];
 
 function RailButton({ on, label, badge, onClick, children }) {
   return (

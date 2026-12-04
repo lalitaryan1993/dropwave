@@ -24,11 +24,15 @@ test('phrases are complete, unique and in Hindi and English', () => {
   assert.equal(G.phrase('food').hi, 'खाना तैयार है');
 });
 
-test('a ready-made phrase is shown in the chosen language with the other below', () => {
+test('a ready-made phrase is in the sender’s language (English by default), with English under other languages', () => {
   let r = G.cleanAnnounce({ phrase: 'food' });
-  assert.deepEqual([r.ok, r.a.text, r.a.alt, r.a.tone], [true, 'खाना तैयार है', 'Food is ready', 'food']);
-  r = G.cleanAnnounce({ phrase: 'door', lang: 'en' });
-  assert.deepEqual([r.a.text, r.a.alt, r.a.tone], ['Open the door', 'दरवाज़ा खोलो', 'alert']);
+  assert.deepEqual([r.ok, r.a.text, r.a.alt, r.a.tone], [true, 'Food is ready', '', 'food']);
+  r = G.cleanAnnounce({ phrase: 'food', lang: 'hi' });
+  assert.deepEqual([r.a.text, r.a.alt], ['खाना तैयार है', 'Food is ready']);
+  r = G.cleanAnnounce({ phrase: 'door', lang: 'xx' });
+  assert.deepEqual([r.a.text, r.a.alt, r.a.tone], ['Open the door', '', 'alert'], 'an unknown language falls back to English');
+  assert.equal(G.say(G.phrase('chai'), 'ta'), 'Tea is ready', 'a phrase without that language says it in English');
+  assert.deepEqual(G.LANGS.map((l) => l.id), ['en', 'hi']);
 });
 
 test('own words are trimmed, cut to 140 and stripped of control characters', () => {
@@ -145,7 +149,7 @@ test('a phone’s announcement reaches the other phones, this PC, a TV and the o
   await new Promise((r) => tv.listen(0, '127.0.0.1', r));
   h.g.tvs.tvs.set('127.0.0.1', { host: '127.0.0.1', port: tv.address().port, name: 'Living room TV', at: Date.now() });
   try {
-    await h.g.onPhone({ from: { id: 'mummy', name: 'Mummy’s phone', kind: 'phone' }, data: { op: 'announce', phrase: 'food', rid: 'r1' } });
+    await h.g.onPhone({ from: { id: 'mummy', name: 'Mummy’s phone', kind: 'phone' }, data: { op: 'announce', phrase: 'food', lang: 'hi', rid: 'r1' } });
     const reply = h.sent.find(([id, c]) => id === 'mummy' && c.type === 'ghar-reply');
     assert.ok(reply && reply[1].ok && reply[1].rid === 'r1');
     assert.equal(reply[1].reached, 4, 'Rinku’s phone, this PC, the TV, the study PC');

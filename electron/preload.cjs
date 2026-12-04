@@ -217,6 +217,11 @@ contextBridge.exposeInMainWorld('dropwave', {
   gharVoice: (id) => ipcRenderer.invoke('ghar:voice', id),
   gharFindTvs: () => ipcRenderer.invoke('ghar:findTvs'),
   onGhar: on('ghar'),
+  hisabState: () => ipcRenderer.invoke('hisab:state'),
+  hisabChange: (op) => ipcRenderer.invoke('hisab:change', op),
+  hisabPrint: (o) => ipcRenderer.invoke('hisab:print', o),
+  hisabPdf: (o) => ipcRenderer.invoke('hisab:pdf', o),
+  onHisab: on('hisab'),
 
   onPeers: on('peers'),
   onTransfer: on('transfer'),

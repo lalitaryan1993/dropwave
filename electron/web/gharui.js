@@ -169,10 +169,15 @@
   }
 
   // ---- state ----
-  let root = null, tab = 'talk', list = store.get('dw.ghar.list', 'shop'), lang = store.get('dw.ghar.lang', 'hi');
+  let root = null, tab = 'talk', list = store.get('dw.ghar.list', 'shop'), picked = store.get('dw.ghar.lang', null);
   let board = store.get('dw.ghar.board', null) || G.emptyBoard();
   let log = [], tvs = 0, sentId = '', sentN = 0, busy = '', undoItem = null, undoT = null;
   let rec = null, clip = null, draft = '';
+  // Announcements go out in the phone's language (Settings › Language); other languages also offer English.
+  const appLang = () => G.pageLang();
+  const sayLangs = () => G.LANGS.filter((l) => l.id === 'en' || l.id === appLang());
+  const langNow = () => (sayLangs().some((l) => l.id === picked) ? picked : appLang());
+  let lang = 'en';
   const canRecord = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 
   function open(where) {
@@ -208,10 +213,11 @@
 
   // ---- render ----
   function render() {
+    lang = langNow();
     if (!root) return;
     const counts = Object.fromEntries(Object.keys(G.LISTS).map((k) => [k, board.items.filter((x) => x.list === k && !x.done).length]));
     root.innerHTML = `
-      <div class="dwg-hd"><button class="dwg-ib" data-a="close" aria-label="Back">${I(IC.back)}</button><h2>Ghar<small>घर</small></h2></div>
+      <div class="dwg-hd"><button class="dwg-ib" data-a="close" aria-label="Back">${I(IC.back)}</button><h2>Family</h2></div>
       <div class="dwg-seg" role="tablist">
         <button role="tab" data-tab="talk" aria-selected="${tab === 'talk'}">${I(IC.mega)}Intercom</button>
         <button role="tab" data-tab="board" aria-selected="${tab === 'board'}">${I(IC.list)}Family board${counts.shop ? ` · ${counts.shop}` : ''}</button>
@@ -240,16 +246,16 @@
     const sec = Math.floor((rec ? Date.now() - rec.t0 : clip?.ms || 0) / 1000);
     return `
       <div class="dwg-reach"><i></i><span>To every screen at home${tvs ? ` · ${tvs} TV${tvs > 1 ? 's' : ''}` : ''}</span>
-        <span class="dwg-lang" role="group" aria-label="Language"><button data-lang="hi" aria-pressed="${lang === 'hi'}">हिंदी</button><button data-lang="en" aria-pressed="${lang === 'en'}">English</button></span></div>
+        ${sayLangs().length > 1 ? `<span class="dwg-lang" role="group" aria-label="Language">${sayLangs().map((l) => `<button data-lang="${l.id}" aria-pressed="${lang === l.id}">${esc(l.name)}</button>`).join('')}</span>` : ''}</div>
       <div class="dwg-grid">${phrases.map((p) => `
         <button class="dwg-ph${sentId === p.id ? ' sent' : ''}" data-say="${p.id}" style="--t:${TONE[p.tone]}" ${busy ? 'disabled' : ''}>
           <span class="dwg-pi">${I(IC[p.icon] || IC.mega)}</span>
           ${sentId === p.id ? `<span class="dwg-ok">${I(IC.ok)}${sentN}</span>` : busy === p.id ? '<span class="dwg-ok" style="color:var(--faint)">…</span>' : ''}
-          <span><b>${esc(lang === 'hi' ? p.hi : p.en)}</b><small>${esc(lang === 'hi' ? p.en : p.hi)}</small></span>
+          <span><b>${esc(G.say(p, lang))}</b>${lang !== 'en' ? `<small>${esc(p.en)}</small>` : ''}</span>
         </button>`).join('')}</div>
       <div class="dwg-sec">Your own words</div>
       <div class="dwg-comp">
-        <textarea placeholder="Rinku, tuition ka time ho gaya…" maxlength="${G.MAX_TEXT}" enterkeyhint="send">${esc(draft)}</textarea>
+        <textarea placeholder="Dinner in 10 minutes…" maxlength="${G.MAX_TEXT}" enterkeyhint="send">${esc(draft)}</textarea>
         <div class="dwg-row">
           ${rec ? `<button class="dwg-btn rec" data-a="rec">${I(IC.stop)}0:${String(sec).padStart(2, '0')}</button>`
             : clip ? `<button class="dwg-play" data-a="clip">${I(IC.play)}Your voice · 0:${String(sec).padStart(2, '0')}</button><button class="dwg-ib" style="width:38px;height:38px;background:none" data-a="unclip" aria-label="Remove the voice clip">${I(IC.trash)}</button>`
@@ -261,7 +267,7 @@
       </div>
       ${log.length ? `<div class="dwg-sec">Just said</div><div>${log.slice(0, 6).map((x) => `
         <div class="dwg-log"><span class="dwg-av" style="background:hsl(${hue(x.from.name)} 55% 48%)">${esc((x.from.name || '?')[0].toUpperCase())}</span>
-          <span class="t"><b>${esc(x.text || 'Voice message')}</b><small>${esc(x.from.name)} · ${ago(x.at)}</small></span>
+          <span class="t"><b>${esc((G.phrase(x.phrase) ? G.say(G.phrase(x.phrase), appLang()) : x.text) || 'Voice message')}</b><small>${esc(x.from.name)} · ${ago(x.at)}</small></span>
           ${x.voice ? `<button class="dwg-play" data-voice="${esc(x.id)}">${I(IC.play)}${x.voiceMs ? `0:${String(Math.round(x.voiceMs / 1000)).padStart(2, '0')}` : 'Play'}</button>` : ''}</div>`).join('')}</div>` : ''}`;
   }
 
@@ -354,7 +360,7 @@
     const a = t.dataset.a;
     if (a === 'close') return close();
     if (t.dataset.tab) { tab = t.dataset.tab; return render(); }
-    if (t.dataset.lang) { lang = t.dataset.lang; store.set('dw.ghar.lang', lang); return render(); }
+    if (t.dataset.lang) { picked = t.dataset.lang; store.set('dw.ghar.lang', picked); return render(); }
     if (t.dataset.say) return say({ phrase: t.dataset.say }, t.dataset.say);
     if (a === 'rec') return rec ? stopRec() : startRec();
     if (a === 'clip') return play(clip.url, t);
@@ -371,7 +377,7 @@
     if (a === 'undo') { const it = undoItem; undoItem = null; if (it) change({ op: 'restore', item: it }); return render(); }
     if (a === 'clear') return change({ op: 'clearDone', list });
     if (a === 'share') {
-      const text = G.asText(board, 'shop', 'सामान की लिस्ट / Shopping list');
+      const text = G.asText(board, 'shop', G.LISTS.shop[appLang()] || G.LISTS.shop.en);
       if (navigator.share) navigator.share({ text }).catch(() => {});
       else { try { await navigator.clipboard.writeText(text); toast('Shopping list copied'); } catch { toast('Couldn’t copy'); } }
     }
@@ -399,11 +405,11 @@
     el.innerHTML = `
       <div class="dwga-ring">${I(IC[p?.icon] || IC.mega)}</div>
       <div class="dwga-from">${esc(a.from?.name || 'Someone')}</div>
-      <div class="dwga-text">${esc(a.text || 'Voice message')}</div>
-      ${a.alt ? `<div class="dwga-alt">${esc(a.alt)}</div>` : ''}
+      <div class="dwga-text">${esc((p ? G.say(p, appLang()) : a.text) || 'Voice message')}</div>
+      ${(p ? (appLang() !== 'en' ? p.en : '') : a.alt) ? `<div class="dwga-alt">${esc(p ? p.en : a.alt)}</div>` : ''}
       ${a.voice ? `<button class="dwg-play" data-v="1">${I(IC.play)}Play again</button>` : ''}
-      <div class="dwga-replies">${G.PHRASES.filter((x) => x.reply).map((x) => `<button data-r="${x.id}">${esc(x.hi)}</button>`).join('')}</div>
-      <button class="dwga-close">Theek hai · OK</button>`;
+      <div class="dwga-replies">${G.PHRASES.filter((x) => x.reply).map((x) => `<button data-r="${x.id}">${esc(G.say(x, appLang()))}</button>`).join('')}</div>
+      <button class="dwga-close">OK</button>`;
     document.body.appendChild(el);
     shown = el;
     const done = () => { el.remove(); if (shown === el) shown = null; player?.pause(); };
@@ -411,7 +417,7 @@
     el.querySelector('[data-v]')?.addEventListener('click', (e) => play(a.voice, e.currentTarget));
     el.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', async () => {
       b.classList.add('on');
-      try { await ask({ op: 'announce', phrase: b.dataset.r, lang: 'hi' }); setTimeout(done, 700); } catch (e) { b.classList.remove('on'); toast(e.message); }
+      try { await ask({ op: 'announce', phrase: b.dataset.r, lang: appLang() }); setTimeout(done, 700); } catch (e) { b.classList.remove('on'); toast(e.message); }
     }));
     const took = G.chime(a.tone, 0.7);
     try { navigator.vibrate?.([120, 80, 120]); } catch {}

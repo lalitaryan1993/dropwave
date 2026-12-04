@@ -6,11 +6,12 @@ import { motion } from 'motion/react';
 import {
   Search, Bell, Images, MessageSquareText, Contact, LayoutGrid, FolderTree, MonitorSmartphone, Video, Camera, BellRing,
   Send, MessagesSquare, FolderOpen, History, Plus, Tv, Cast, Printer, Store, MousePointer2, Grid2x2Plus, Mic, Power,
-  Heart, FileSignature, Eraser, Megaphone, ListTodo, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, BatteryCharging, ShieldCheck, Stethoscope, Sparkles, RotateCw,
+  Heart, FileSignature, Eraser, Megaphone, ListTodo, NotebookPen, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, BatteryCharging, ShieldCheck, Stethoscope, Sparkles, RotateCw,
 } from 'lucide-react';
 import { api, timeAgo } from './lib.js';
 import { Avatar } from './components.jsx';
 import { GharGlance } from './ghar.jsx';
+import { HisabGlance } from './hisab.jsx';
 
 const err = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
@@ -25,9 +26,10 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
     const onPhone = (where) => () => toast(`On your phone: DropWave › ${where}`);
     const soon = () => toast('Coming soon. Tell us what you need on GitHub.');
     return [
-      { id: 'home', name: 'Ghar', hi: 'घर', hue: HUE.home, tools: [
+      { id: 'home', name: 'Family', hue: HUE.home, tools: [
         { id: 'intercom', name: 'Intercom', Icon: Megaphone, go: 'ghar', keys: 'ghar announce khana tayyar sabko bolo family call everyone voice' },
         { id: 'board', name: 'Family board', Icon: ListTodo, go: 'ghar', keys: 'shopping list saman todo notes family tv board' },
+        { id: 'hisab', name: 'Daily register', Icon: NotebookPen, go: 'hisab', keys: 'hisab doodh milk maid kaamwali newspaper akhbaar water can tuition register bill month dairy' },
       ] },
       { id: 'phone', name: 'Phone on PC', hi: 'फ़ोन, PC पर', hue: HUE.phone, tools: [
         { id: 'phone', name: 'My phone', Icon: Smartphone, go: 'phone', keys: 'home dashboard battery music notifications' },
@@ -213,6 +215,7 @@ export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConne
           {phone ? <PhoneGlance phone={phone} onOpen={() => onGo('phone')} /> : <ConnectCard onConnect={onConnect} />}
           {phone && <LatestNotifs phone={phone} onAll={() => onGo('phone')} />}
           <GharGlance onOpen={() => onGo('ghar')} toast={toast} />
+          <HisabGlance onOpen={() => onGo('hisab')} />
           {printNew > 0 && (
             <button onClick={() => onGo('print')} className="no-drag hub-band flex w-full items-center gap-3 overflow-hidden rounded-[20px] p-4 text-left">
               <span className="relative z-[1] grid h-10 w-10 place-items-center rounded-[13px] bg-white/10 text-[#ffd27a]"><Store className="h-5 w-5" /></span>

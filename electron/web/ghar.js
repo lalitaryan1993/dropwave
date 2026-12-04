@@ -46,6 +46,13 @@
     return Math.floor((b * 3) / 4) - (u.endsWith('==') ? 2 : u.endsWith('=') ? 1 : 0);
   }
 
+  /** Languages the ready-made phrases come in. More are added here (a key on each phrase). */
+  const LANGS = [{ id: 'en', name: 'English' }, { id: 'hi', name: 'हिंदी' }];
+  /** A phrase in a language, English when it has none. */
+  const say = (p, lang) => (p && (p[lang] || p.en)) || '';
+  /** The page's language (DWTranslate), if the phrases have it. */
+  const pageLang = () => { const l = (typeof window !== 'undefined' && window.DWTranslate?.get?.()) || 'en'; return LANGS.some((x) => x.id === l) ? l : 'en'; };
+
   /**
    * Checks an announcement before it goes to every screen. Input: { phrase?, text?, lang?, voice?, voiceMs? }.
    * Returns { ok:true, a:{ phrase, text, alt, tone, voice, voiceMs } } or { ok:false, error }.
@@ -54,10 +61,12 @@
   function cleanAnnounce(input) {
     const o = input && typeof input === 'object' ? input : {};
     const p = phrase(o.phrase);
-    const lang = o.lang === 'en' ? 'en' : 'hi';
+    const lang = LANGS.some((l) => l.id === o.lang) ? o.lang : 'en';
     let text = clip(o.text, MAX_TEXT);
     let alt = '';
-    if (p && !text) { text = p[lang]; alt = p[lang === 'en' ? 'hi' : 'en']; }
+    // A ready-made phrase: in the sender's language, with English under it for the others.
+    // (Screens that know the phrase show it in their own language instead.)
+    if (p && !text) { text = say(p, lang); alt = lang !== 'en' ? p.en : ''; }
     let voice = null, voiceMs = 0;
     if (o.voice != null && o.voice !== '') {
       const v = String(o.voice);
@@ -209,5 +218,5 @@
     } catch { return 0; }
   }
 
-  return { PHRASES, TONES, TUNES, chime, MAX_TEXT, MAX_VOICE_MS, MAX_VOICE_BYTES, phrase, cleanAnnounce, dataUrlBytes, LISTS, emptyBoard, sanitizeBoard, applyOp, view, asText };
+  return { PHRASES, LANGS, say, pageLang, TONES, TUNES, chime, MAX_TEXT, MAX_VOICE_MS, MAX_VOICE_BYTES, phrase, cleanAnnounce, dataUrlBytes, LISTS, emptyBoard, sanitizeBoard, applyOp, view, asText };
 });

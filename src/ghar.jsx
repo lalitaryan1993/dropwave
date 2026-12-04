@@ -16,6 +16,18 @@ import { api, timeAgo, hueFor } from './lib.js';
 import { Button } from './components.jsx';
 
 const G = window.DWGhar;
+
+/** The app's language (Settings › Language), live. Hindi and later others come from translate.js. */
+export function useAppLang() {
+  const get = () => window.DWTranslate?.get?.() || 'en';
+  const [lang, setLang] = useState(get);
+  useEffect(() => {
+    const mo = new MutationObserver(() => setLang(get()));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    return () => mo.disconnect();
+  }, []);
+  return lang;
+}
 const clean = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -84,7 +96,11 @@ function VoiceButton({ id, url, ms, small }) {
 
 export function GharView({ toast }) {
   const [st, setSt] = useState(null);
-  const [lang, setLang] = useState(() => store.get('dw.ghar.lang', 'hi'));
+  const appLang = useAppLang();
+  // The language announcements go out in: the app's own; the choice only shows for other languages.
+  const [picked, setLang] = useState(() => store.get('dw.ghar.lang', null));
+  const sayLangs = G.LANGS.filter((l) => l.id === 'en' || l.id === appLang);
+  const lang = sayLangs.some((l) => l.id === picked) ? picked : (G.LANGS.some((l) => l.id === appLang) ? appLang : 'en');
   const [sent, setSent] = useState(null); // { key, reached }
   const [busy, setBusy] = useState('');
   const [text, setText] = useState('');
@@ -126,20 +142,20 @@ export function GharView({ toast }) {
       <div className="mx-auto max-w-[1180px] px-7 pb-10 pt-7">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-[22px] font-semibold tracking-tight">Ghar <span className="text-[15px] font-medium text-muted">घर</span></h1>
+            <h1 className="font-display text-[22px] font-semibold tracking-tight">Family</h1>
             <p className="mt-0.5 text-[13px] text-muted">Call everyone at home in one tap, and keep one shopping list for the whole family.</p>
           </div>
           <div className="flex items-center gap-3">
             <span className="hidden items-center gap-1.5 text-[12px] text-muted md:flex"><ShieldCheck className="h-3.5 w-3.5 text-good" /> Only on your home Wi-Fi</span>
-            <div role="radiogroup" aria-label="Language on the screens" className="flex rounded-xl border border-line bg-raised p-1">
-              {[['hi', 'हिंदी'], ['en', 'English']].map(([id, l]) => (
+            {sayLangs.length > 1 && <div role="radiogroup" aria-label="Language on the screens" className="flex rounded-xl border border-line bg-raised p-1">
+              {sayLangs.map(({ id, name: l }) => (
                 <button key={id} role="radio" aria-checked={lang === id} onClick={() => { setLang(id); store.set('dw.ghar.lang', id); }}
                   className={`no-drag relative h-8 rounded-lg px-3 text-[12.5px] font-semibold transition-colors ${lang === id ? 'text-white' : 'text-muted hover:text-fg'}`}>
                   {lang === id && <motion.span layoutId="ghar-lang" className="ghar-ink absolute inset-0 rounded-lg" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
                   <span className="relative">{l}</span>
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
         </div>
 
@@ -148,7 +164,7 @@ export function GharView({ toast }) {
           <div className="flex flex-wrap items-center gap-3 px-5 pb-1 pt-4">
             <span className="ghar-ink grid h-9 w-9 place-items-center rounded-xl text-white"><Megaphone className="h-[18px] w-[18px]" /></span>
             <div className="min-w-0 flex-1">
-              <div className="text-[15px] font-semibold">Intercom <span className="font-medium text-muted">· सबको बोलो</span></div>
+              <div className="text-[15px] font-semibold">Intercom</div>
               <Reach st={st} />
             </div>
           </div>
@@ -165,8 +181,8 @@ export function GharView({ toast }) {
                       {busy === p.id ? <Loader2 className="h-4 w-4 animate-spin text-muted" /> : done ? <span className="flex items-center gap-1 text-[11px] font-bold text-good"><Check className="h-3.5 w-3.5" />{sent.reached}</span> : null}
                     </span>
                     <span className="mt-2 block w-full">
-                      <b className="block truncate text-[14.5px] font-semibold leading-tight">{lang === 'hi' ? p.hi : p.en}</b>
-                      <small className="block truncate text-[11.5px] text-muted">{lang === 'hi' ? p.en : p.hi}</small>
+                      <b className="block truncate text-[14.5px] font-semibold leading-tight">{G.say(p, lang)}</b>
+                      {lang !== 'en' && <small className="block truncate text-[11.5px] text-muted">{p.en}</small>}
                     </span>
                   </button>
                 );
@@ -178,7 +194,7 @@ export function GharView({ toast }) {
                 <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.07em] text-faint">Your own words</div>
                 <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, G.MAX_TEXT))} rows={2}
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCustom(); } }}
-                  placeholder="Rinku, tuition ka time ho gaya…"
+                  placeholder="Dinner in 10 minutes…"
                   className="no-drag w-full resize-none rounded-xl border border-line bg-raised px-3 py-2 text-[14px] outline-none focus:border-[var(--g-ink)]" />
                 <div className="mt-2 flex items-center gap-2">
                   {rec.rec ? (
@@ -222,12 +238,13 @@ function Reach({ st }) {
 }
 
 function Recent({ log }) {
+  const appLang = useAppLang();
   if (!log.length) {
     return (
       <div className="ghar-card flex flex-1 flex-col items-center justify-center rounded-2xl p-4 text-center">
         <Sparkles className="mb-1.5 h-5 w-5 text-[var(--g-turmeric)]" />
         <div className="text-[13px] font-semibold">Nothing said yet</div>
-        <div className="text-[12px] text-muted">Tap “Khana tayyar hai” and every screen at home hears it.</div>
+        <div className="text-[12px] text-muted">Tap “Food is ready” and every screen at home hears it.</div>
       </div>
     );
   }
@@ -239,7 +256,7 @@ function Recent({ log }) {
           <li key={x.id} className="flex items-center gap-2.5 rounded-xl px-1.5 py-1">
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11.5px] font-bold text-white" style={{ background: `hsl(${hueFor(x.from.name)} 55% 50%)` }}>{(x.from.name || '?')[0].toUpperCase()}</span>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-semibold">{x.text || 'Voice message'}</div>
+              <div className="truncate text-[13px] font-semibold">{(x.phrase && G.phrase(x.phrase) ? G.say(G.phrase(x.phrase), appLang) : x.text) || 'Voice message'}</div>
               <div className="truncate text-[11px] text-muted">{x.from.name} · {timeAgo(x.at)}</div>
             </div>
             {x.voice && <VoiceButton id={x.id} ms={x.voiceMs} small />}
@@ -267,7 +284,7 @@ function Board({ st, setSt, toast }) {
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <span className="ghar-leaf grid h-9 w-9 place-items-center rounded-xl text-white"><ListTodo className="h-[18px] w-[18px]" /></span>
         <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-semibold">Family board <span className="font-medium text-muted">· घर का बोर्ड</span></div>
+          <div className="text-[15px] font-semibold">Family board</div>
           <div className="text-[12px] text-muted">Everyone at home can add and tick from their phone. The TV shows it big.{st?.tvs?.length ? ` On ${plural(st.tvs.length, 'TV')} now.` : ''}</div>
         </div>
         <AnimatePresence>
@@ -306,7 +323,6 @@ function ListCard({ k, board, op, remove }) {
         <span className="ghar-li grid h-8 w-8 place-items-center rounded-[10px]"><meta.Icon className="h-4 w-4" strokeWidth={2.1} /></span>
         <div className="min-w-0 flex-1">
           <b className="block text-[14px] font-semibold leading-tight">{L.en}</b>
-          <small className="block text-[11.5px] text-muted">{L.hi}</small>
         </div>
         <span className="rounded-full px-2 py-0.5 text-[11.5px] font-bold tabular" style={{ background: 'color-mix(in oklab, var(--t) 14%, transparent)', color: 'var(--t)' }}>{open}</span>
       </div>
@@ -353,6 +369,7 @@ function ListCard({ k, board, op, remove }) {
 // ================================================================================================
 
 export function GharAnnounceLayer() {
+  const appLang = useAppLang();
   const [a, setA] = useState(null);
   const [replied, setReplied] = useState('');
   const audio = useRef(null);
@@ -371,9 +388,13 @@ export function GharAnnounceLayer() {
   useEffect(() => { if (!a) return; const k = (e) => e.key === 'Escape' && close(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [a, close]);
   const reply = async (p) => {
     setReplied(p.id);
-    try { await api.gharAnnounce({ phrase: p.id, lang: 'hi' }); setTimeout(close, 900); } catch { setReplied(''); }
+    try { await api.gharAnnounce({ phrase: p.id, lang: G.pageLang() }); setTimeout(close, 900); } catch { setReplied(''); }
   };
   const Icon = (a && PHRASE_ICON[G.phrase(a.phrase)?.icon]) || Megaphone;
+  // A ready-made phrase shows in this PC's language, whatever language it was sent in.
+  const known = a && G.phrase(a.phrase);
+  const main = known ? G.say(known, appLang) : a?.text;
+  const sub = known ? (appLang !== 'en' ? known.en : '') : a?.alt;
   return (
     <AnimatePresence>
       {a && (
@@ -384,14 +405,14 @@ export function GharAnnounceLayer() {
             <button onClick={close} aria-label="Close" className="no-drag absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-[var(--line)]"><X className="h-4 w-4" /></button>
             <div className="ghar-ring mx-auto grid h-20 w-20 place-items-center rounded-full text-white"><Icon className="h-9 w-9" strokeWidth={2} /></div>
             <div className="mt-4 text-[13px] font-semibold text-muted">{a.from.name} <span className="font-normal">· {a.from.kind === 'computer' ? 'PC' : 'phone'}</span></div>
-            <div className="mt-1 font-display text-[34px] font-bold leading-tight tracking-tight">{a.text || 'Voice message'}</div>
-            {a.alt && <div className="mt-1 text-[15px] text-muted">{a.alt}</div>}
+            <div className="mt-1 font-display text-[34px] font-bold leading-tight tracking-tight">{main || 'Voice message'}</div>
+            {sub && <div className="mt-1 text-[15px] text-muted">{sub}</div>}
             {a.voice && <div className="mt-4 flex justify-center"><VoiceButton url={a.voice} ms={a.voiceMs} /></div>}
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               {G.PHRASES.filter((p) => p.reply).map((p) => (
                 <button key={p.id} onClick={() => reply(p)} disabled={!!replied}
                   className={`no-drag flex h-10 items-center gap-1.5 rounded-full border px-4 text-[13.5px] font-semibold transition ${replied === p.id ? 'border-transparent bg-[var(--good)] text-white' : 'border-line bg-raised hover:border-line-strong'}`}>
-                  {replied === p.id && <Check className="h-4 w-4" />}{p.hi} <span className="font-normal text-muted">{replied === p.id ? '' : `· ${p.en}`}</span>
+                  {replied === p.id && <Check className="h-4 w-4" />}{G.say(p, appLang)}
                 </button>
               ))}
             </div>
@@ -407,6 +428,7 @@ export function GharAnnounceLayer() {
 // ================================================================================================
 
 export function GharGlance({ onOpen, toast }) {
+  const appLang = useAppLang();
   const [st, setSt] = useState(null);
   const [sent, setSent] = useState('');
   useEffect(() => {
@@ -414,14 +436,14 @@ export function GharGlance({ onOpen, toast }) {
     return api.onGhar?.((m) => { if (m.type === 'board') setSt((s) => s && { ...s, board: m.board }); });
   }, []);
   const say = async (p) => {
-    try { const r = await api.gharAnnounce({ phrase: p.id, lang: 'hi' }); G.chime(p.tone, 0.25); setSent(p.id); setTimeout(() => setSent(''), 2400); if (!r.reached) toast('No other device is connected yet. Open DropWave on the phones and the TV.', 'error'); } catch (e) { toast(clean(e), 'error'); }
+    try { const r = await api.gharAnnounce({ phrase: p.id, lang: G.pageLang() }); G.chime(p.tone, 0.25); setSent(p.id); setTimeout(() => setSent(''), 2400); if (!r.reached) toast('No other device is connected yet. Open DropWave on the phones and the TV.', 'error'); } catch (e) { toast(clean(e), 'error'); }
   };
   const shop = st ? G.view(st.board, 'shop').filter((x) => !x.done) : [];
   return (
     <section className="ghar ghar-hero overflow-hidden rounded-[20px] p-3.5">
       <button onClick={onOpen} className="no-drag flex w-full items-center gap-2.5 text-left">
         <span className="ghar-ink grid h-9 w-9 place-items-center rounded-xl text-white"><Megaphone className="h-[18px] w-[18px]" /></span>
-        <span className="min-w-0 flex-1"><b className="block text-[14px] font-semibold leading-tight">Ghar</b><small className="block text-[11.5px] text-muted">Tell everyone at home</small></span>
+        <span className="min-w-0 flex-1"><b className="block text-[14px] font-semibold leading-tight">Family</b><small className="block text-[11.5px] text-muted">Tell everyone at home</small></span>
         <span className="text-[11.5px] font-semibold text-[var(--g-ink)]">Open</span>
       </button>
       <div className="mt-3 grid grid-cols-3 gap-1.5">
@@ -431,7 +453,7 @@ export function GharGlance({ onOpen, toast }) {
             <button key={id} onClick={() => say(p)} title={p.en}
               className="ghar-phrase no-drag relative flex flex-col items-center gap-1 overflow-hidden rounded-xl px-1 py-2 text-center" style={{ '--t': TONE_HUE[p.tone] }}>
               <span className="ghar-pi grid h-7 w-7 place-items-center rounded-lg">{sent === id ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}</span>
-              <span className="w-full truncate text-[11.5px] font-semibold">{p.hi}</span>
+              <span className="w-full truncate text-[11.5px] font-semibold">{G.say(p, appLang)}</span>
             </button>
           );
         })}

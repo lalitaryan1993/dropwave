@@ -18,7 +18,7 @@ html = html.replace(marker, `<script src="flavor.js"></script>\n<script src="bri
 html = html.replace(/<link rel="manifest"[^>]*>\n?/, '');
 fs.writeFileSync(path.join(www, 'client.html'), html);
 
-for (const f of ['icon-192.png', 'icon-512.png', 'favicon.png', 'rtc.js', 'ring.js', 'phone.js', 'scan.js', 'codes.js', 'translate.js', 'vault.js', 'look.js', 'exam.js', 'examui.js', 'ghar.js', 'gharui.js']) fs.copyFileSync(path.join(web, f), path.join(www, f));
+for (const f of ['icon-192.png', 'icon-512.png', 'favicon.png', 'rtc.js', 'ring.js', 'phone.js', 'scan.js', 'codes.js', 'translate.js', 'vault.js', 'look.js', 'exam.js', 'examui.js', 'ghar.js', 'gharui.js', 'hisab.js', 'hisabui.js']) fs.copyFileSync(path.join(web, f), path.join(www, f));
 fs.mkdirSync(path.join(www, 'fonts'), { recursive: true });
 for (const f of fs.readdirSync(path.join(web, 'fonts'))) fs.copyFileSync(path.join(web, 'fonts', f), path.join(www, 'fonts', f));
 console.log('www built: client.html + rtc.js + phone.js + icons');

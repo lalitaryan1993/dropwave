@@ -20,6 +20,7 @@ const { setupPrintShop } = require('./printshop.cjs');
 const { setupCollector } = require('./collector.cjs');
 const { setupExam } = require('./exam.cjs');
 const { setupGhar } = require('./ghar.cjs');
+const { setupHisab } = require('./hisab.cjs');
 const { Flow } = require('./flow.cjs');
 const clip = require('./clip.cjs');
 
@@ -64,6 +65,7 @@ let printShop = null; // Print shop (printshop.cjs)
 let collector = null; // Wedding / function photos (collector.cjs)
 let exam = null; // Exam / government form helper (exam.cjs)
 let ghar = null; // Home intercom and family board (ghar.cjs)
+let hisab = null; // Roz ka hisab: milk, maid, newspaper register (hisab.cjs)
 let webError = null;
 let usb = null; // USB cable link (adb reverse), started when settings.usb is on
 let quitting = false;
@@ -621,7 +623,7 @@ async function startWeb() {
     dropFile: (token, f) => collector?.onFile(token, f) || { dup: false },
   });
   w.on('clients', (list) => { push('peers', allPeers()); phoneHub.sync(list); vaultSoon(); });
-  w.on('phone', (m) => (m.type === 'sign' ? exam?.gotSign(m) : m.type === 'ghar' ? ghar?.onPhone(m) : phoneHub.handle(m)));
+  w.on('phone', (m) => (m.type === 'sign' ? exam?.gotSign(m) : m.type === 'ghar' ? ghar?.onPhone(m) : m.type === 'hisab' ? hisab?.onPhone(m) : phoneHub.handle(m)));
   w.on('transfer', handleTransfer);
   w.on('text', handleText);
   w.on('rtc', handleRtc);
@@ -1319,6 +1321,9 @@ app.whenReady().then(async () => {
   ghar = setupGhar({ web: () => web, engine: () => engine, push, notify, settings: () => settings, load, save,
     focused: () => !!win && win.isVisible() && win.isFocused() });
   ghar.register();
+  hisab = setupHisab({ web: () => web, push, settings: () => settings, load, save,
+    docsDir: () => path.join(app.getPath('documents'), 'DropWave Bills') });
+  hisab.register();
   registerIpc();
   await startEngine();
   usb = new UsbLink({ dir: app.getPath('userData'), ports: () => (web ? [web.port, web.tlsInfo?.port] : []) });

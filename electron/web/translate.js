@@ -176,7 +176,7 @@
     'Try “print”, “OTP”, “TV” or “photo”. Press Ctrl K for every command.': '“print”, “OTP”, “TV” या “photo” लिखकर देखें। सभी कमांड के लिए Ctrl K दबाएँ।',
     'No tool found': 'कोई टूल नहीं मिला', 'All your tools': 'आपके सारे टूल',
     // ---- tools home (phone) ----
-    'Send to': 'इन्हें भेजें', 'PC remote': 'PC रिमोट', 'TV': 'TV', 'Coming soon': 'जल्द आ रहा है', 'Show less': 'कम दिखाएँ', 'No tools match': 'कोई टूल नहीं मिला',
+    'Send to': 'इन्हें भेजें', 'Music & photos': 'संगीत और फ़ोटो', 'Scan the event’s QR to send your photos': 'फ़ोटो भेजने के लिए फ़ंक्शन का QR स्कैन करें', 'PC remote': 'PC रिमोट', 'TV': 'TV', 'Coming soon': 'जल्द आ रहा है', 'Show less': 'कम दिखाएँ', 'No tools match': 'कोई टूल नहीं मिला',
     'Switch': 'बदलें', 'Same Wi-Fi': 'वही Wi-Fi', 'Send a note': 'नोट भेजें', 'Phone to phone': 'फ़ोन से फ़ोन', 'Scan': 'स्कैन',
     'Exam form helper': 'परीक्षा फ़ॉर्म मददगार', 'View screen': 'स्क्रीन देखें', 'Video call': 'वीडियो कॉल', 'Dictate on PC': 'PC पर बोलकर लिखें',
     'Connecting…': 'जुड़ रहा है…',

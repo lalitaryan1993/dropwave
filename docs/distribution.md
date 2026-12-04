@@ -90,6 +90,14 @@ file transfer, share files, phone to pc, sms, notifications, tv remote, webcam
 
 **What's new** (fill per release from the GitHub release notes)
 
+1.15.1:
+• Phone to phone: the receiving phone now joins the sender's Wi-Fi on every phone (it failed on some phones with a permission error)
+• Phone app: Music and Wedding photos now open from the tools screen when you're connected to a PC
+
+1.15.1 (हिन्दी):
+• फ़ोन से फ़ोन: फ़ाइल लेने वाला फ़ोन अब हर फ़ोन पर भेजने वाले के Wi-Fi से जुड़ता है (कुछ फ़ोन पर permission की गड़बड़ी से रुक जाता था)
+• फ़ोन ऐप: PC से जुड़े होने पर टूल वाली स्क्रीन से म्यूज़िक और शादी की फ़ोटो अब सीधे खुलते हैं
+
 1.15.0:
 • Wedding photos: make an event on the PC. Guests scan one QR and send photos and videos in full quality, with no app and no internet, each into their own folder
 • Watch the photos arrive live, show them as a TV slideshow, and save them all as a copy or one ZIP. Posters and table cards are ready to print

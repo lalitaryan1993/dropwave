@@ -264,6 +264,8 @@
     <!-- Phone to phone: DropWave's own Wi-Fi (local-only hotspot, no internet shared) -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- Receiving phone joins the sender's Wi-Fi with ConnectivityManager.requestNetwork (P2PReceive) -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" tools:targetApi="33" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="32" />
     <!-- Phone to phone: install an app the other phone sent (Android asks first) -->

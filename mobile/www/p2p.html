@@ -444,7 +444,7 @@
   <div class="body">
     <div class="grab"></div>
     <div class="sh-top"><b id="shTitle">Choose</b><button class="iconbtn" id="shClose" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
-    <div class="tabs" id="shTabs"><span class="pill"></span><button data-k="photos" class="on">Photos</button><button data-k="videos">Videos</button><button data-k="apps">Apps</button><button data-k="contacts">Contacts</button></div>
+    <div class="tabs" id="shTabs"><span class="pill"></span><button data-k="photos" class="on">Photos</button><button data-k="videos">Videos</button><button data-k="apps">Apps</button><button data-k="contacts">Contacts</button><button data-k="files">Files</button></div>
     <label class="search hidden" id="appSearch"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="appQ" placeholder="Search" /></label>
     <div class="scroll" id="shScroll"><div id="shBody"></div></div>
     <div class="sh-dock"><div style="display:flex;gap:10px"><button class="btn soft small" id="shAll">Select all</button><button class="btn primary" id="shAdd" disabled>Add</button></div></div>
@@ -607,8 +607,24 @@
     else if (miss) { $('#permT').textContent = 'One permission first'; $('#permP').textContent = 'To make its own Wi-Fi, Android asks DropWave for “Nearby devices”. Nothing else is shared.'; $('#permBtn').textContent = 'Allow'; }
     return miss;
   }
-  $('#permBtn').onclick = () => DW.p2pAllow({});
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkPerm(); if (sheetKind === 'contacts') loadContacts(); else if (sheetKind && sheetKind !== 'apps') loadMedia(true); } });
+  // Android's permission dialog doesn't hide the page, so no visibilitychange fires when it closes:
+  // ask, then watch for the answer and redraw by itself (the user shouldn't have to leave and come back).
+  function afterPerm() { checkPerm(); if (sheetKind === 'contacts') loadContacts(); else if (sheetKind && sheetKind !== 'apps') loadMedia(true); }
+  let permWatch = 0;
+  async function allow(what) {
+    const key = what === 'photos' || what === 'contacts' ? what : 'missing';
+    const before = JSON.stringify((await DW.p2pCheck().catch(() => ({})))[key] ?? null);
+    await DW.p2pAllow(what ? { what } : {}).catch(() => {});
+    const id = ++permWatch;
+    for (let i = 0; i < 120 && id === permWatch; i++) { // up to a minute
+      await new Promise((r) => setTimeout(r, 500));
+      const c = await DW.p2pCheck().catch(() => null);
+      if (c && JSON.stringify(c[key] ?? null) !== before) { afterPerm(); return c; }
+    }
+    return null;
+  }
+  $('#permBtn').onclick = () => allow();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') afterPerm(); });
 
   // Google Play build: DropWave itself comes from the Play Store (no "Give the app"), and it can't install
   // apps it receives (Android's Files app can). See docs/play-store.md.
@@ -632,7 +648,7 @@
   $('#moveBtn').onclick = async () => {
     buzz();
     const c = await DW.p2pCheck().catch(() => ({}));
-    if (c.photos === 'none') { DW.p2pAllow({ what: 'photos' }); return toast('Allow Photos, then tap again'); }
+    if (c.photos === 'none') { toast('Allow Photos to move your gallery'); const g = await allow('photos'); if (g && g.photos !== 'none') $('#moveBtn').click(); return; }
     const btn = $('#moveBtn'); btn.style.opacity = '.6'; btn.querySelector('b').textContent = 'Collecting your gallery…';
     try {
       const refs = [];
@@ -642,7 +658,7 @@
         off = p.next ?? null;
       }
       if (refs.length) apply(await DW.p2pAddRefs({ refs }));
-      if (c.contacts) { try { apply(await DW.p2pAddContacts()); } catch {} } else DW.p2pAllow({ what: 'contacts' });
+      if (c.contacts) { try { apply(await DW.p2pAddContacts()); } catch {} } else allow('contacts');
       toast(`${refs.length} photos & videos added${c.contacts ? ' + contacts' : ''}`);
     } catch (e) { toast(e.message || 'Couldn’t read the gallery'); }
     finally { btn.style.opacity = ''; btn.querySelector('b').textContent = 'Moving to a new phone?'; }
@@ -658,7 +674,12 @@
   function closeSheet() { $('#sheet').classList.remove('open'); sheetKind = null; }
   $('#shClose').onclick = closeSheet;
   $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
-  $$('#shTabs button').forEach((b) => (b.onclick = () => { buzz(); switchTab(b.dataset.k); }));
+  $$('#shTabs button').forEach((b) => (b.onclick = async () => {
+    buzz();
+    // Files (PDF, music, documents…) come from Android's own file picker, not a grid here.
+    if (b.dataset.k === 'files') { closeSheet(); return apply(await DW.p2pPick({ kind: 'files' }).catch(() => null)); }
+    switchTab(b.dataset.k);
+  }));
   function switchTab(k) {
     sheetKind = k;
     const bs = $$('#shTabs button'); const idx = bs.findIndex((b) => b.dataset.k === k);
@@ -687,7 +708,7 @@
       if (kind !== sheetKind) return;
       if (p.access === 'none') {
         $('#shBody').innerHTML = `<div class="empty" style="margin-top:40px"><span class="em"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg></span>Allow DropWave to see your photos and videos to pick them here.<br/><br/><button class="btn primary small" id="allowPh" style="margin:0 auto">Allow photos</button><br/><button class="act" id="sysPick">Or use Android’s picker</button></div>`;
-        $('#allowPh').onclick = () => DW.p2pAllow({ what: 'photos' });
+        $('#allowPh').onclick = () => allow('photos');
         $('#sysPick').onclick = async () => { closeSheet(); apply(await DW.p2pPick({ kind: 'media' }).catch(() => null)); };
         mediaNext = null; return;
       }
@@ -735,7 +756,7 @@
     const c = await DW.p2pCheck().catch(() => ({}));
     if (!c.contacts) {
       $('#shBody').innerHTML = `<div class="empty" style="margin-top:40px">${'<span class="em"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>'}Allow DropWave to read your contacts to pick them here. They’re only sent to the phone you choose.<br/><br/><button class="btn primary small" id="allowCt" style="margin:0 auto">Allow contacts</button></div>`;
-      $('#allowCt').onclick = () => DW.p2pAllow({ what: 'contacts' });
+      $('#allowCt').onclick = () => allow('contacts');
       return;
     }
     if (!contacts) { $('#shBody').innerHTML = '<div class="empty" style="margin-top:40px">Loading contacts…</div>'; contacts = ((await DW.p2pContacts().catch(() => ({}))).list) || []; }
@@ -770,7 +791,7 @@
   const sentNames = new Set();
   let speed = 0, lastBytes = 0, lastT = 0, histLogged = false;
   async function startShare() {
-    if (mode === 'hotspot' && (await checkPerm())) { DW.p2pAllow({}); return; }
+    if (mode === 'hotspot' && (await checkPerm())) { allow(); return; }
     const b = $('#goBtn'); b.disabled = true; b.innerHTML = `<span class="spin"></span>${mode === 'hotspot' ? 'Starting DropWave Wi-Fi…' : 'Starting…'}`;
     try { step = mode === 'hotspot' ? 1 : 2; prog.clear(); sentNames.clear(); histLogged = false; shareSid = Date.now(); apply(await DW.p2pStart({ hotspot: mode === 'hotspot', pin: withPin })); buzz(25); }
     catch (e) { toast(e.message || 'Couldn’t start'); apply(await DW.p2pInfo()); }

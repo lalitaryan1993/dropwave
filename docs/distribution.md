@@ -90,11 +90,17 @@ file transfer, share files, phone to pc, sms, notifications, tv remote, webcam
 
 **What's new** (fill per release from the GitHub release notes)
 
-1.15.1:
+1.16.0:
+• Exam and government forms: get a photo or signature at the exact size and KB each exam asks for, with presets for common exams
+• My documents: keep Aadhaar, marksheets and other papers on the phone behind your fingerprint
+• Sign a PDF on the PC by drawing with a finger on the phone
 • Phone to phone: the receiving phone now joins the sender's Wi-Fi on every phone (it failed on some phones with a permission error)
 • Phone app: Music and Wedding photos now open from the tools screen when you're connected to a PC
 
-1.15.1 (हिन्दी):
+1.16.0 (हिन्दी):
+• परीक्षा और सरकारी फ़ॉर्म: फ़ोटो और साइन ठीक उसी साइज़ और KB में, जो हर परीक्षा माँगती है, आम परीक्षाओं के प्रीसेट के साथ
+• मेरे दस्तावेज़: आधार, मार्कशीट और दूसरे कागज़ फ़ोन पर फ़िंगरप्रिंट लॉक के साथ
+• PC की PDF पर फ़ोन से उंगली से साइन करें
 • फ़ोन से फ़ोन: फ़ाइल लेने वाला फ़ोन अब हर फ़ोन पर भेजने वाले के Wi-Fi से जुड़ता है (कुछ फ़ोन पर permission की गड़बड़ी से रुक जाता था)
 • फ़ोन ऐप: PC से जुड़े होने पर टूल वाली स्क्रीन से म्यूज़िक और शादी की फ़ोटो अब सीधे खुलते हैं
 

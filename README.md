@@ -73,6 +73,10 @@
 <td width="50%" valign="top"><b>🎮 Game capture mode</b><br />Show the phone's screen on the PC like a capture card, ready to record or stream.</td>
 <td width="50%" valign="top"><b>📱 New phone home and updates</b><br />A Home dashboard, a Settings tab, and in-app updates (Google Play's own updater in the Play version).</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><b>🧰 File tools, offline</b><br />Drop any file on Home and pick what to do. Merge, split and compress PDFs, compress, convert and resize photos, remove a photo's location, make or open ZIPs, QR codes, unit converter and word counter. Ctrl+K finds any tool.</td>
+<td width="50%" valign="top"><b>🏠 Home tools</b><br />An intercom and family board for every screen at home, a daily register (roz ka hisab), bill and recharge reminders, and a Photo studio with crop, straighten, colour and passport, visa and exam sizes.</td>
+</tr>
 </table>
 
 The app is now called **DropWave Hub**.

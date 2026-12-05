@@ -97,6 +97,8 @@ file transfer, share files, phone to pc, sms, notifications, tv remote, webcam
 • iPhone: sent files now save properly to Files or Photos
 • Game capture mode: show the phone's screen on the PC like a capture card
 • Phone app: a new Home dashboard, a Settings tab and in-app updates
+• File tools that work offline: PDF merge, split and compress, photo compress, convert and resize, remove location, ZIP, QR and more
+• Home tools: intercom and family board, daily register, bill and recharge reminders, and a Photo studio with passport, visa and exam sizes
 
 1.17.0 (हिन्दी):
 • ऐप का नया नाम DropWave Hub है
@@ -105,6 +107,8 @@ file transfer, share files, phone to pc, sms, notifications, tv remote, webcam
 • iPhone: भेजी गई फ़ाइलें अब ठीक से Files या Photos में सेव होती हैं
 • गेम कैप्चर मोड: फ़ोन की स्क्रीन PC पर कैप्चर कार्ड की तरह
 • फ़ोन ऐप: नया होम डैशबोर्ड, सेटिंग्स टैब और ऐप के अंदर अपडेट
+• बिना इंटरनेट फ़ाइल टूल: PDF जोड़ें, बाँटें और छोटा करें, फ़ोटो छोटी करें, बदलें और साइज़ बदलें, लोकेशन हटाएँ, ZIP, QR और भी बहुत कुछ
+• घर के टूल: इंटरकॉम और घर का बोर्ड, रोज़ का हिसाब, बिल और रिचार्ज की याद, और पासपोर्ट, वीज़ा और परीक्षा साइज़ वाला फ़ोटो स्टूडियो
 
 1.16.0:
 • Exam and government forms: get a photo or signature at the exact size and KB each exam asks for, with presets for common exams

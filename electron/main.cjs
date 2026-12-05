@@ -148,7 +148,7 @@ function callPopup(channel, payload) {
     callWin = new BrowserWindow({
       width: 540, height: 130, x: area.x + area.width - 556, y: area.y + 16,
       frame: false, resizable: false, alwaysOnTop: true, skipTaskbar: true, show: false, transparent: true, hasShadow: false,
-      backgroundColor: '#00000000', title: 'Call · DropWave', icon: iconPath(),
+      backgroundColor: '#00000000', title: 'Call · DropWave Hub', icon: iconPath(),
       webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: false },
     });
     callWin.setAlwaysOnTop(true, 'screen-saver');
@@ -186,7 +186,7 @@ function createWindow() {
     minHeight: 560,
     show: false,
     backgroundColor: c.bg,
-    title: 'DropWave',
+    title: 'DropWave Hub',
     icon: iconPath(),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: c.bg, symbolColor: c.symbol, height: 44 },
@@ -228,7 +228,7 @@ function createWindow() {
 function openPlayer(src, name, local) {
   const p = new BrowserWindow({
     width: 1040, height: 640, minWidth: 420, minHeight: 280, backgroundColor: '#000000',
-    title: `${name} · DropWave`, icon: iconPath(), autoHideMenuBar: true,
+    title: `${name} · DropWave Hub`, icon: iconPath(), autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   p.setMenu(null);
@@ -273,7 +273,7 @@ function openMirror(p) {
   // them and OBS's Window Capture gets the picture only.
   const w = new BrowserWindow({
     width: 430, height: 880, minWidth: 260, minHeight: 300,
-    backgroundColor: '#05060a', title: `${p.name} · DropWave`, icon: iconPath(),
+    backgroundColor: '#05060a', title: `${p.name} · DropWave Hub`, icon: iconPath(),
     frame: false, thickFrame: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
   });
@@ -437,7 +437,7 @@ function openCam(p) {
   if (old && !old.isDestroyed()) { old.show(); old.focus(); return; }
   const w = new BrowserWindow({
     width: 960, height: 600, minWidth: 320, minHeight: 220,
-    backgroundColor: '#000000', title: `${p.name} camera · DropWave`, icon: iconPath(),
+    backgroundColor: '#000000', title: `${p.name} camera · DropWave Hub`, icon: iconPath(),
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#000000', symbolColor: '#e6e8f0', height: 36 },
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false },
   });
@@ -490,9 +490,9 @@ function createTray() {
   const p = iconPath('tray.png') || iconPath('icon.png');
   const img = p ? nativeImage.createFromPath(p).resize({ width: 16, height: 16, quality: 'best' }) : nativeImage.createEmpty();
   tray = new Tray(img);
-  tray.setToolTip('DropWave');
+  tray.setToolTip('DropWave Hub');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open DropWave', click: showWindow },
+    { label: 'Open DropWave Hub', click: showWindow },
     { label: 'Open received files', click: () => { fs.mkdirSync(settings.saveDir, { recursive: true }); shell.openPath(settings.saveDir); } },
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } },

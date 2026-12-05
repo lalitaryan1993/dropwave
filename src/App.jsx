@@ -332,7 +332,7 @@ export default function App() {
       {/* title bar */}
       <header className="drag flex h-11 shrink-0 items-center gap-2.5 pl-[31px] pr-[150px]">
         <Logo />
-        <span className="font-display text-[14px] font-semibold tracking-tight">DropWave</span>
+        <span className="font-display text-[14px] font-semibold tracking-tight">DropWave Hub</span>
         <span className="ml-2 rounded-md border border-line px-1.5 py-px text-[10.5px] text-faint">v{state.version}</span>
         <span className="ml-auto" />
         <RemotePill remote={remote} />

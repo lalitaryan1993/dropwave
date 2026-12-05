@@ -228,7 +228,7 @@ function setupPrintShop({ load, save, web, settings, saveSettings, push, notify,
     const b = (other || primary).bounds;
     const w = new BrowserWindow({
       ...(other ? { x: b.x, y: b.y, width: b.width, height: b.height, fullscreen: true } : { width: 760, height: 900, center: true }),
-      frame: false, show: false, backgroundColor: '#0b0d14', title: 'Print shop · DropWave', icon: iconPath(), autoHideMenuBar: true,
+      frame: false, show: false, backgroundColor: '#0b0d14', title: 'Print shop · DropWave Hub', icon: iconPath(), autoHideMenuBar: true,
       webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
     });
     secondWin = w; secondKind = kind;

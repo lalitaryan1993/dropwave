@@ -1,4 +1,4 @@
-# DropWave on Google Play
+# DropWave Hub on Google Play
 
 The Android app comes in two builds of the same app (package `com.dropwave.app`, same release key):
 
@@ -8,7 +8,7 @@ The Android app comes in two builds of the same app (package `com.dropwave.app`,
 | **play** | `bundlePlayRelease` (AAB), `assemblePlayRelease` (APK for testing) | Google Play | Everything except what Play restricts to other kinds of apps (below) |
 
 - `scripts/build-android.ps1` builds the GitHub APKs (phone and TV), as before.
-- `scripts/build-play.ps1` builds `release/DropWave-Play-<ver>.aab` and `.apk`. It then fails if a restricted permission is still in the APK or if the APK isn't signed with the DropWave key.
+- `scripts/build-play.ps1` builds `release/DropWave-Play-<ver>.aab` and `.apk`. It then fails if a restricted permission is still in the APK or if the APK isn't signed with the DropWave Hub key.
 - `npm run test:play` checks the Play manifest and loads the phone pages as both builds (light and dark). The Play build must show no button for what it leaves out, and the GitHub build must still show all of it.
 
 How it works:
@@ -36,9 +36,9 @@ Policy pages read on 3 Dec 2026 are linked in the table. Verdict for the **play*
 | `READ_CALL_LOG` | Caller number and recent calls on the PC | Same policy | **Remove**. Ringing, answer, decline and dial still work |
 | `READ_PHONE_STATE`, `ANSWER_PHONE_CALLS`, `CALL_PHONE` | Ringing alert, answer, decline, dial from the PC | Not restricted | **Keep** |
 | AccessibilityService (`ControlService`) | Control the phone from the PC | Non-accessibility tools need an in-app disclosure, a declaration and a video. "Automation tools" don't qualify as accessibility tools. Approval is discretionary ([Accessibility API](https://support.google.com/googleplay/android-developer/answer/10964491)) | **Remove**. The screen can still be shown on the PC |
-| `MANAGE_EXTERNAL_STORAGE` | Browse all phone storage from the PC | Only file managers, backup, antivirus, document management, search, encryption and device migration. File transfer isn't listed ([All files access](https://support.google.com/googleplay/android-developer/answer/10467955)) | **Remove**. Files still go out via Share › DropWave, the photo picker and the file picker |
+| `MANAGE_EXTERNAL_STORAGE` | Browse all phone storage from the PC | Only file managers, backup, antivirus, document management, search, encryption and device migration. File transfer isn't listed ([All files access](https://support.google.com/googleplay/android-developer/answer/10467955)) | **Remove**. Files still go out via Share › DropWave Hub, the photo picker and the file picker |
 | `REQUEST_INSTALL_PACKAGES` | Install an app another phone sent | Only if sending/receiving app packages is the app's *core* purpose, never for self-updates ([Install packages](https://support.google.com/googleplay/android-developer/answer/12085295)) | **Remove**. Received APKs are saved; Android's Files app installs them |
-| Self-updater that downloads APKs | — | Play apps may not update themselves outside Play ([Device & Network Abuse](https://support.google.com/googleplay/android-developer/answer/9888379)) | **None in either Android build.** Only the Windows app updates itself from GitHub. "Give the DropWave app" (phone to phone) is hidden in the play build |
+| Self-updater that downloads APKs | — | Play apps may not update themselves outside Play ([Device & Network Abuse](https://support.google.com/googleplay/android-developer/answer/9888379)) | **None in either Android build.** Only the Windows app updates itself from GitHub. "Give the DropWave Hub app" (phone to phone) is hidden in the play build |
 | `QUERY_ALL_PACKAGES` | — | Restricted ([Package visibility](https://support.google.com/googleplay/android-developer/answer/10158779)) | **Not declared.** A `<queries>` LAUNCHER intent is used, which needs no declaration |
 | `USE_FULL_SCREEN_INTENT` | A PC call over the lock screen | Only alarm and calling apps by default on Android 14+, with a declaration ([permissions](https://support.google.com/googleplay/android-developer/answer/9888170)) | **Remove**. The call shows as a heads-up notification |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | "Work when locked" | Only for apps whose core function needs it. Risky in review | **Remove**. Opens Android's battery list instead, where the user picks Unrestricted |
@@ -48,7 +48,7 @@ Policy pages read on 3 Dec 2026 are linked in the table. Verdict for the **play*
 | `FOREGROUND_SERVICE_CAMERA` (`WebcamService`) | Phone as the PC's webcam | FGS declaration and a video | **Keep with declaration** |
 | Notification listener (`PhoneListener`) | Phone notifications and what's playing on the PC | No Play form. Show an in-app disclosure before sending the user to settings (the Home card does) | **Keep** |
 | `CAMERA`, `RECORD_AUDIO` | Webcam, mic, calls, dictation, TV voice search | Runtime permissions and Data safety | **Keep** |
-| `ACCESS_FINE_LOCATION` (maxSdk 32), `NEARBY_WIFI_DEVICES` (neverForLocation) | DropWave's own Wi-Fi for phone to phone | Background-location rules apply only to `ACCESS_BACKGROUND_LOCATION`, which isn't declared ([location](https://support.google.com/googleplay/android-developer/answer/9799150)). From API 37 targets, fine location needs a declaration | **Keep** |
+| `ACCESS_FINE_LOCATION` (maxSdk 32), `NEARBY_WIFI_DEVICES` (neverForLocation) | DropWave Hub's own Wi-Fi for phone to phone | Background-location rules apply only to `ACCESS_BACKGROUND_LOCATION`, which isn't declared ([location](https://support.google.com/googleplay/android-developer/answer/9799150)). From API 37 targets, fine location needs a declaration | **Keep** |
 | `READ_MEDIA_IMAGES/VIDEO/AUDIO`, `READ_MEDIA_VISUAL_USER_SELECTED`, `READ_EXTERNAL_STORAGE` (≤32) | Photos on the PC, phone to phone, Music | Normal media access | **Keep** |
 | `READ_CONTACTS` | Contacts on the PC, sending contacts phone to phone | Runtime permission, Data safety | **Keep** |
 | `PACKAGE_USAGE_STATS` | Recent apps on the PC, and screen sharing stops when a banking app opens | No Play form; the user turns it on in settings | **Keep** |
@@ -72,11 +72,11 @@ In the merged manifest, `ControlService` appears once in the full APK and is abs
 
 ## Play App Signing
 
-Both builds are signed with the DropWave release key: SHA-256 `c4861041eca67cddb8a121938ebfa57b7ebd86b9b74c51647230736f82dc87c2`. The key lives in `%USERPROFILE%\.dropwave\keystore.properties` and is never committed. Check it with `apksigner verify --print-certs`, or `keytool -printcert -jarfile` for the AAB.
+Both builds are signed with the DropWave Hub release key: SHA-256 `c4861041eca67cddb8a121938ebfa57b7ebd86b9b74c51647230736f82dc87c2`. The key lives in `%USERPROFILE%\.dropwave\keystore.properties` and is never committed. Check it with `apksigner verify --print-certs`, or `keytool -printcert -jarfile` for the AAB.
 
 When creating the app, Play Console asks how to sign it ([Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)). The recommended choice:
 
-1. **Use the existing DropWave key as the app signing key.** Choose *Export and upload a key from Java keystore* and encrypt it with Google's PEPK tool, which Play Console gives you.
+1. **Use the existing DropWave Hub key as the app signing key.** Choose *Export and upload a key from Java keystore* and encrypt it with Google's PEPK tool, which Play Console gives you.
    - The Play install and the GitHub APK then carry the same signature.
    - A user can move between them without uninstalling. They can't install one over the other if the versionCode is lower.
 2. **Use the same key as the upload key too.** You keep signing AABs exactly as now. Google recommends a separate upload key; you can add one later (*Request upload key reset*).
@@ -85,7 +85,7 @@ If you let Google generate a new app signing key instead, the Play install and t
 
 ## Data safety form
 
-"Collected" means data that leaves the device to the developer or a third party ([Data safety](https://support.google.com/googleplay/android-developer/answer/10787469)). DropWave has no server. Files, notifications, contacts, photos, the clipboard, screen, camera and mic go only to the user's own paired PC, phone or TV on their own network, which the user starts. That is not collection by the developer. What does leave the device is Google's own SDKs inside the app:
+"Collected" means data that leaves the device to the developer or a third party ([Data safety](https://support.google.com/googleplay/android-developer/answer/10787469)). DropWave Hub has no server. Files, notifications, contacts, photos, the clipboard, screen, camera and mic go only to the user's own paired PC, phone or TV on their own network, which the user starts. That is not collection by the developer. What does leave the device is Google's own SDKs inside the app:
 
 - **ML Kit** (document scanner, code scanner) sends device info (maker, model, OS) for diagnostics and a per-scan session id ([ML Kit data disclosure](https://developers.google.com/ml-kit/android-data-disclosure)).
 - **Google Cast** is used for "Show on TV".
@@ -111,7 +111,7 @@ Re-check the Cast SDK's current data disclosure page before submitting; Google u
 
 ## Store listing
 
-**App name:** DropWave: Phone, PC & TV (30 characters max)
+**App name:** DropWave Hub: Phone, PC & TV (30 characters max)
 
 ### English
 
@@ -119,7 +119,7 @@ Re-check the Cast SDK's current data disclosure page before submitting; Google u
 > Share files, notifications and your screen between phone, PC and TV. No cloud.
 
 **Full description:**
-> DropWave links your Android phone with your own PCs and TVs over your Wi-Fi. No cloud, no account, no ads.
+> DropWave Hub links your Android phone with your own PCs and TVs over your Wi-Fi. No cloud, no account, no ads.
 >
 > **Phone on your PC**
 > • Your phone's notifications on the PC: reply, copy one-time codes, control music
@@ -132,8 +132,8 @@ Re-check the Cast SDK's current data disclosure page before submitting; Google u
 >
 > **Files, any direction**
 > • Send files between phone, PC and TV at Wi-Fi speed, any size
-> • Phone to phone without internet: DropWave makes its own Wi-Fi. The other phone only scans a QR code, even an iPhone without the app
-> • Share › DropWave from any app
+> • Phone to phone without internet: DropWave Hub makes its own Wi-Fi. The other phone only scans a QR code, even an iPhone without the app
+> • Share › DropWave Hub from any app
 >
 > **Everyday tools**
 > • TV remote for Android TV and Google TV, with voice search
@@ -144,9 +144,9 @@ Re-check the Cast SDK's current data disclosure page before submitting; Google u
 > • Vault for private files
 >
 > **Private by design**
-> Everything stays on your own Wi-Fi, encrypted between your devices. Each feature asks for its permission only when you turn it on, and you can switch any of them off in Privacy. Banking and UPI apps are never shown on the PC. DropWave is free and open source (MIT).
+> Everything stays on your own Wi-Fi, encrypted between your devices. Each feature asks for its permission only when you turn it on, and you can switch any of them off in Privacy. Banking and UPI apps are never shown on the PC. DropWave Hub is free and open source (MIT).
 >
-> Needs the free DropWave app on Windows for the PC features (Microsoft Store or GitHub).
+> Needs the free DropWave Hub app on Windows for the PC features (Microsoft Store or GitHub).
 
 ### हिन्दी
 
@@ -154,7 +154,7 @@ Re-check the Cast SDK's current data disclosure page before submitting; Google u
 > फ़ोन, PC और TV के बीच फ़ाइलें, सूचनाएँ और स्क्रीन शेयर करें। बिना क्लाउड।
 
 **पूरा विवरण:**
-> DropWave आपके Android फ़ोन को आपके अपने PC और TV से आपके Wi-Fi पर जोड़ता है। न क्लाउड, न अकाउंट, न विज्ञापन।
+> DropWave Hub आपके Android फ़ोन को आपके अपने PC और TV से आपके Wi-Fi पर जोड़ता है। न क्लाउड, न अकाउंट, न विज्ञापन।
 >
 > **PC पर आपका फ़ोन**
 > • फ़ोन की सूचनाएँ PC पर: जवाब दें, OTP कॉपी करें, गाने कंट्रोल करें
@@ -167,8 +167,8 @@ Re-check the Cast SDK's current data disclosure page before submitting; Google u
 >
 > **फ़ाइलें, किसी भी तरफ़**
 > • फ़ोन, PC और TV के बीच Wi-Fi की रफ़्तार से फ़ाइलें भेजें, कितनी भी बड़ी
-> • बिना इंटरनेट फ़ोन से फ़ोन: DropWave अपना Wi-Fi बनाता है। दूसरा फ़ोन बस QR स्कैन करता है, बिना ऐप वाला iPhone भी
-> • किसी भी ऐप से Share › DropWave
+> • बिना इंटरनेट फ़ोन से फ़ोन: DropWave Hub अपना Wi-Fi बनाता है। दूसरा फ़ोन बस QR स्कैन करता है, बिना ऐप वाला iPhone भी
+> • किसी भी ऐप से Share › DropWave Hub
 >
 > **रोज़ के टूल**
 > • Android TV और Google TV का रिमोट, आवाज़ से खोज के साथ
@@ -179,9 +179,9 @@ Re-check the Cast SDK's current data disclosure page before submitting; Google u
 > • निजी फ़ाइलों के लिए Vault
 >
 > **शुरू से निजी**
-> सब कुछ आपके अपने Wi-Fi पर रहता है, आपके डिवाइसों के बीच एन्क्रिप्टेड। हर फ़ीचर अपनी अनुमति तभी माँगता है जब आप उसे चालू करते हैं, और Privacy में आप कोई भी बंद कर सकते हैं। बैंकिंग और UPI ऐप्स कभी PC पर नहीं दिखते। DropWave मुफ़्त और ओपन सोर्स (MIT) है।
+> सब कुछ आपके अपने Wi-Fi पर रहता है, आपके डिवाइसों के बीच एन्क्रिप्टेड। हर फ़ीचर अपनी अनुमति तभी माँगता है जब आप उसे चालू करते हैं, और Privacy में आप कोई भी बंद कर सकते हैं। बैंकिंग और UPI ऐप्स कभी PC पर नहीं दिखते। DropWave Hub मुफ़्त और ओपन सोर्स (MIT) है।
 >
-> PC वाले फ़ीचर के लिए Windows पर मुफ़्त DropWave ऐप चाहिए (Microsoft Store या GitHub)।
+> PC वाले फ़ीचर के लिए Windows पर मुफ़्त DropWave Hub ऐप चाहिए (Microsoft Store या GitHub)।
 
 The listing doesn't mention SMS, the call log, phone files, control from PC or the GitHub APK. Pointing Play users to a sideloaded build can read as getting around Play's rules.
 
@@ -233,7 +233,7 @@ Foreground service videos to record (unlisted YouTube links). Use demo data and 
 
 1. Build: `powershell -File scripts\build-play.ps1`. It writes `release\DropWave-Play-<ver>.aab` and `.apk`, and checks the permissions and the key.
 2. Test the APK on a phone: `adb install -r release\DropWave-Play-<ver>.apk`. The checklist is below.
-3. Play Console › **Create app**: name DropWave, default language English (United States) with a Hindi (hi-IN) translation, App, Free, accept the declarations.
+3. Play Console › **Create app**: name DropWave Hub, default language English (United States) with a Hindi (hi-IN) translation, App, Free, accept the declarations.
 4. **App signing**: upload the existing key with PEPK, as described under Play App Signing above.
 5. **App content**:
    - privacy policy URL, ads: no
@@ -291,4 +291,4 @@ Not checked on the device:
 - dictation, print, music and Vault (unchanged code, and covered by the page tests)
 - the PC pages that explain the Play edition
 
-Going from play back to full, Android drops SMS, call log and All files access. Realme blocks `adb shell pm grant`, so allow them again in DropWave (Privacy) after moving back.
+Going from play back to full, Android drops SMS, call log and All files access. Realme blocks `adb shell pm grant`, so allow them again in DropWave Hub (Privacy) after moving back.

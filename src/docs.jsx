@@ -90,7 +90,7 @@ export function DocsApp() {
         setInfo(inf);
         // Print shop jobs arrive with the customer's copies and colour choice.
         if (inf.options) setOpt((o) => ({ ...o, copies: inf.options.copies || 1, color: inf.options.color !== false }));
-        document.title = `${inf.purpose === 'scan' ? 'Scan' : 'Print'} from ${inf.from.name} · DropWave`;
+        document.title = `${inf.purpose === 'scan' ? 'Scan' : 'Print'} from ${inf.from.name} · DropWave Hub`;
         const ps = await loadFrom(0, inf);
         setPages(ps);
       } catch (e) { setError(String(e.message || e)); }

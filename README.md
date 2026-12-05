@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/hero.png" alt="DropWave: your Android phone on your Windows PC. Calls, messages, OTPs, webcam and files. Free, open source, no cloud." width="100%" />
+<img src="docs/hero.png" alt="DropWave Hub: your Android phone on your Windows PC. Calls, messages, OTPs, webcam and files. Free, open source, no cloud." width="100%" />
 
 <br />
 
@@ -27,9 +27,9 @@
 
 <br />
 
-<img src="docs/readme/demo.gif" alt="DropWave in use: reply to a message, copy an OTP, answer a call and mute it, use the phone as a webcam, ring the phone, all from the PC" width="400" />
+<img src="docs/readme/demo.gif" alt="DropWave Hub in use: reply to a message, copy an OTP, answer a call and mute it, use the phone as a webcam, ring the phone, all from the PC" width="400" />
 
-<sub>Real DropWave screens with a demo phone (made-up names and numbers)</sub>
+<sub>Real DropWave Hub screens with a demo phone (made-up names and numbers)</sub>
 
 </div>
 
@@ -90,7 +90,7 @@ Also: phone to phone now works on every phone when receiving, a Files tab in the
 
 <table>
 <tr>
-<td width="50%" valign="top"><b>🏠 A Home that shows everything</b><br />The PC app now opens on all of DropWave: a search box for every tool, four quick actions (send files, see the phone's screen, find the phone, connect a device) and the tools in groups — phone on PC, send &amp; share, TV, shop &amp; paperwork, phone as remote. The four you used last wait in the thin rail on the left.</td>
+<td width="50%" valign="top"><b>🏠 A Home that shows everything</b><br />The PC app now opens on all of DropWave Hub: a search box for every tool, four quick actions (send files, see the phone's screen, find the phone, connect a device) and the tools in groups — phone on PC, send &amp; share, TV, shop &amp; paperwork, phone as remote. The four you used last wait in the thin rail on the left.</td>
 <td width="50%" valign="top"><b>📱 The same Home on the phone</b><br />The phone app opens on its own grid of tools: Send files, Control PC, Clipboard and TV remote one tap away, with a raised <b>Scan</b> button in the bottom bar. Tiles for what is coming next — wedding photos, exam forms, storage rescue — say so.</td>
 </tr>
 <tr>
@@ -113,9 +113,9 @@ Also: phone to phone now works on every phone when receiving, a Files tab in the
 
 <table>
 <tr>
-<td width="33%" valign="top"><b>📞 Calls that ring like a phone</b><br />A ringtone and a full incoming-call screen on the PC and the phone, a "ringing" tone for the caller, and <b>Video call</b> from the PC to the phone. On the phone: speaker, flip camera, mute, camera off, call quality and a self-view you can drag. When DropWave is in the background, the phone rings with <b>Answer / Decline</b> on the notification.</td>
-<td width="33%" valign="top"><b>📺 Your screen on the TV</b><br /><b>Show on TV</b> from the phone and the PC: photos, videos and music on a TV with Chromecast built-in, with slideshow, seek and volume. <b>DropWave TV</b> for Android TV (Android 9+): the PC's whole screen (pick a screen or one window, Smooth / Balanced / Sharp) or the phone's screen, with sound. It waits in the background and starts with the TV.</td>
-<td width="33%" valign="top"><b>🔳 Scan codes</b><br />QR codes and barcodes from the camera or a photo: open links with a safety check, join Wi-Fi, save contacts and events, search products. UPI codes show the payee and amount first; DropWave never pays by itself. <b>Type into the PC</b> turns the phone into a shop's barcode gun for Excel or billing. A <b>Scan code</b> tile in Quick Settings and an app shortcut.</td>
+<td width="33%" valign="top"><b>📞 Calls that ring like a phone</b><br />A ringtone and a full incoming-call screen on the PC and the phone, a "ringing" tone for the caller, and <b>Video call</b> from the PC to the phone. On the phone: speaker, flip camera, mute, camera off, call quality and a self-view you can drag. When DropWave Hub is in the background, the phone rings with <b>Answer / Decline</b> on the notification.</td>
+<td width="33%" valign="top"><b>📺 Your screen on the TV</b><br /><b>Show on TV</b> from the phone and the PC: photos, videos and music on a TV with Chromecast built-in, with slideshow, seek and volume. <b>DropWave Hub TV</b> for Android TV (Android 9+): the PC's whole screen (pick a screen or one window, Smooth / Balanced / Sharp) or the phone's screen, with sound. It waits in the background and starts with the TV.</td>
+<td width="33%" valign="top"><b>🔳 Scan codes</b><br />QR codes and barcodes from the camera or a photo: open links with a safety check, join Wi-Fi, save contacts and events, search products. UPI codes show the payee and amount first; DropWave Hub never pays by itself. <b>Type into the PC</b> turns the phone into a shop's barcode gun for Excel or billing. A <b>Scan code</b> tile in Quick Settings and an app shortcut.</td>
 </tr>
 </table>
 
@@ -128,13 +128,13 @@ Also: phone to phone now works on every phone when receiving, a Files tab in the
 
 <table>
 <tr>
-<td width="33%" valign="top"><b>📲 Phone to phone, no internet</b><br />Send photos, videos, apps, contacts and files to <b>any phone nearby</b>. DropWave makes its own Wi-Fi: the other phone scans a QR code and downloads in its browser, <b>even an iPhone without the app</b>. Two DropWave phones on one Wi-Fi find each other without a QR. No ads, no data used.</td>
+<td width="33%" valign="top"><b>📲 Phone to phone, no internet</b><br />Send photos, videos, apps, contacts and files to <b>any phone nearby</b>. DropWave Hub makes its own Wi-Fi: the other phone scans a QR code and downloads in its browser, <b>even an iPhone without the app</b>. Two DropWave Hub phones on one Wi-Fi find each other without a QR. No ads, no data used.</td>
 <td width="33%" valign="top"><b>📺 TV remote (Android TV / Google TV)</b><br />Your phone <b>and your PC</b> become the remote: D-pad or swipe pad, volume, channels, numbers, colour buttons, playback, <b>voice search</b> in English, हिंदी, मराठी, தமிழ், typing from the keyboard, and one-tap YouTube, Netflix, Prime Video, JioHotstar… Several TVs, nothing to install on the TV.</td>
 <td width="33%" valign="top"><b>🗄️ Vault</b><br />PC off or phone away from the Wi-Fi? Share a link, note or file anyway: it waits in the Vault and goes by itself when the devices meet again. Works both ways, PC → phone too.</td>
 </tr>
 </table>
 
-<p align="center"><img src="docs/readme/n-tv-pc.png" alt="DropWave TV remote on the PC: D-pad, volume, channels, numbers, playback, typing and apps for an Android TV" width="760" /><br /><sub>The TV remote on the PC (also on the phone). Keyboard arrows, Enter and Backspace work like the remote.</sub></p>
+<p align="center"><img src="docs/readme/n-tv-pc.png" alt="DropWave Hub TV remote on the PC: D-pad, volume, channels, numbers, playback, typing and apps for an Android TV" width="760" /><br /><sub>The TV remote on the PC (also on the phone). Keyboard arrows, Enter and Backspace work like the remote.</sub></p>
 
 **Also in 1.11:**
 - 🛡️ **Asks before anyone sends you files**: “Redmi wants to send 7 files · Accept all”, with **trusted phones** that never need to ask again.
@@ -147,7 +147,7 @@ Also: phone to phone now works on every phone when receiving, a Files tab in the
 
 <table>
 <tr>
-<td width="25%" valign="top"><img src="docs/readme/n-print.png" alt="Print from the phone on the PC's printer, scan pages to PDF" /><br /><b>🖨️ Print & 📄 scan</b><br />Share a PDF or photo to DropWave and print it on any printer the PC can use. Scan pages with Google's document scanner on the phone; save as <b>PDF, JPG or PNG</b>, even under 200 KB for portals.</td>
+<td width="25%" valign="top"><img src="docs/readme/n-print.png" alt="Print from the phone on the PC's printer, scan pages to PDF" /><br /><b>🖨️ Print & 📄 scan</b><br />Share a PDF or photo to DropWave Hub and print it on any printer the PC can use. Scan pages with Google's document scanner on the phone; save as <b>PDF, JPG or PNG</b>, even under 200 KB for portals.</td>
 <td width="25%" valign="top"><img src="docs/readme/n-mouse.png" alt="One mouse and keyboard for two laptops, copy and paste files between them" /><br /><b>🖱️ One mouse, two PCs</b><br />Push the pointer off the edge of the screen and keep working on the other PC. The keyboard follows; copy text, pictures or <b>whole files</b> on one and paste on the other.</td>
 <td width="25%" valign="top"><img src="docs/readme/n-nearby.png" alt="Nearby devices circling a globe in 3D" /><br /><b>🌍 Nearby, in 3D</b><br />Your PC is a turning globe; PCs, phones and TVs circle it. Drop files on one, or click it for files, chat, calls and screen sharing.</td>
 <td width="25%" valign="top"><img src="docs/readme/n-apps.png" alt="Phone apps in their own PC windows" /><br /><b>🪟 Apps in PC windows</b><br />Any phone app in its own window, over USB or Wireless debugging. Banking and UPI apps never show on the PC.</td>
@@ -156,7 +156,7 @@ Also: phone to phone now works on every phone when receiving, a Files tab in the
 
 ## 💻 PC ↔ PC, phone screen, calls and your TV
 
-DropWave started as the fastest way to move files around the house, and it does a lot more between your devices:
+DropWave Hub started as the fastest way to move files around the house, and it does a lot more between your devices:
 
 <table>
 <tr>
@@ -176,14 +176,14 @@ DropWave started as the fastest way to move files around the house, and it does 
 </tr>
 </table>
 
-**Also:** 💬 chat with any device (links, notes, clipboard) · right-click **Send with DropWave** in File Explorer · one-click **network check** · Accept / Decline for every transfer · **auto-update**.
+**Also:** 💬 chat with any device (links, notes, clipboard) · right-click **Send with DropWave Hub** in File Explorer · one-click **network check** · Accept / Decline for every transfer · **auto-update**.
 
 ## 🚀 Install in 2 minutes
 
 ### 💻 On the Windows PC
-1. **Easiest:** get DropWave from the [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct). No install warning, and the Store keeps it updated.<br />Or open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.16.0.exe`**.
+1. **Easiest:** get DropWave Hub from the [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct). No install warning, and the Store keeps it updated.<br />Or open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.16.0.exe`**.
 2. With the installer, Windows may show a blue box, **“Windows protected your PC”**: click **More info → Run anyway**. *(Why? See below.)* The Store version never shows it.
-3. Click **Next → Install**. DropWave opens and shows a QR code. It updates itself from then on.
+3. Click **Next → Install**. DropWave Hub opens and shows a QR code. It updates itself from then on.
 
 ### 📱 On the Android phone (Android 10+)
 1. On the phone, open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Android-1.16.0.apk`**. (Or send it from the PC with DropWave.)
@@ -191,7 +191,7 @@ DropWave started as the fastest way to move files around the house, and it does 
 3. If **Play Protect** says it doesn't know the app: **More details → Install anyway**. *(Why? See below.)*
 4. Open DropWave. It finds your PC on the Wi-Fi by itself; enter the PIN shown on the PC once. Then, in **Privacy**, turn on only what you want to share.
 
-> 📺 **Android TV / Google TV (Android 9+):** install **`DropWave-TV-1.16.0.apk`** on the TV (for example with the Downloader app or from a USB stick). It opens as DropWave TV and waits for a PC or phone screen.
+> 📺 **Android TV / Google TV (Android 9+):** install **`DropWave-TV-1.16.0.apk`** on the TV (for example with the Downloader app or from a USB stick). It opens as DropWave Hub TV and waits for a PC or phone screen.
 
 > Phone and PC on the **same Wi-Fi**, no internet needed. **More PCs?** Install on each, they find each other. **iPhones and smart TVs** need nothing: click **Phone or TV** on the PC and scan the QR code.
 
@@ -207,10 +207,10 @@ The warnings are about **where the app comes from, not about what it does**:
 
 **Why you can trust it:**
 - 🔓 **Fully open source (MIT).** Every line of code is in this repository: anyone can read it, and you can [build it yourself](#-build-from-source).
-- 🏠 **No server, no account, no tracking.** DropWave only talks to your own devices on your Wi-Fi. It has no analytics and no ads. (Internet is used only for: update checks on GitHub, the TV remote's voice search (the phone's Google speech service), and, if you use phone apps over a USB cable, a one-time download of Google's official adb tool.)
+- 🏠 **No server, no account, no tracking.** DropWave Hub only talks to your own devices on your Wi-Fi. It has no analytics and no ads. (Internet is used only for: update checks on GitHub, the TV remote's voice search (the phone's Google speech service), and, if you use phone apps over a USB cable, a one-time download of Google's official adb tool.)
 - 🔐 **Encrypted, and you're asked first.** A PIN to pair, *Accept* before every file, phones ask before they send, TLS 1.3 with pinned certificates, X25519 + AES-256-GCM between PCs.
 - 🎚️ **Nothing is shared until you switch it on.** Every permission on the phone has its own switch in *Privacy*, and you can turn everything off in one tap. Banking and UPI apps are never shown on the PC.
-- ✅ **Check your download is the real one.** Each release lists SHA-256 checksums (`SHA256SUMS.txt`). On Windows: `certutil -hashfile DropWave-Setup-1.16.0.exe SHA256`. Every DropWave APK is signed with the same key, SHA-256 fingerprint:<br />`c4:86:10:41:ec:a6:7c:dd:b8:a1:21:93:8e:bf:a5:7b:7e:bd:86:b9:b7:4c:51:64:72:30:73:6f:82:dc:87:c2`<br /><sub>Android itself refuses an update signed with a different key, so a tampered APK can't replace yours.</sub>
+- ✅ **Check your download is the real one.** Each release lists SHA-256 checksums (`SHA256SUMS.txt`). On Windows: `certutil -hashfile DropWave-Setup-1.16.0.exe SHA256`. Every DropWave Hub APK is signed with the same key, SHA-256 fingerprint:<br />`c4:86:10:41:ec:a6:7c:dd:b8:a1:21:93:8e:bf:a5:7b:7e:bd:86:b9:b7:4c:51:64:72:30:73:6f:82:dc:87:c2`<br /><sub>Android itself refuses an update signed with a different key, so a tampered APK can't replace yours.</sub>
 
 <sub>1.10: print on PC, scan to PC, one mouse for two PCs, Nearby in 3D, bank/UPI guard. 1.9: phone as microphone, USB cable link, phone apps in PC windows (also without a cable), Smart OTP, Lock PC tile and widget. 1.8: phone as webcam, call popup, Hindi, contacts, apps, phone controls, styles. [All releases →](https://github.com/lalitaryan1993/dropwave/releases)</sub>
 
@@ -238,8 +238,8 @@ The warnings are about **where the app comes from, not about what it does**:
 <details>
 <summary><b>📲 Phone to phone and 📺 TV remote</b></summary>
 
-- **Phone to phone without internet**: DropWave makes its own Wi-Fi (or uses the one you're on). The other phone scans a QR code: no app needed there, iPhones too. With DropWave on both: one scan, or no QR at all on the same Wi-Fi.
-- Pick **photos, videos, installed apps, contacts (all or some) and files**; **move to a new phone** in one go; send **DropWave itself** to a friend.
+- **Phone to phone without internet**: DropWave Hub makes its own Wi-Fi (or uses the one you're on). The other phone scans a QR code: no app needed there, iPhones too. With DropWave Hub on both: one scan, or no QR at all on the same Wi-Fi.
+- Pick **photos, videos, installed apps, contacts (all or some) and files**; **move to a new phone** in one go; send **DropWave Hub itself** to a friend.
 - **Accept / Decline** before anyone sends to you, **trusted phones**, optional **PIN**, live progress and speed, **history**. Photos land in the Gallery, contacts import in one tap.
 - **TV remote for Android TV / Google TV** on the phone and the PC: D-pad or swipe / mouse pad, volume, channels, numbers, colour buttons, playback, subtitles, audio track, input, guide, all apps.
 - **Voice search** (English, हिंदी, मराठी, தமிழ்) and **typing** on the TV; **open apps** in one tap; **several TVs** with names. Pair once with the code on the TV.
@@ -253,7 +253,7 @@ The warnings are about **where the app comes from, not about what it does**:
 - **Voice and video calls, screen sharing**, and **remote control** (asks first) between PCs and phones.
 - **Phones, iPhones and smart TVs from the browser**: scan a QR code, no app needed. Stream photos and videos to the TV; **Play now** before you accept a big video.
 - **Control the PC from the phone**: touchpad, keyboard and a **Deck** of shortcuts (media, volume, slides, lock, sleep).
-- **Chat** with any device; right-click **Send with DropWave** in File Explorer.
+- **Chat** with any device; right-click **Send with DropWave Hub** in File Explorer.
 </details>
 
 <details>
@@ -270,9 +270,9 @@ The warnings are about **where the app comes from, not about what it does**:
 
 ## 🧩 One app instead of seven
 
-DropWave covers what you would otherwise need several apps for:
+DropWave Hub covers what you would otherwise need several apps for:
 
-| You want to… | Usually you'd use | In DropWave |
+| You want to… | Usually you'd use | In DropWave Hub |
 |---|---|---|
 | Use your Android phone on a Windows PC (messages, calls, notifications) | Microsoft Phone Link, KDE Connect, AirDroid | ✅ Free, any Android brand, no Microsoft account |
 | Use one mouse and keyboard for two PCs | Mouse without Borders, Synergy, Input Leap | ✅ With copy and paste of files |
@@ -285,7 +285,7 @@ DropWave covers what you would otherwise need several apps for:
 
 ## 🤔 Why DropWave?
 
-|  | DropWave | Cloud drives / chat apps | USB cable / pen drive |
+|  | DropWave Hub | Cloud drives / chat apps | USB cable / pen drive |
 |---|:---:|:---:|:---:|
 | Calls, messages and OTPs on the PC | ✅ | ❌ | ❌ |
 | Works without internet | ✅ | ❌ | ✅ |
@@ -331,11 +331,11 @@ DropWave covers what you would otherwise need several apps for:
 
 ## 🔌 Stays connected
 
-Dropped links are the most common complaint about phone-to-PC apps, so DropWave is tested for it. The phone finds the PC again by itself, **even while it is locked in your pocket**, and also when the PC comes back with a new IP address.
+Dropped links are the most common complaint about phone-to-PC apps, so DropWave Hub is tested for it. The phone finds the PC again by itself, **even while it is locked in your pocket**, and also when the PC comes back with a new IP address.
 
 | What happened | Phone locked? | Back by itself? | Time to reconnect |
 |---|---|---|---|
-| DropWave on the PC closed for a minute, then opened again (like a PC restart) | Yes | ✅ | 31 s after the PC app was back |
+| DropWave Hub on the PC closed for a minute, then opened again (like a PC restart) | Yes | ✅ | 31 s after the PC app was back |
 | Phone Wi-Fi off for a minute, then on | Yes | ✅ | 43 s after Wi-Fi was back |
 | Last-used PC is off, another saved PC is on | – | ✅ | Opens the PC that is on |
 
@@ -349,13 +349,13 @@ It's free and open source under the MIT licence. There is no server, so there is
 </details>
 
 <details>
-<summary><b>Windows / Android warned me. Is DropWave safe to install?</b></summary>
-Yes. The warning appears because the installer isn't code-signed (a yearly fee) and the APK isn't from the Play Store, not because of anything the app does. DropWave is open source, has no server or tracking, and only talks to your own devices. Check the SHA-256 of your download against <code>SHA256SUMS.txt</code> in the release. See <a href="#️-why-do-windows-and-android-warn-and-can-i-trust-dropwave">Why the warning</a>.
+<summary><b>Windows / Android warned me. Is DropWave Hub safe to install?</b></summary>
+Yes. The warning appears because the installer isn't code-signed (a yearly fee) and the APK isn't from the Play Store, not because of anything the app does. DropWave Hub is open source, has no server or tracking, and only talks to your own devices. Check the SHA-256 of your download against <code>SHA256SUMS.txt</code> in the release. See <a href="#️-why-do-windows-and-android-warn-and-can-i-trust-dropwave">Why the warning</a>.
 </details>
 
 <details>
 <summary><b>How do I send files from one phone to another without internet?</b></summary>
-On the phone: <i>Phone to phone</i>, add photos / videos / apps / contacts / files, tap <b>Share</b>. The other phone scans step 1 (joins DropWave's Wi-Fi) and step 2 (opens the page) with its camera, no app needed. With DropWave on the other phone: <i>Phone to phone › Receive › Scan</i>, or, on the same Wi-Fi, just tap the phone in the list.
+On the phone: <i>Phone to phone</i>, add photos / videos / apps / contacts / files, tap <b>Share</b>. The other phone scans step 1 (joins DropWave Hub's Wi-Fi) and step 2 (opens the page) with its camera, no app needed. With DropWave Hub on the other phone: <i>Phone to phone › Receive › Scan</i>, or, on the same Wi-Fi, just tap the phone in the list.
 </details>
 
 <details>
@@ -370,12 +370,12 @@ Any Android 10+ phone, any brand. Some brands (Realme, Oppo, Vivo, iQOO, Xiaomi,
 
 <details>
 <summary><b>How do I use one mouse and keyboard for two PCs?</b></summary>
-Install DropWave on both PCs (same Wi-Fi). On the PC whose mouse you use: <i>Settings › One mouse, two PCs</i>, turn it on, pick the other PC and say whether it is on the left or the right. The other PC asks once to allow it. Then push the pointer off that edge of the screen. Copy something first (text, a picture or files in File Explorer) and paste it on the other PC. <b>Ctrl+Alt+Home</b> always brings the mouse back.
+Install DropWave Hub on both PCs (same Wi-Fi). On the PC whose mouse you use: <i>Settings › One mouse, two PCs</i>, turn it on, pick the other PC and say whether it is on the left or the right. The other PC asks once to allow it. Then push the pointer off that edge of the screen. Copy something first (text, a picture or files in File Explorer) and paste it on the other PC. <b>Ctrl+Alt+Home</b> always brings the mouse back.
 </details>
 
 <details>
 <summary><b>How do I print from my phone, or scan a document to PDF?</b></summary>
-On the phone: <i>Home › Print & scan</i>. <b>Print on PC</b> sends a PDF or photo to a print window on the PC (or use <i>Share › DropWave › Print on PC</i> from any app). <b>Scan to PC</b> opens Google's document scanner; the pages open on the PC, where you can clean them up, print them, or save a PDF, JPG or PNG (with "under 200 KB / 500 KB / 1 MB" for upload portals).
+On the phone: <i>Home › Print & scan</i>. <b>Print on PC</b> sends a PDF or photo to a print window on the PC (or use <i>Share › DropWave Hub › Print on PC</i> from any app). <b>Scan to PC</b> opens Google's document scanner; the pages open on the PC, where you can clean them up, print them, or save a PDF, JPG or PNG (with "under 200 KB / 500 KB / 1 MB" for upload portals).
 </details>
 
 <details>
@@ -395,12 +395,12 @@ No internet needed: it works on a router with no internet or on a phone hotspot.
 
 <details>
 <summary><b>A device doesn't show up. What now?</b></summary>
-Check both are on the same Wi-Fi (guest networks often keep devices apart) and that Windows calls the network <i>Private</i>. DropWave's network check fixes the usual causes in one click, and <b>Add by IP</b> always works.
+Check both are on the same Wi-Fi (guest networks often keep devices apart) and that Windows calls the network <i>Private</i>. DropWave Hub's network check fixes the usual causes in one click, and <b>Add by IP</b> always works.
 </details>
 
 <details>
 <summary><b>Where do received files go? Mac or Linux?</b></summary>
-<code>Downloads\DropWave</code>, changeable in Settings. The desktop app is Windows-only today; Macs and Linux PCs can join as a browser device. Native builds are on the roadmap.
+<code>Downloads\DropWave Hub</code>, changeable in Settings. The desktop app is Windows-only today; Macs and Linux PCs can join as a browser device. Native builds are on the roadmap.
 </details>
 
 ## 🛠️ How it works
@@ -408,10 +408,10 @@ Check both are on the same Wi-Fi (guest networks often keep devices apart) and t
 ```mermaid
 flowchart LR
   subgraph PC1[Windows PC]
-    A[DropWave app]
+    A[DropWave Hub app]
   end
   subgraph PC2[Windows PC]
-    B[DropWave app]
+    B[DropWave Hub app]
   end
   M[📱 Android app]
   P[📱 Phone / 📺 TV browser]
@@ -478,7 +478,7 @@ npm run dist       # build release/DropWave-Setup-x.y.z.exe
 - [ ] macOS & Linux builds
 - [ ] Code-signed installer / Microsoft Store (removes the SmartScreen warning)
 
-Ideas and bug reports are welcome: [open an issue](https://github.com/lalitaryan1993/dropwave/issues). If DropWave saves you a few phone pickups a day, a ⭐ helps others find it.
+Ideas and bug reports are welcome: [open an issue](https://github.com/lalitaryan1993/dropwave/issues). If DropWave Hub saves you a few phone pickups a day, a ⭐ helps others find it.
 
 ## License
 

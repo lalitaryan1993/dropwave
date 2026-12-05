@@ -1,4 +1,4 @@
-<p>DropWave is the Android companion of the free DropWave app for Windows. Your phone and your PC talk directly over your own Wi-Fi (or a USB cable): no cloud, no account, no login. Scan a QR code once and you're connected.</p>
+<p>DropWave Hub is the Android companion of the free DropWave Hub app for Windows. Your phone and your PC talk directly over your own Wi-Fi (or a USB cable): no cloud, no account, no login. Scan a QR code once and you're connected.</p>
 
 <p><b>On your PC, from your phone</b></p>
 <ul>
@@ -9,7 +9,7 @@
 <li><b>Phone as webcam</b> (DropWave Camera on Windows 11) and <b>phone as microphone</b>.</li>
 <li><b>Screen:</b> see and control the phone from the PC; open phone apps in their own PC windows (USB or Wireless debugging).</li>
 <li><b>Apps and contacts:</b> every app with its icon, contacts and call history.</li>
-<li><b>Print on PC:</b> share a PDF or photo to DropWave and print it on any printer the PC can use.</li>
+<li><b>Print on PC:</b> share a PDF or photo to DropWave Hub and print it on any printer the PC can use.</li>
 <li><b>Scan to PC:</b> scan documents with the phone (edges found and cleaned up), then save them on the PC as PDF, JPG or PNG.</li>
 <li><b>Phone controls:</b> torch, Do Not Disturb, volume, brightness, lock, and Find phone (rings even on silent).</li>
 <li>Clipboard both ways, music controls, Lock PC tile and home-screen widget.</li>
@@ -27,6 +27,6 @@
 
 <p><b>Why so many permissions?</b> Each one is used for one feature only (SMS for messages, call log and phone for calls, camera for the webcam, microphone for the PC mic, notification access for notifications). You can turn each feature off in Privacy.</p>
 
-<p>Needs the DropWave app on a Windows 10 or 11 PC: https://github.com/lalitaryan1993/dropwave/releases/latest</p>
+<p>Needs the DropWave Hub app on a Windows 10 or 11 PC: https://github.com/lalitaryan1993/dropwave/releases/latest</p>
 
 <p>English and हिन्दी.</p>

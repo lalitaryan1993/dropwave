@@ -30,7 +30,7 @@ function setupDocs({ preload, iconPath, colors, load }) {
     const c = colors();
     const w = new BrowserWindow({
       width: 1080, height: 760, minWidth: 640, minHeight: 480, show: false,
-      backgroundColor: c.bg, title: `${d.purpose === 'scan' ? 'Scan' : 'Print'} from ${d.from.name} · DropWave`, icon: iconPath(),
+      backgroundColor: c.bg, title: `${d.purpose === 'scan' ? 'Scan' : 'Print'} from ${d.from.name} · DropWave Hub`, icon: iconPath(),
       titleBarStyle: 'hidden', titleBarOverlay: { color: c.bar, symbolColor: c.symbol, height: 40 },
       webPreferences: { preload, contextIsolation: true, nodeIntegration: false, sandbox: false },
     });

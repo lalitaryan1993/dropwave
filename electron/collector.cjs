@@ -481,7 +481,7 @@ function setupCollector({ load, save, web, settings, saveSettings, push, notify,
     if (wifi && !(w0.mode === 'own' && w0.ssid)) throw new Error('Turn on this PC’s own Wi-Fi first');
     if (bigWin && !bigWin.isDestroyed()) { if (bigKind === kind) return bigWin.focus(); bigWin.close(); }
     const qr = await qrOf(wifi ? hotspot.wifiQrText(w0.ssid, w0.pass) : urlOf(ev), 900);
-    const w = screenWindow('Wedding photos · DropWave', '#fffaf2');
+    const w = screenWindow('Wedding photos · DropWave Hub', '#fffaf2');
     bigWin = w; bigKind = kind;
     const head = wifi ? `<div class="zone"><b>1</b>Wi-Fi first</div><h1 class="serif">Join “${esc(w0.ssid)}”</h1><div class="sub">Password ${esc(w0.pass)} · then scan the photo QR</div>`
       : `<h1 class="serif">${esc(ev.name)}</h1><div class="sub">Scan to send us your photos &amp; videos · full quality, no app</div>`;

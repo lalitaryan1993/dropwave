@@ -1429,8 +1429,30 @@ class DropWavePlugin : Plugin() {
         if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) return call.reject("Bad URL")
         // Our own downloader for both: pinned HTTPS, resume after a dropped connection, SHA-256 check,
         // and progress for the page (DownloadManager can do none of these with the PC).
-        val id = PinnedDownload.start(context, url, name.replace(UNSAFE, "_"), call.getString("sha"))
+        // public: a normal web server (the GitHub update), so no pinned PC certificate.
+        val id = PinnedDownload.start(context, url, name.replace(UNSAFE, "_"), call.getString("sha"), call.getBoolean("public", false) == true)
         call.resolve(JSObject().put("id", id))
+    }
+
+    // ---------- app updates (Google Play in-app updates; the GitHub build answers "github") ----------
+
+    @PluginMethod
+    fun updateCheck(call: PluginCall) {
+        val a = activity ?: return call.reject("No activity")
+        a.runOnUiThread { StoreUpdate.check(a) { call.resolve(it) } }
+    }
+
+    @PluginMethod
+    fun updateStart(call: PluginCall) {
+        val a = activity ?: return call.reject("No activity")
+        val immediate = call.getBoolean("immediate", false) == true
+        a.runOnUiThread { StoreUpdate.start(a, immediate) { call.resolve(it) } }
+    }
+
+    @PluginMethod
+    fun updateComplete(call: PluginCall) {
+        val a = activity ?: return call.reject("No activity")
+        a.runOnUiThread { StoreUpdate.complete(a); call.resolve() }
     }
 
     @PluginMethod

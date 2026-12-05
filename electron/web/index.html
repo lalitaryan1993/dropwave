@@ -524,6 +524,8 @@
         <button id="switchBtn" class="cswitch hidden" title="Connect to a different PC">Switch</button>
       </div>
 
+      <div id="dash" class="dash" aria-label="At a glance"></div>
+
       <div class="cat plain sendto" id="sendTo">
         <div class="cat-h"><i style="--tone:#6d5dfc"></i><span>Send to</span></div>
         <div id="targets" class="targets"></div>
@@ -606,9 +608,9 @@
     </div>
 
     <!-- Activity -->
-    <!-- Privacy -->
+    <!-- Settings (updates, privacy & sharing, look, language, about) -->
     <div class="tab hidden" data-tab="privacy">
-      <div id="slotPrivacy"></div>
+      <div id="settingsRoot"></div>
     </div>
 
     <div class="tab hidden" data-tab="activity">
@@ -623,7 +625,7 @@
   <button data-go="chat"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Chat</span><i id="chatBadge" class="tbadge hidden"></i></button>
   <button id="tabScan" class="scanfab hidden" aria-label="Scan a code"><i><svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg></i><span>Scan</span></button>
   <button data-go="activity"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4"/></svg><span>Transfers</span><i id="actBadge" class="tbadge dotonly hidden"></i></button>
-  <button data-go="privacy"><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg><span>Privacy</span></button>
+  <button data-go="privacy"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span><i id="setBadge" class="tbadge dotonly hidden"></i></button>
 </nav>
 
 <div id="call" class="call hidden">
@@ -668,6 +670,7 @@
 <script src="vault.js?v=1.10.0"></script>
 <script src="viewer.js?v=1.17.0"></script>
 <script src="transfer.js?v=1.17.0"></script>
+<script src="settings.js?v=1.17.0"></script>
 <script>
 (() => {
   // Inside the DropWave Android app, window.DW_APP = { base, key, download(url, name), saveKey(key),
@@ -849,7 +852,7 @@
     $('#app').classList.toggle('on-home', name === 'home');
     if (name === 'chat') { renderThread(); renderTargets(); }
     if (name === 'activity') $('#actBadge').classList.add('hidden');
-    if (name === 'privacy') window.dwPhone?.privacy?.();
+    if (name === 'privacy') ST?.render();
     window.scrollTo({ top: 0 });
   }
   document.querySelectorAll('#tabbar button[data-go]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.go)));
@@ -987,6 +990,8 @@
     markDone: (row) => markDone(row),
     onReady: (d) => { const b = document.querySelector(`#o-${d.id} [data-all]`); if (b && XF.ios && !APP && d.zip) b.querySelector('span').textContent = 'Save all as one ZIP'; },
   });
+  // Settings tab and the Home dashboard cards.
+  var ST = window.DWSettings?.({ APP, toast, showTab, pcName: () => pc?.name || 'your PC', xf: XF }) || null;
 
   // ---------- chat ----------
   // Conversations live on this phone (localStorage), one thread per device.
@@ -1483,6 +1488,7 @@
   // In the app, the hardware Back button is handled natively (it sends the app to the background).
   window.dwBack = () => {
     if (window.DWViewer?.isOpen()) { window.DWViewer.close(); return true; }
+    if (ST?.back()) return true; // a Settings page: back to the Settings list
     if (!$('#viewer').classList.contains('hidden')) { closeViewer(); return true; }
     return false;
   };

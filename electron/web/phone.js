@@ -921,9 +921,10 @@
   async function renderPrivacy() {
     const box = $('#slotPrivacy');
     if (!box) return;
+    const look = () => (box.dataset.noLook ? '' : lookHtml()); // Settings has its own Look and Language
     if (!DW) {
       box.innerHTML = `<div class="sec-h">Privacy</div><div class="group pcard"><div class="pcard-row"><span class="pcard-ic">${I(SVG.shield)}</span><div><b>This browser shares only what you send</b>
-        <small>Files, messages and calls you start yourself. The Android app adds notifications, photos, calls and more, each with its own switch here.</small></div></div></div>${lookHtml()}`;
+        <small>Files, messages and calls you start yourself. The Android app adds notifications, photos, calls and more, each with its own switch here.</small></div></div></div>${look()}`;
       bindLook(box);
       return;
     }
@@ -954,7 +955,7 @@
       ${EXTRA.map((r) => `<div class="prow"><div class="prow-h"><span class="ic ${isOn(access?.[r.acc]) ? '' : 'off'}">${I(SVG[r.icon])}</span>
         <div style="flex:1;min-width:0"><b>${r.t}</b><small>${r.d}</small></div></div>${accessLine(r.acc, 'access')}</div>`).join('')}
       <div class="pnote">${access?.canRevoke ? '“Turn off” gives the permission back to Android; DropWave restarts to finish. ' : ''}${PLAY ? 'Notification access' : 'Notification access and All files access'} can only be changed in Android settings. Screen sharing always asks first.</div>
-      <button class="pbtn outline wide" id="pvAppSettings" style="margin-top:12px;width:100%;justify-content:center">Open Android’s app settings</button>${lookHtml()}`;
+      <button class="pbtn outline wide" id="pvAppSettings" style="margin-top:12px;width:100%;justify-content:center">Open Android’s app settings</button>${look()}`;
     bindLook(box);
 
     box.querySelector('[data-pause]').onclick = () => setShare('paused', !paused);
@@ -974,6 +975,8 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('#slotPrivacy')?.closest('.tab')?.classList.contains('hidden')) renderPrivacy(); });
 
-  window.dwPhone = { connected: onConnected, disconnected: () => { connected = false; }, command: onCommand, render: renderBox, privacy: renderPrivacy };
+  // For the Settings row and the Home card: how much the PC can see.
+  const summary = () => { if (!DW) return null; const rows = ROWS.filter((r) => !PLAY || !PLAY_ONLY_GITHUB.includes(r.k)); return { paused: !!share.paused, on: rows.filter((r) => share[r.k] !== false).length, total: rows.length }; };
+  window.dwPhone = { connected: onConnected, disconnected: () => { connected = false; }, command: onCommand, render: renderBox, privacy: renderPrivacy, summary };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderBox); else renderBox();
 })();

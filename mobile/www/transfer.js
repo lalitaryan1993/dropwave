@@ -50,6 +50,12 @@
   const canHash = !!(window.crypto && crypto.subtle && window.isSecureContext);
 
   const CSS = `
+  .xf-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 2px 12px; }
+  .xf-stat { padding:12px 12px 11px; border-radius:18px; background:var(--raised); border:1px solid var(--line); min-width:0; }
+  .xf-stat .t { display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700; color:var(--faint); letter-spacing:.02em; }
+  .xf-stat .t i { width:22px; height:22px; border-radius:7px; display:grid; place-items:center; color:var(--tone); background:color-mix(in oklab, var(--tone) 15%, transparent); }
+  .xf-stat .t i svg { width:13px; height:13px; }
+  .xf-stat b { display:block; margin-top:7px; font-size:21px; font-weight:780; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
   .xf-seg { display:flex; gap:4px; padding:4px; border-radius:14px; background:var(--line); margin:4px 2px 14px; }
   .xf-seg button { flex:1; height:36px; border-radius:11px; font-weight:650; font-size:13.5px; color:var(--muted); display:inline-flex; align-items:center; justify-content:center; gap:6px; }
   .xf-seg button.on { background:var(--raised); color:var(--fg); box-shadow:0 1px 3px rgba(0,0,0,.12); }
@@ -129,10 +135,12 @@
     let view = 'now', filter = 'all';
     const root = ctx.mount;
     root.innerHTML = `
+      <div class="xf-stats" data-stats></div>
       <div class="xf-seg" role="tablist"><button data-v="now" class="on">Now<b class="hidden" data-n></b></button><button data-v="recv">Received</button></div>
       <div data-pane="now"><div data-live></div><div data-hist></div></div>
       <div data-pane="recv" class="hidden">${IOS ? '<div data-guide></div>' : ''}<div class="xf-chips" data-chips></div><div data-saved></div><div class="xf-grid" data-grid></div><div data-recv-empty></div></div>`;
     root.querySelectorAll('.xf-seg button').forEach((b) => b.addEventListener('click', () => show(b.dataset.v)));
+    setTimeout(() => { paintStats(); if (view === 'now') renderNow(); }, 0);
 
     function show(v) {
       view = v;
@@ -183,6 +191,7 @@
       paint(job); badge();
       hist = [{ dir: job.dir, title: title(job), to: job.to.name, total: job.total, state: job.state, verified: job.verified, at: job.finished }, ...hist].slice(0, 40);
       keep(HIST_KEY, hist);
+      paintStats();
       if (job.state === 'done' && job.dir === 'in') { toast(`Saved to Download/DropWave${job.verified ? ' · verified' : ''}`); if (view === 'recv') renderReceived(); }
       else if (job.state === 'done') toast(job.purpose === 'print' ? `Open on ${job.to.name}: press Print there` : `Sent to ${job.to.name}${job.verified ? ' · verified' : ''}`);
       else if (job.state === 'failed' || job.state === 'declined') toast(job.error);
@@ -336,6 +345,27 @@
       const b = root.querySelector('[data-n]');
       b.textContent = n; b.classList.toggle('hidden', !n);
       ctx.onCount?.(n);
+      paintStats();
+    }
+
+    // Counts for the Transfers header and the Home dashboard (window event "dw-xfer").
+    function stats() {
+      const finished = [...hist, ...jobs.filter((j) => !live(j) && !hist.some((h) => h.at === j.finished))];
+      return {
+        active: jobs.filter(live).length,
+        sent: finished.filter((x) => x.dir !== 'in' && x.state === 'done').length,
+        saved: finished.filter((x) => x.dir === 'in' && x.state === 'done').length,
+        verified: finished.filter((x) => x.state === 'done' && x.verified).length,
+        received: received.length,
+        lastIn: received[0] ? { name: received[0].name, at: received[0].at, from: received[0].from } : null,
+      };
+    }
+    function paintStats() {
+      const st = stats();
+      const box = root.querySelector('[data-stats]');
+      const cell = (tone, ic, label, n) => `<div class="xf-stat" style="--tone:${tone}"><div class="t"><i>${svg(ic)}</i>${label}</div><b>${n}</b></div>`;
+      if (box) box.innerHTML = cell('#6d5dfc', 'up', 'Sent', st.sent) + cell('#0ea5e9', 'down', 'Received', st.received) + cell('#10b981', 'shield', 'Verified', st.verified);
+      window.dispatchEvent(new CustomEvent('dw-xfer', { detail: st }));
     }
 
     function renderNow() {
@@ -455,6 +485,7 @@
       }
       received = [...fresh, ...received].slice(0, 300);
       keep(RECV_KEY, received);
+      paintStats();
       if (o.ready) offerReady(o.ready);
       if (view === 'recv') renderReceived();
     }
@@ -605,7 +636,7 @@
       upload, offer, offerReady, offerClosed, hold, closed, show, saveAll, save,
       saveOne: (o, i) => save(received.find((x) => x.key === `${o.id}:${i}`) || { url: o.files[i].url, name: base(o.files[i].name), type: o.files[i].type, sha: '' }),
       openOffer: (o, i) => { const list = received.filter((r) => r.sid === o.id); const n = list.findIndex((r) => r.i === i); if (n >= 0) openItem(list, n); },
-      busy: () => jobs.some(live), ios: IOS, zipFor: (id) => zips.get(id), howTo: iosHowTo,
+      busy: () => jobs.some(live), stats, ios: IOS, zipFor: (id) => zips.get(id), howTo: iosHowTo,
     };
   };
 })();

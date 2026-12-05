@@ -23,6 +23,16 @@
         .catch((e) => window.dwToast?.(`Download failed: ${e.message || e}`));
     },
     cancelDownload(id) { return DW.cancelDownload({ id }).catch(() => {}); },
+    // A file from a normal web server (the GitHub update APK): no pinned PC certificate.
+    downloadPublic(url, name, sha) {
+      return DW.download({ url, name, sha: sha || '', public: true })
+        .then((r) => { window.dwDownload?.({ id: r.id, name, state: 'active', done: 0, total: 0 }); return r.id; });
+    },
+    // App updates: Google Play's in-app update in the Play build; the GitHub build answers { source: 'github' }.
+    appInfo() { return AppP?.getInfo ? AppP.getInfo() : Promise.resolve({}); },
+    updateCheck() { return DW.updateCheck(); },
+    updateStart(immediate) { return DW.updateStart({ immediate: !!immediate }); },
+    updateComplete() { return DW.updateComplete(); },
     // Received files saved on this phone, playable in the page's viewer.
     async listSaved() {
       const r = await DW.listSaved();
@@ -68,6 +78,7 @@
   }
   DW?.takeShared().then(deliver);
   DW?.addListener('download', (e) => window.dwDownload?.(e));
+  DW?.addListener('appUpdate', (e) => window.dwAppUpdate?.(e));
   DW?.addListener('shared', () => DW.takeShared().then(deliver));
 
   // Download / Decline tapped on a notification (the app may still be in the background).

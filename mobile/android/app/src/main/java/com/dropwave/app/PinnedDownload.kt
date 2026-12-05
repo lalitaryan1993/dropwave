@@ -42,10 +42,10 @@ object PinnedDownload {
     private val cancelled = ConcurrentHashMap<Int, Boolean>()
     private val conns = ConcurrentHashMap<Int, HttpURLConnection>()
 
-    fun start(ctx: Context, url: String, name: String, sha: String?): Int {
+    fun start(ctx: Context, url: String, name: String, sha: String?, plain: Boolean = false): Int {
         val c = ctx.applicationContext
         val id = seq.getAndIncrement()
-        scope.launch { run(c, id, url, name, sha?.lowercase()?.takeIf { Regex("^[0-9a-f]{64}$").matches(it) }) }
+        scope.launch { run(c, id, url, name, sha?.lowercase()?.takeIf { Regex("^[0-9a-f]{64}$").matches(it) }, plain) }
         return id
     }
 
@@ -59,9 +59,9 @@ object PinnedDownload {
             .put("done", done).put("total", total).apply(extra))
     }
 
-    private fun open(c: Context, id: Int, url: String, from: Long): HttpURLConnection {
+    private fun open(c: Context, id: Int, url: String, from: Long, plain: Boolean): HttpURLConnection {
         val conn = URL(url).openConnection() as HttpURLConnection
-        if (conn is HttpsURLConnection) {
+        if (conn is HttpsURLConnection && !plain) {
             conn.sslSocketFactory = Pins.socketFactory(c)
             conn.setHostnameVerifier { _, _ -> true } // identity = pinned certificate, not a hostname
         }
@@ -72,7 +72,7 @@ object PinnedDownload {
         return conn
     }
 
-    private suspend fun run(c: Context, id: Int, url: String, name: String, want: String?) {
+    private suspend fun run(c: Context, id: Int, url: String, name: String, want: String?, plain: Boolean) {
         val nid = Notifs.num("dl:$id:$url")
         val b = NotificationCompat.Builder(c, Notifs.CH_DOWNLOADS)
             .setSmallIcon(android.R.drawable.stat_sys_download)
@@ -97,7 +97,7 @@ object PinnedDownload {
             while (true) {
                 if (cancelled[id] == true) throw CancelledException()
                 try {
-                    val conn = open(c, id, url, done)
+                    val conn = open(c, id, url, done, plain)
                     val code = conn.responseCode
                     if (done > 0 && code == 200) {
                         // The PC ignored the range: start over rather than append a second copy.

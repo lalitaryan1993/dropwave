@@ -15,11 +15,21 @@
     secure: !!cur.sbase,
     key: cur.key || '',
     saveKey(k) { this.key = k; cur.key = k; save(); },
-    download(url, name) {
-      DW.download({ url, name })
-        .then(() => window.dwToast?.(`Saving “${name}” to Download/DropWave`))
+    // Saves into Download/DropWave. Progress, resume and the SHA-256 check run natively; the page
+    // gets "download" events (window.dwDownload) to show them.
+    download(url, name, sha) {
+      return DW.download({ url, name, sha: sha || '' })
+        .then((r) => { window.dwDownload?.({ id: r.id, name, state: 'active', done: 0, total: 0 }); return r.id; })
         .catch((e) => window.dwToast?.(`Download failed: ${e.message || e}`));
     },
+    cancelDownload(id) { return DW.cancelDownload({ id }).catch(() => {}); },
+    // Received files saved on this phone, playable in the page's viewer.
+    async listSaved() {
+      const r = await DW.listSaved();
+      return (r.files || []).map((f) => ({ ...f, url: Cap.convertFileSrc(f.uri) }));
+    },
+    openSaved(uri) { return DW.openSaved({ uri }).catch((e) => window.dwToast?.(e.message || 'Couldn’t open it')); },
+    shareSaved(uri) { return DW.shareSaved({ uri }).catch(() => {}); },
     switchPC() { DW?.keepAlive({ on: false }).catch(() => {}); location.href = 'index.html?pick=1'; },
     minimize() { DW.minimize(); },
     // System notification for a file offer / message. The native side only shows it while the
@@ -57,6 +67,7 @@
     go();
   }
   DW?.takeShared().then(deliver);
+  DW?.addListener('download', (e) => window.dwDownload?.(e));
   DW?.addListener('shared', () => DW.takeShared().then(deliver));
 
   // Download / Decline tapped on a notification (the app may still be in the background).

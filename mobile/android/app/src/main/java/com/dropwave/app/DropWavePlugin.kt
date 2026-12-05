@@ -14,6 +14,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.Uri
+import android.provider.MediaStore
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
@@ -1426,22 +1427,45 @@ class DropWavePlugin : Plugin() {
         val name = call.getString("name", "download")!!
         Log.i(TAG, "download $name")
         if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) return call.reject("Bad URL")
-        val safe = name.replace(UNSAFE, "_")
-        if (url.startsWith("https://")) {
-            // Encrypted, pinned connection to the PC: our own downloader (DownloadManager can't pin).
-            PinnedDownload.start(context, url, safe)
-            return call.resolve(JSObject().put("id", -1))
-        }
-        try {
-            val r = DownloadManager.Request(Uri.parse(url))
-                .setTitle(safe)
-                .setDescription("DropWave")
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "DropWave/$safe")
-            call.resolve(JSObject().put("id", context.getSystemService(DownloadManager::class.java).enqueue(r)))
-        } catch (e: Exception) {
-            call.reject(e.message)
-        }
+        // Our own downloader for both: pinned HTTPS, resume after a dropped connection, SHA-256 check,
+        // and progress for the page (DownloadManager can do none of these with the PC).
+        val id = PinnedDownload.start(context, url, name.replace(UNSAFE, "_"), call.getString("sha"))
+        call.resolve(JSObject().put("id", id))
+    }
+
+    @PluginMethod
+    fun cancelDownload(call: PluginCall) { PinnedDownload.cancel(call.getInt("id") ?: -1); call.resolve() }
+
+    /** Received files this app saved in Download/DropWave. */
+    @PluginMethod
+    fun listSaved(call: PluginCall) {
+        scope.launch { call.resolve(JSObject().put("files", PinnedDownload.listSaved(context))) }
+    }
+
+    /** Open a saved file in another app ("Open with…"). */
+    @PluginMethod
+    fun openSaved(call: PluginCall) {
+        val uri = savedUri(call) ?: return call.reject("Not a DropWave download")
+        val type = context.contentResolver.getType(uri) ?: "*/*"
+        val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        runCatching { activity.startActivity(Intent.createChooser(i, "Open with").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onSuccess { call.resolve() }.onFailure { call.reject("No app can open this file") }
+    }
+
+    @PluginMethod
+    fun shareSaved(call: PluginCall) {
+        val uri = savedUri(call) ?: return call.reject("Not a DropWave download")
+        val type = context.contentResolver.getType(uri) ?: "*/*"
+        val i = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        runCatching { activity.startActivity(Intent.createChooser(i, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onSuccess { call.resolve() }.onFailure { call.reject(it.message) }
+    }
+
+    // Only items in the Downloads collection (what listSaved returns), never any other content uri.
+    private fun savedUri(call: PluginCall): Uri? {
+        val u = runCatching { Uri.parse(call.getString("uri") ?: "") }.getOrNull() ?: return null
+        val base = MediaStore.Downloads.EXTERNAL_CONTENT_URI.toString()
+        return u.takeIf { it.toString().startsWith("$base/") }
     }
 
     @PluginMethod

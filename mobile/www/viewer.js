@@ -674,10 +674,11 @@
 
   /* pdf ------------------------------------------------------------------ */
   var pdfLibPromise = null;
+  var pdfBase = null; // set by DWViewer.setPdfBase() where vendor/ isn't next to the page (PC app)
   function loadPdfJs() {
     if (pdfLibPromise) return pdfLibPromise;
-    var base = new URL('vendor/pdfjs/', doc.baseURI);
-    pdfLibPromise = import(new URL('pdf.min.mjs', base).href).then(function (lib) {
+    var base = new URL(pdfBase || 'vendor/pdfjs/', doc.baseURI);
+    pdfLibPromise = import(/* @vite-ignore */ new URL('pdf.min.mjs', base).href).then(function (lib) {
       lib.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.mjs', base).href;
       return lib;
     });
@@ -1110,6 +1111,7 @@
 
   window.DWViewer = { kindOf: kindOf, canView: canView, open: open, close: function () { close(); }, srtToVtt: srtToVtt,
     isOpen: function () { return !!S; },
+    setPdfBase: function (u) { pdfBase = u ? String(u) : null; pdfLibPromise = null; },
     // True while a Back press belongs to the viewer (open, or the history step it is undoing).
     ownsHistory: function () { return !!S || pendingBack > 0; } };
   if (typeof module !== 'undefined') module.exports = { kindOf: kindOf, srtToVtt: srtToVtt };

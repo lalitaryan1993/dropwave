@@ -181,9 +181,10 @@
     function end(job, ok) {
       job.xhr = null; job.finished = Date.now();
       paint(job); badge();
-      hist = [{ dir: 'out', title: title(job), to: job.to.name, total: job.total, state: job.state, verified: job.verified, at: job.finished }, ...hist].slice(0, 40);
+      hist = [{ dir: job.dir, title: title(job), to: job.to.name, total: job.total, state: job.state, verified: job.verified, at: job.finished }, ...hist].slice(0, 40);
       keep(HIST_KEY, hist);
-      if (job.state === 'done') toast(job.purpose === 'print' ? `Open on ${job.to.name}: press Print there` : `Sent to ${job.to.name}${job.verified ? ' · verified' : ''}`);
+      if (job.state === 'done' && job.dir === 'in') { toast(`Saved to Download/DropWave${job.verified ? ' · verified' : ''}`); if (view === 'recv') renderReceived(); }
+      else if (job.state === 'done') toast(job.purpose === 'print' ? `Open on ${job.to.name}: press Print there` : `Sent to ${job.to.name}${job.verified ? ' · verified' : ''}`);
       else if (job.state === 'failed' || job.state === 'declined') toast(job.error);
       return ok;
     }
@@ -287,12 +288,19 @@
     }
     function cancel(job) {
       if (!live(job)) return;
+      if (job.native) { APP?.cancelDownload?.(job.native); return; } // the app reports "cancelled"
       job.state = 'cancelled';
       try { job.xhr?.abort(); } catch {}
       if (job.id) api('/api/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: job.id }) }).catch(() => {});
       wake(job); paint(job);
     }
     async function retry(job) {
+      if (job.native) {
+        if (!job.src) return;
+        jobs.splice(jobs.indexOf(job), 1);
+        save(job.src);
+        return renderNow();
+      }
       // Still known to the PC: carry on from where it stopped. Otherwise start again.
       if (job.chunked && job.id) {
         const s = await api(`/api/upload-status?batch=${job.id}`).then((x) => (x.ok ? x.json() : null)).catch(() => null);
@@ -340,7 +348,7 @@
       for (const x of older.slice(0, 20)) {
         const ok = x.state === 'done';
         h.appendChild(el('div', 'xf-card', `<div class="xf-head"><div class="xf-ico ${x.dir === 'in' ? 'in' : ''}">${svg(x.dir === 'in' ? 'down' : 'up')}</div>
-          <div class="xf-main"><div class="xf-title"></div><div class="xf-sub"><span class="${ok ? 'ok' : 'bad'}">${ok ? (x.verified ? 'Sent · verified' : 'Sent') : x.state === 'cancelled' ? 'Cancelled' : x.state === 'declined' ? 'Declined' : 'Failed'}</span><span>·</span><span>${fmt(x.total)}</span><span>·</span><span data-to></span></div></div></div>`));
+          <div class="xf-main"><div class="xf-title"></div><div class="xf-sub"><span class="${ok ? 'ok' : 'bad'}">${ok ? (x.dir === 'in' ? (x.verified ? 'Saved · verified' : 'Saved') : x.verified ? 'Sent · verified' : 'Sent') : x.state === 'cancelled' ? 'Cancelled' : x.state === 'declined' ? 'Declined' : 'Failed'}</span><span>·</span><span>${fmt(x.total)}</span><span>·</span><span data-to></span></div></div></div>`));
         h.lastChild.querySelector('.xf-title').textContent = x.title;
         h.lastChild.querySelector('[data-to]').textContent = new Date(x.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       }
@@ -381,7 +389,8 @@
         paused: `<span class="warn">Paused</span><span>·</span><span>${Math.floor(pct)}% sent</span>`,
         held: `<span class="warn">Paused on ${to}</span><span>·</span><span>${Math.floor(pct)}% sent</span>`,
         reconnecting: `<span class="warn">Connection lost — reconnecting…</span><span>·</span><span>${Math.floor(pct)}% safe</span>`,
-        done: `<span class="ok">${j.verified ? 'Sent · verified' : 'Sent'}</span><span>·</span><span>${fmt(j.total)}</span><span>·</span><span>to ${to}</span>`,
+        done: j.dir === 'in' ? `<span class="ok">${j.verified ? 'Saved · verified' : 'Saved'}</span><span>·</span><span>${fmt(j.total)}</span><span>·</span><span>Download/DropWave</span>`
+          : `<span class="ok">${j.verified ? 'Sent · verified' : 'Sent'}</span><span>·</span><span>${fmt(j.total)}</span><span>·</span><span>to ${to}</span>`,
         cancelled: `<span>${esc(j.error || 'Cancelled')}</span>`,
         declined: `<span class="bad">${esc(j.error || 'Declined')}</span>`,
         failed: `<span class="bad">${esc(j.error || 'Failed')}</span>`,
@@ -400,7 +409,8 @@
         box.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => ({ pause, resume, cancel, retry }[b.dataset.a]?.(j))));
         const ok = box.querySelector('[data-a="ok"]'); if (ok) ok.style.color = 'var(--good)';
       }
-      c.querySelector('.xf-ico').innerHTML = svg(j.state === 'done' ? 'check' : 'up');
+      c.querySelector('.xf-ico').innerHTML = svg(j.state === 'done' ? 'check' : j.dir === 'in' ? 'down' : 'up');
+      c.querySelector('.xf-ico').classList.toggle('in', j.dir === 'in');
       if (c.classList.contains('open')) {
         const list = c.querySelector('[data-files]');
         list.innerHTML = j.names.map((n, k) => {
@@ -410,6 +420,28 @@
         }).join('');
       }
     }
+
+    // ---------- the Android app's own downloads (progress, resume and the SHA-256 check run natively) ----------
+    const dl = new Map(); // native download id -> job
+    const DL_STATE = { active: 'active', reconnecting: 'reconnecting', done: 'done', failed: 'failed', cancelled: 'cancelled' };
+    if (APP) window.dwDownload = (e) => {
+      if (!e || e.id == null) return;
+      let j = dl.get(e.id);
+      if (!j) {
+        j = { id: '', native: e.id, dir: 'in', to: { name: 'PC' }, purpose: '', files: [{}], names: [e.name || 'file'], sizes: [e.total || 0], have: [0], total: e.total || 0,
+          state: 'active', error: '', verified: false, at: Date.now(), waiters: [], speed: { t: Date.now(), b: 0, bps: 0 } };
+        dl.set(e.id, j); jobs.unshift(j); badge();
+        if (view === 'now') renderNow();
+      }
+      if (!live(j)) return;
+      if (e.total > 0) { j.total = e.total; j.sizes = [e.total]; }
+      j.have = [Math.max(0, e.done || 0)];
+      if (e.bps != null) j.speed.bps = e.bps;
+      j.state = DL_STATE[e.state] || j.state;
+      if (j.state === 'done') { j.verified = !!e.verified; j.have = j.sizes.slice(); return end(j, true); }
+      if (j.state === 'failed' || j.state === 'cancelled') { j.error = e.error || ''; if (j.state === 'cancelled') j.error = 'Cancelled'; return end(j, false); }
+      paint(j);
+    };
 
     // ---------- receiving ----------
     function offer(o) {
@@ -451,7 +483,8 @@
       const savedBox = pane.querySelector('[data-saved]');
       let saved = [];
       if (APP?.listSaved) { try { saved = (await APP.listSaved()) || []; } catch { saved = []; } }
-      const all = [...received.map((r) => Object.assign(r, { src: 'pc' })), ...saved.map((s) => ({ key: 's:' + s.uri, name: s.name, size: s.size, type: s.type, url: s.url, at: s.at, from: '', saved: true, src: 'phone', uri: s.uri }))];
+      const here = new Set(saved.map((s) => s.name));
+      const all = [...received.filter((r) => !(r.saved && here.has(r.name))).map((r) => Object.assign(r, { src: 'pc' })), ...saved.map((s) => ({ key: 's:' + s.uri, name: s.name, size: s.size, type: s.type, url: s.url, at: s.at, from: '', saved: true, src: 'phone', uri: s.uri }))];
       const chips = pane.querySelector('[data-chips]');
       chips.innerHTML = KINDS.filter(([k]) => k === 'all' || all.some((r) => groupOf(r) === k)).map(([k, l]) => `<button data-k="${k}" class="${filter === k ? 'on' : ''}">${l}</button>`).join('');
       chips.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.k; renderReceived(); }));
@@ -499,7 +532,10 @@
     const canShareFiles = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'a.txt', { type: 'text/plain' })] })); } catch { return false; } };
     function save(r) {
       const url = withKey(r.url);
-      if (APP) { APP.download(url, r.name, r.sha); r.saved = true; keep(RECV_KEY, received); return; }
+      if (APP) {
+        Promise.resolve(APP.download(url, r.name, r.sha)).then((id) => { const j = dl.get(id); if (j) { j.src = r; j.to = { name: r.from || 'PC' }; } });
+        r.saved = true; keep(RECV_KEY, received); return;
+      }
       if (IOS && canShareFiles() && /^(image|video)\//.test(r.type)) return shareFile(r);
       const a = el('a'); a.href = url; a.download = r.name; a.rel = 'noopener';
       document.body.appendChild(a); a.click(); a.remove();

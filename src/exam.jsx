@@ -149,7 +149,10 @@ function Resizer({ toast }) {
         const c = EX.render(turned, p, { view, clean: cleanOn ? 0.6 : 0, strip: strip.on && p.kind === 'photo' ? { name: strip.name, date: strip.date } : null });
         const r = await EX.exportFit(c, p);
         if (!live) return;
-        setOut((old) => { if (old?.url) URL.revokeObjectURL(old.url); return { ...r, url: URL.createObjectURL(r.blob), size: r.bytes.length }; });
+        // A data URL: blob: links don't load in the app's page (it's opened from a file).
+        const url = await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(r.blob); });
+        if (!live) return;
+        setOut({ ...r, url, size: r.bytes.length });
         setSaved(null);
       } catch (e) { if (live) toast?.(clean(e), 'error'); } finally { if (live) setBusy(false); }
     }, 140);

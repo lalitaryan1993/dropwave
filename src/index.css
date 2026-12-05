@@ -511,3 +511,25 @@ aside kbd { font-family: inherit; font-size: 11px; font-weight: 600; color: rgb(
 .kit-act:hover { border-color: color-mix(in oklab, var(--h) 50%, transparent); transform: translateY(-1px); }
 .kit-act.first { background: color-mix(in oklab, var(--h) 9%, var(--bg)); border-color: color-mix(in oklab, var(--h) 35%, transparent); }
 .kit-act:disabled { opacity: .6; }
+
+/* ---------- Photo studio ---------- */
+.studio-stage { background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 18px 18px; min-height: 380px; }
+.studio-empty-i { background: color-mix(in oklab, var(--accent) 12%, transparent); color: var(--accent); }
+.studio-crop { box-shadow: 0 0 0 9999px rgba(8, 10, 18, .6); outline: 1.5px solid rgba(255,255,255,.95); outline-offset: -1px; }
+.studio-corner { display: block; width: 22px; height: 22px; border-left: 4px solid #fff; border-top: 4px solid #fff; border-radius: 3px 0 0 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); translate: 1px 1px; }
+.studio-arm { display: block; border-radius: 99px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.45); }
+.studio-row { transition: background .15s; }
+.studio-row:hover { background: var(--line); }
+.studio-row.on { background: color-mix(in oklab, var(--accent) 10%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 55%, transparent); }
+.studio-shape { border: 1.5px solid var(--muted); border-radius: 3px; display: inline-block; }
+.studio-row.on .studio-shape { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 16%, transparent); }
+.studio-look { color: var(--muted); }
+.studio-look:hover { background: var(--line); color: var(--fg); }
+.studio-look.on { color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.studio-result-pic { background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 12px 12px; }
+.studio-slider { -webkit-appearance: none; appearance: none; height: 22px; background: transparent; }
+.studio-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: linear-gradient(to right, var(--accent) var(--p), var(--line-strong) var(--p)); }
+.studio-slider.mid::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--line-strong) 0 min(50%, var(--p)), var(--accent) min(50%, var(--p)) max(50%, var(--p)), var(--line-strong) max(50%, var(--p))); }
+.studio-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.studio-slider:disabled { opacity: .45; }
+.studio-straight { accent-color: var(--accent); }

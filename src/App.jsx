@@ -258,7 +258,7 @@ export default function App() {
       go('nearby', 'Nearby devices', RadarIcon, 'Send files by drag and drop'),
       go('print', 'Print shop', Printer, 'Counter QR: customers send files to print'),
       go('collect', 'Wedding photos', Heart, 'Guests scan a QR and send photos in full quality'),
-      go('exam', 'Exam forms', FileSignature, 'Photo and signature at the exact KB and size, sign a PDF on the phone'),
+      go('exam', 'Photo studio: crop, edit, passport and form sizes', FileSignature, 'Crop, straighten, fix the light; passport, visa, exam and social sizes; sign a PDF'),
       go('ghar', 'Family: intercom and family board', Megaphone, '“Food is ready” on every screen; one shopping list for the family'),
       go('hisab', 'Daily register: milk, maid, newspaper', NotebookPen, 'Mark the days from the phone, print the month’s bill here'),
       go('bills', 'Bills and recharges: reminders', ReceiptIndianRupee, 'Electricity, recharges, rent, EMIs: reminded before the date'),
@@ -432,7 +432,7 @@ export default function App() {
                 {view === 'tv' && <TvView toast={toast} />}
                 {view === 'print' && <PrintShopView toast={toast} />}
                 {view === 'collect' && <CollectView toast={toast} />}
-                {view === 'exam' && <ExamView toast={toast} onConnect={openConnect} />}
+                {view === 'exam' && <ExamView toast={toast} onConnect={openConnect} phone={phones[homePhone] || Object.values(phones)[0] || null} />}
                 {view === 'ghar' && <GharView toast={toast} />}
                 {view === 'hisab' && <HisabView toast={toast} />}
                 {view === 'bills' && <BillsView toast={toast} />}

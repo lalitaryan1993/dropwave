@@ -33,6 +33,6 @@ export const kitTool = (id) => KIT_TOOLS.find((t) => t.id === id);
 /** Actions on dropped files that aren't File tools pages (they go elsewhere in DropWave). */
 export const DROP_ACTIONS = {
   send: { name: 'Send to phone', Icon: Send },
-  exam: { name: 'Exam photo size', Icon: IdCard },
+  exam: { name: 'Edit in Photo studio', Icon: IdCard },
   'pdf-sign': { name: 'Sign this PDF', Icon: PenLine },
 };

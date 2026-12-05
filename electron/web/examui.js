@@ -1,4 +1,4 @@
-// Phone page: "Exam forms".
+// Phone page: "Photo studio" (exam and form photos, documents, signing).
 //  - Photo & signature: exact pixels and KB per exam (presets in exam.js), crop with a finger, turn,
 //    clean up the paper, name and date strip. Save to the phone, send to the PC, or keep it.
 //  - My documents (DropWave app only): Aadhaar, marksheets… kept encrypted on this phone, opened with
@@ -175,13 +175,13 @@
   // ---- shell ------------------------------------------------------------------------------------
   let el = null, prevBack = null;
   let st = null; // { screen, ... }
-  const SCREENS = { home: 'Exam forms', resize: 'Photo & signature', docs: 'My documents', doc: '' };
+  const SCREENS = { home: 'Photo studio', resize: 'Photo & signature', docs: 'My documents', doc: '' };
 
   function open(where = 'home') {
     if (!el) {
       el = document.createElement('div');
       el.className = 'dwx';
-      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Exam forms');
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Photo studio');
       document.body.appendChild(el);
       prevBack = window.dwBack;
       window.dwBack = () => (el ? back() : (prevBack ? prevBack() : false));
@@ -228,7 +228,7 @@
     return `<div class="dwx-bd">
       <button class="dwx-big dwx-pri" data-act="go" data-to="resize"><span class="dwx-bi">${I(IC.img)}</span><span>Photo &amp; signature<small>Exact size and KB for SSC, UPSC, IBPS, Railway, PAN…</small></span>${I(IC.chev)}</button>
       <button class="dwx-big${APP ? '' : ' dwx-off'}" data-act="go" data-to="docs"><span class="dwx-bi">${I(IC.finger)}</span><span>My documents<small>${APP ? 'Aadhaar, marksheets, certificates. Opens with your fingerprint.' : 'In the DropWave app for Android'}</small></span>${I(IC.chev)}</button>
-      <button class="dwx-big" data-act="signinfo"><span class="dwx-bi">${I(IC.pen)}</span><span>Sign a PDF on the PC<small>On the PC: Exam forms › Sign a PDF. This phone becomes the signing pad.</small></span>${I(IC.chev)}</button>
+      <button class="dwx-big" data-act="signinfo"><span class="dwx-bi">${I(IC.pen)}</span><span>Sign a PDF on the PC<small>On the PC: Photo studio › Sign a PDF. This phone becomes the signing pad.</small></span>${I(IC.chev)}</button>
       <div class="dwx-note">${I(IC.shield)}<span>Everything stays on this phone. Nothing is uploaded; a file leaves only when you send it.</span></div>
     </div>`;
   }
@@ -544,7 +544,7 @@
     const a = b.dataset.act, r = st.r;
     if (a === 'back') return back();
     if (a === 'go') return go(b.dataset.to);
-    if (a === 'signinfo') return toast(`On ${P().pcName?.() || 'the PC'}: Exam forms › Sign a PDF. Pick the PDF and press “Sign on phone”.`);
+    if (a === 'signinfo') return toast(`On ${P().pcName?.() || 'the PC'}: Photo studio › Sign a PDF. Pick the PDF and press “Sign on phone”.`);
     if (a === 'exam') {
       const id = b.dataset.id;
       if (id === 'custom') r.presetId = 'custom';

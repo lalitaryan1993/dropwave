@@ -213,6 +213,54 @@ const enc = new TextEncoder();
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  const E = await import('../src/studio/edit.js');
+  const SZ = await import('../src/studio/sizes.js');
+  test('Photo studio: corners keep the opposite corner, arms keep the shape, nothing leaves the picture', () => {
+    const c = { x: 100, y: 100, w: 200, h: 100 };
+    // free shape: the east arm only changes the width
+    assert.deepEqual(E.resizeCrop(c, 'e', 50, 30, 800, 600, 0), { x: 100, y: 100, w: 250, h: 100 });
+    // free shape: the north-west corner moves, the south-east corner stays
+    const nw = E.resizeCrop(c, 'nw', -40, -20, 800, 600, 0);
+    assert.deepEqual([nw.x + nw.w, nw.y + nw.h], [300, 200]);
+    // locked 2:1: dragging a corner keeps 2:1 and the opposite corner still
+    const se = E.resizeCrop(c, 'se', 100, 0, 800, 600, 2);
+    assert.equal(se.w / se.h, 2); assert.deepEqual([se.x, se.y], [100, 100]);
+    // locked: an arm stays centred on the other axis
+    const s2 = E.resizeCrop(c, 's', 0, 40, 800, 600, 2);
+    assert.equal(s2.w / s2.h, 2); assert.equal(s2.x + s2.w / 2, 200);
+    // moving is clamped to the picture, growing is too
+    assert.deepEqual(E.resizeCrop(c, 'move', -500, 900, 800, 600), { x: 0, y: 500, w: 200, h: 100 });
+    const big = E.resizeCrop(c, 'se', 5000, 5000, 800, 600, 2);
+    assert.ok(big.x + big.w <= 800 + 1e-9 && big.y + big.h <= 600 + 1e-9);
+    const z = E.zoomCrop(c, 10, 800, 600);
+    assert.ok(z.w <= 800 && z.h <= 600 && Math.abs(z.w / z.h - 2) < 1e-9);
+  });
+
+  test('Photo studio: straighten fills the frame, crops fit the shape, sizes are sane', () => {
+    assert.equal(E.coverScale(400, 300, 0), 1);
+    const k = E.coverScale(400, 300, 10);
+    // the rotated, scaled picture still covers every corner of the frame
+    const a = 10 * Math.PI / 180;
+    assert.ok(400 * k >= 400 * Math.cos(a) + 300 * Math.sin(a) - 1e-6 || 300 * k >= 400 * Math.sin(a) + 300 * Math.cos(a) - 1e-6);
+    const f = E.fitCrop(4000, 3000, 35 / 45);
+    assert.ok(Math.abs((f.w * 4000) / (f.h * 3000) - 35 / 45) < 1e-9 && f.h === 1);
+    for (const s of SZ.SIZES) {
+      if (s.group === 'free') continue;
+      assert.ok(s.w > 0 && s.h > 0, s.id);
+      if (s.max) assert.ok(!s.min || s.min <= s.max, s.id);
+    }
+    assert.equal(SZ.sizeById('pp-35x45').w, 413);
+    assert.equal(SZ.custom({ w: 2, h: 2, unit: 'in' }).w, 600);
+    assert.equal(SZ.custom({ w: 35, h: 45, unit: 'mm' }).h, 531);
+    // looks: black and white really is grey, warmth makes it warmer
+    const px = Uint8ClampedArray.from([200, 120, 60, 255]);
+    E.adjust(px, { ...E.BLANK.adj }, { contrast: 10 }, true);
+    assert.ok(px[0] === px[1] && px[1] === px[2]);
+    const w = Uint8ClampedArray.from([120, 120, 120, 255]);
+    E.adjust(w, { ...E.BLANK.adj, warmth: 50 });
+    assert.ok(w[0] > 120 && w[2] < 120);
+  });
+
   for (const [name, fn] of tests) {
     try { await fn(); passed++; console.log(`  ok  ${name}`); } catch (e) { console.error(`  FAIL ${name}\n`, e); process.exitCode = 1; }
   }

@@ -65,7 +65,7 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
         { id: 'printpc', name: 'Print from phone', Icon: Printer, run: onPhone('Print on PC'), keys: 'pdf printer' },
         { id: 'scan', name: 'Scan to PC', Icon: Upload, run: onPhone('Scan to PC'), keys: 'document scanner pdf' },
         { id: 'codes', name: 'Scan codes', Icon: QrCode, run: onPhone('Scan codes'), keys: 'qr barcode upi wifi' },
-        { id: 'exam', name: 'Exam forms', Icon: FileSignature, go: 'exam', keys: 'photo signature resize kb ssc upsc ibps railway rrb pan passport pdf sign form sarkari naukri' },
+        { id: 'exam', name: 'Photo studio', Icon: FileSignature, go: 'exam', keys: 'photo editor edit crop straighten rotate flip brightness filter signature resize kb passport visa id photo print sheet ssc upsc ibps railway rrb pan exam pdf sign form sarkari naukri instagram profile' },
       ] },
       { id: 'remote', name: 'Phone as remote', hi: 'फ़ोन से रिमोट', hue: HUE.remote, tools: [
         { id: 'pad', name: 'Touchpad', Icon: MousePointer2, run: onPhone('Control PC'), keys: 'mouse keyboard' },

@@ -132,6 +132,7 @@
     '.dwv-titlebox{flex:1;min-width:0}',
     '.dwv-title{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.dwv-sub{display:flex;gap:8px;font-size:12px;color:rgba(238,240,247,.6);white-space:nowrap;overflow:hidden}',
+    '.dwv-notebar{flex:none;margin:0 12px 8px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.08);font-size:12.5px;line-height:1.35;color:rgba(238,240,247,.85)}.dwv-notebar[hidden]{display:none}',
     '.dwv-note{font-size:12px;color:rgba(238,240,247,.7);white-space:normal;line-height:1.3;margin-top:2px}',
     '.dwv-counter{flex:none;font-size:13px;color:rgba(238,240,247,.7);font-variant-numeric:tabular-nums;padding:0 4px}',
     '.dwv-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:40px;height:40px;padding:0 10px;border:0;border-radius:12px;',
@@ -980,6 +981,11 @@
     var item = S.items[S.index];
     var kind = kindOf(item.name, item.type);
     S.title.textContent = item.name || '';
+    if (S.notebar) {
+      var nt = typeof S.opts.note === 'function' ? S.opts.note(item) : S.opts.note;
+      S.notebar.textContent = nt || '';
+      S.notebar.hidden = !nt;
+    }
     S.counter.textContent = (S.index + 1) + ' / ' + S.items.length;
     S.counter.style.display = S.items.length > 1 ? '' : 'none';
     S.prev.hidden = S.index <= 0; S.next.hidden = S.index >= S.items.length - 1;
@@ -1052,7 +1058,6 @@
     var tb = el('div', 'dwv-titlebox');
     var title = el('div', 'dwv-title');
     tb.appendChild(title);
-    if (opts.note) tb.appendChild(el('div', 'dwv-note', opts.note));
     var counter = el('div', 'dwv-counter');
     top.appendChild(tb); top.appendChild(counter);
     if (opts.onShare) {
@@ -1074,10 +1079,13 @@
     prev.onclick = function () { go(-1); };
     next.onclick = function () { go(1); };
     stage.appendChild(prev); stage.appendChild(next);
-    root.appendChild(top); root.appendChild(stage);
+    // A hint under the top bar (opts.note: text, or a function of the item shown).
+    var notebar = el('div', 'dwv-notebar');
+    notebar.hidden = true;
+    root.appendChild(top); root.appendChild(notebar); root.appendChild(stage);
     doc.body.appendChild(root);
 
-    S = { items: items.slice(), index: 0, opts: opts, root: root, stage: stage, title: title, counter: counter, prev: prev, next: next,
+    S = { items: items.slice(), index: 0, opts: opts, root: root, stage: stage, title: title, notebar: notebar, counter: counter, prev: prev, next: next,
           view: null, thumbs: null, pushed: false, prevOverflow: doc.body.style.overflow };
     doc.body.style.overflow = 'hidden';
     try { history.pushState({ dwv: 1 }, ''); S.pushed = true; } catch (e) { /* ignore */ }
@@ -1100,6 +1108,9 @@
     if (st.pushed && fromPop !== true) { try { pendingBack++; history.back(); } catch (e) { pendingBack--; } }
   }
 
-  window.DWViewer = { kindOf: kindOf, canView: canView, open: open, close: function () { close(); }, srtToVtt: srtToVtt };
+  window.DWViewer = { kindOf: kindOf, canView: canView, open: open, close: function () { close(); }, srtToVtt: srtToVtt,
+    isOpen: function () { return !!S; },
+    // True while a Back press belongs to the viewer (open, or the history step it is undoing).
+    ownsHistory: function () { return !!S || pendingBack > 0; } };
   if (typeof module !== 'undefined') module.exports = { kindOf: kindOf, srtToVtt: srtToVtt };
 })();

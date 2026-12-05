@@ -1,0 +1,2 @@
+electron/web/vendor/** -text
+mobile/www/vendor/** -text

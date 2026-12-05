@@ -76,7 +76,7 @@ const CHUNK_IDLE_MS = 6 * 60 * 60 * 1000;
 const CHUNK_STALL_MS = 8000; // no piece for this long while running = the phone lost its connection
 
 const MIME = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.vtt': 'text/vtt; charset=utf-8', '.srt': 'text/plain; charset=utf-8', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
   '.svg': 'image/svg+xml', '.heic': 'image/heic', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime',
   '.mkv': 'video/x-matroska', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.pdf': 'application/pdf',
@@ -449,7 +449,7 @@ class WebShare extends EventEmitter {
       const data = await fsp.readFile(file);
       res.writeHead(200, {
         'Content-Type': mimeOf(file),
-        'Cache-Control': /\.(html|js)$/.test(file) ? 'no-store' : 'max-age=3600', // pages and scripts always match this version
+        'Cache-Control': /\.(html|m?js)$/.test(file) ? 'no-store' : 'max-age=3600', // pages and scripts always match this version
         'X-Content-Type-Options': 'nosniff',
         ...(file.endsWith('.html') ? { 'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:" } : {}),
       });

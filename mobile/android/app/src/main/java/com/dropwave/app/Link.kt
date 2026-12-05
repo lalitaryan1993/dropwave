@@ -274,6 +274,8 @@ object Link {
             "mic-stop" -> { MicService.pending = null; MicService.stop(app) }
             "scan-start" -> DropWavePlugin.openFor(app, "scan", "Your PC wants to scan a document", "Tap to open the scanner")
                 .let { post("scan", JSObject().put("asked", it)) }
+            "ghar-announce" -> c.optJSONObject("a")?.let { Ghar.notifyPhone(app, it) }
+            "bills-state" -> c.optJSONArray("alerts")?.let { Bills.schedule(app, it) }
             "webcam-set" -> WebcamService.instance?.let { s -> if (c.has("front")) s.switchCamera(c.optBoolean("front")); if (c.has("torch")) s.setTorch(c.optBoolean("torch")) }
         }
     }

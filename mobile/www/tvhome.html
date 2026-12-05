@@ -32,6 +32,45 @@
   .pill { position:fixed; top:4vh; left:50%; transform:translateX(-50%); padding:1.2vh 1.6vw; border-radius:1.2vw; background:rgba(10,12,20,.82); border:1px solid var(--line); font-size:1.3vw; font-weight:650; opacity:0; transition:opacity .4s; z-index:5; display:flex; gap:.8vw; align-items:center; }
   .pill.show { opacity:1; }
   .pill i { width:.7vw; height:.7vw; border-radius:50%; background:#ff4d6d; }
+  /* ---- Ghar: the family board on the idle screen ---- */
+  .board { display:none; }
+  body.hasboard .steps { display:none; }
+  body.hasboard .board { display:grid; grid-template-columns:1.15fr 1fr; gap:1.6vw; align-self:stretch; padding:9vh 0 12vh; }
+  body.hasboard .idle { grid-template-columns:.8fr 1.6fr; gap:4vw; }
+  body.hasboard h1 { font-size:3.2vw; }
+  body.hasboard .sub { display:none; }
+  .bcol { display:flex; flex-direction:column; gap:1.6vw; min-height:0; }
+  .bcard { border-radius:1.6vw; padding:2.2vh 1.6vw; background:rgba(255,255,255,.045); border:1px solid var(--line); box-shadow:inset 0 .45vh 0 0 var(--t); min-height:0; overflow:hidden; }
+  .bcard.grow { flex:1; }
+  .bh { display:flex; align-items:center; gap:.9vw; margin-bottom:1.6vh; }
+  .bh i { width:2.6vw; height:2.6vw; border-radius:.8vw; display:grid; place-items:center; background:color-mix(in srgb,var(--t) 18%,transparent); color:var(--t); font-style:normal; }
+  .bh i svg { width:1.4vw; height:1.4vw; }
+  .bh b { font-size:1.6vw; font-weight:760; } .bh small { font-size:1.1vw; color:var(--muted); margin-left:.4vw; }
+  .bh em { margin-left:auto; font-style:normal; font-weight:800; font-size:1.2vw; padding:.3vh .8vw; border-radius:99px; background:var(--t); color:#fff; }
+  .bl { list-style:none; padding:0; display:grid; gap:1.1vh; }
+  .bl li { display:flex; align-items:baseline; gap:.9vw; font-size:1.7vw; font-weight:620; line-height:1.25; }
+  .bl li::before { content:''; flex:none; width:1.1vw; height:1.1vw; border-radius:.3vw; border:.18vw solid color-mix(in srgb,var(--t) 70%,#fff); transform:translateY(.15vw); }
+  .bl li span { color:var(--muted); font-size:1.25vw; font-weight:600; }
+  .bl li.more { color:var(--faint); font-size:1.2vw; } .bl li.more::before { display:none; }
+  .bnote { font-size:1.45vw; line-height:1.35; font-weight:560; }
+  .bnote + .bnote { margin-top:1.2vh; padding-top:1.2vh; border-top:1px solid var(--line); }
+  .bempty { color:var(--faint); font-size:1.2vw; }
+  .clock { margin-top:4vh; font-size:5.6vw; font-weight:200; letter-spacing:-.04em; line-height:1; font-variant-numeric:tabular-nums; display:none; }
+  .clock small { display:block; font-size:1.3vw; font-weight:600; letter-spacing:0; color:var(--muted); margin-top:1.2vh; }
+  body.hasboard .clock { display:block; }
+  body.hasboard .foot #addr { visibility:hidden; }
+  /* ---- Ghar: an announcement ---- */
+  .say { position:fixed; inset:0; z-index:20; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    background:radial-gradient(70vw 70vh at 50% 0%, color-mix(in srgb,var(--t) 65%,#000), #0d0806 75%); }
+  .say.show { display:flex; animation:fade .5s ease both; }
+  .say .ring { width:16vh; height:16vh; border-radius:50%; display:grid; place-items:center; background:var(--t); animation:sring 1.6s ease-out 4; }
+  .say .ring svg { width:8vh; height:8vh; }
+  @keyframes sring { 0% { box-shadow:0 0 0 0 color-mix(in srgb,var(--t) 60%,transparent); } 100% { box-shadow:0 0 0 7vh transparent; } }
+  .say .who { margin-top:7vh; font-size:2.2vw; color:#ffffffc0; font-weight:600; }
+  .say .what { margin-top:1vh; font-size:6.4vw; font-weight:850; letter-spacing:-.03em; line-height:1.08; max-width:84vw; }
+  .say .alt { margin-top:1.4vh; font-size:2.4vw; color:#ffffffb0; }
+  .say .hint { position:absolute; bottom:6vh; font-size:1.2vw; color:#ffffff80; }
+  body.live .say.show { background:rgba(10,6,4,.86); }
 </style>
 </head>
 <body>
@@ -42,7 +81,9 @@
     <h1>Show your PC or phone on this TV</h1>
     <p class="sub">The picture comes straight over your Wi-Fi with its sound. No cable, no account, no internet needed.</p>
     <div class="ready"><i></i><span id="ready">Ready as “TV”</span></div>
+    <div class="clock" id="clock"></div>
   </div>
+  <div class="board" id="board"></div>
   <div class="steps">
     <div class="step"><span class="n">1</span><div><b>On your PC</b><span>DropWave › TV › Show on TV › pick this TV under “Screen to TV”.</span></div></div>
     <div class="step"><span class="n">2</span><div><b>On your phone</b><span>DropWave › Show on TV › “Phone screen”, then pick this TV.</span></div></div>
@@ -52,6 +93,8 @@
 <div class="foot"><span id="addr"></span><span>Same Wi-Fi as your PC and phone</span></div>
 <video id="v" autoplay playsinline poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
 <div class="pill" id="pill"><i></i><span id="pillText"></span></div>
+<div class="say" id="say" role="alert"><div class="ring" id="sayIcon"></div><div class="who" id="sayWho"></div><div class="what" id="sayWhat"></div><div class="alt" id="sayAlt"></div><div class="hint">Press Back or OK to close</div></div>
+<script src="ghar.js"></script>
 
 <script>
 (() => {
@@ -104,11 +147,64 @@
     }
   });
 
-  AppP?.addListener('backButton', () => { if (document.body.classList.contains('live')) stop('Stopped'); else DW?.minimize?.(); });
+  // ---- Ghar: the family board and announcements, sent by the PC ----
+  const G = window.DWGhar;
+  const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICONS = {
+    shop: '<path d="m15 11-1 9M19 11l-4-7M2 11h20M3.5 11l1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4M5 11l4-7M9 11l1 9"/>',
+    todo: '<rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4M13 6h8M13 12h8M13 18h8"/>',
+    note: '<path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/>',
+    food: '<path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7M2.1 21.8l6.4-6.3M19 5l-7 7"/>',
+    mega: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  };
+  const TONE = { food: '#e0663a', call: '#6d5dfc', alert: '#d4930b', calm: '#0ea37a' };
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let board = null, pcName = '';
+  function showBoard(raw) {
+    let d; try { d = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return; }
+    if (!d?.board || !G) return;
+    board = G.sanitizeBoard(d.board); pcName = String(d.pc || '').slice(0, 40);
+    const open = (k) => G.view(board, k).filter((x) => !x.done);
+    const shop = open('shop'), todo = open('todo'), notes = G.view(board, 'note').filter((x) => !x.done).slice(0, 3);
+    document.body.classList.toggle('hasboard', !!(shop.length || todo.length || notes.length));
+    const list = (items, max) => items.length
+      ? `<ul class="bl">${items.slice(0, max).map((x) => `<li>${esc(x.text)}${x.qty ? ` <span>${esc(x.qty)}</span>` : ''}</li>`).join('')}${items.length > max ? `<li class="more">+${items.length - max} more</li>` : ''}</ul>`
+      : '<div class="bempty">Nothing here. Add from any phone: DropWave › Family board.</div>';
+    const card = (k, t, body, grow) => `<section class="bcard${grow ? ' grow' : ''}" style="--t:${t}"><div class="bh"><i>${SV(ICONS[k])}</i><b>${esc(G.LISTS[k].en)}</b><small>${esc(G.LISTS[k].hi)}</small>${k !== 'note' ? `<em>${k === 'shop' ? shop.length : todo.length}</em>` : ''}</div>${body}</section>`;
+    $('#board').innerHTML = `<div class="bcol">${card('shop', '#2fbf87', list(shop, 9), true)}</div>
+      <div class="bcol">${card('todo', '#8b7dff', list(todo, 5), true)}${notes.length ? card('note', '#f0b43c', notes.map((n) => `<div class="bnote">${esc(n.text)}</div>`).join(''), false) : ''}</div>`;
+  }
+  let sayT = null, voice = null;
+  function hideSay() { $('#say').classList.remove('show'); clearTimeout(sayT); try { voice?.pause(); } catch {} }
+  function announce(raw) {
+    let a; try { a = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return; }
+    if (!a) return;
+    const p = G?.phrase(a.phrase) || null;
+    const say = $('#say');
+    say.style.setProperty('--t', TONE[a.tone] || TONE.call);
+    $('#sayIcon').innerHTML = SV(a.tone === 'food' ? ICONS.food : ICONS.mega);
+    $('#sayWho').textContent = a.from || 'Someone at home';
+    $('#sayWhat').textContent = a.text || 'Voice message';
+    $('#sayAlt').textContent = a.alt || '';
+    say.classList.add('show');
+    const took = G?.chime(a.tone, 0.8) || 0;
+    if (a.voice && /^data:audio\//.test(a.voice)) setTimeout(() => { try { voice = new Audio(a.voice); voice.play().catch(() => {}); } catch {} }, took || 500);
+    clearTimeout(sayT); sayT = setTimeout(hideSay, 25000);
+  }
+  DW?.addListener('tvhost', (e) => { if (e.type === 'board') showBoard(e.data); if (e.type === 'announce') announce(e.data); });
+  DW?.tvGharBoard?.().then((r) => r?.board && showBoard(r.board)).catch(() => {});
+  document.addEventListener('keydown', (e) => { if ($('#say').classList.contains('show') && ['Enter', 'Escape', ' '].includes(e.key)) hideSay(); });
+  window.dwTvDemo = { showBoard, announce }; // for screenshots and tests
+
+  AppP?.addListener('backButton', () => { if ($('#say').classList.contains('show')) return hideSay(); if (document.body.classList.contains('live')) stop('Stopped'); else DW?.minimize?.(); });
 
   DW?.tvHostStart().then((r) => { $('#ready').textContent = `Ready as “${r.name}”`; }).catch((e) => { $('#ready').textContent = e.message || 'Couldn’t get ready'; });
   // Clock in the corner, handy on a TV.
-  const tick = () => { $('#addr').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+  const tick = () => {
+    const now = new Date();
+    $('#addr').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    $('#clock').innerHTML = `${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}<small>${now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}${pcName ? ` · Family board from ${esc(pcName)}` : ''}</small>`;
+  };
   tick(); setInterval(tick, 15000);
 })();
 </script>

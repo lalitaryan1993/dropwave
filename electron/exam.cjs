@@ -95,12 +95,16 @@ function setupExam({ web, push, settings }) {
   function register() {
     ipcMain.handle('exam:phones', () => phones());
     // A resized photo / signature: Save As, starting in Downloads\DropWave\Exam.
+    const imageFilter = (n) => {
+      const ext = (/\.(png|webp)$/i.exec(String(n)) || [, 'jpg'])[1].toLowerCase();
+      return { name: { png: 'PNG picture', webp: 'WebP picture', jpg: 'JPEG picture' }[ext], extensions: [ext] };
+    };
     ipcMain.handle('exam:saveImage', async (e, name, data) => {
       const buf = Buffer.from(data instanceof ArrayBuffer ? new Uint8Array(data) : data);
       if (!buf.length || buf.length > 20 * 1024 * 1024) throw new Error('Nothing to save');
-      const dir = path.join(settings().saveDir, 'Exam');
+      const dir = path.join(settings().saveDir, 'Photo studio');
       await fsp.mkdir(dir, { recursive: true }).catch(() => {});
-      const r = await dialog.showSaveDialog(winOf(e), { defaultPath: path.join(dir, clean(name) || 'photo.jpg'), filters: [{ name: 'JPEG picture', extensions: ['jpg'] }] });
+      const r = await dialog.showSaveDialog(winOf(e), { defaultPath: path.join(dir, clean(name) || 'photo.jpg'), filters: [imageFilter(name)] });
       if (r.canceled || !r.filePath) return null;
       await fsp.writeFile(r.filePath, buf);
       return r.filePath;
@@ -150,7 +154,7 @@ function setupExam({ web, push, settings }) {
       try { await fsp.writeFile(target, out); } catch (err) {
         if (saveAs) throw err;
         // The PDF's folder may be read-only (a CD, a shared folder): fall back to Downloads\DropWave\Exam.
-        const dir = path.join(settings().saveDir, 'Exam');
+        const dir = path.join(settings().saveDir, 'Photo studio');
         await fsp.mkdir(dir, { recursive: true });
         target = path.join(dir, await signedName(dir, src.name));
         await fsp.writeFile(target, out);

@@ -56,6 +56,34 @@ if (process.versions.electron) {
           r.smsBtn = await js('!!document.querySelector("#pSmsOn")');
           r.filesBtn = await js('!!document.querySelector("#pFilesOn")');
           r.ctlBtn = await js('!!document.querySelector("#pCtlOn")');
+          // Ghar: intercom and family board are in both builds (no restricted permission).
+          r.gharTiles = await js('!!document.querySelector("#gharCard") && !!document.querySelector("#boardCard") && !!document.querySelector("#hisabCard")');
+          await js('window.DWHisabUI.open(); 0');
+          await wait(400);
+          r.hisabOpen = await js('!!document.querySelector(".dwh") && !!document.querySelector(".dwh-tpl")');
+          r.hisabOverflow = await js('(() => { const b = document.querySelector(".dwh-bd"); return !b || b.scrollWidth > b.clientWidth + 1; })()');
+          await js('document.querySelector(\'.dwh [data-a="close"]\').click(); 0');
+          await wait(300);
+          // Bills and recharges: a tile in both builds; reminders come from what the family adds (no SMS).
+          r.billsTile = await js('!!document.querySelector("#billsCard")');
+          await js('window.DWBillsUI.open(); 0');
+          await wait(400);
+          r.billsOpen = await js('!!document.querySelector(".dwb") && document.querySelectorAll(".dwb-tpl button").length === 8');
+          r.billsOverflow = await js('(() => { const b = document.querySelector(".dwb-bd"); return !b || b.scrollWidth > b.clientWidth + 1; })()');
+          await js('document.querySelector(\'.dwb [data-a="close"]\').click(); 0');
+          await wait(300);
+          r.billsClosed = await js('!document.querySelector(".dwb")');
+          await js('window.DWGharUI.open("talk"); 0');
+          await wait(500);
+          r.gharPhrases = await js('document.querySelectorAll(".dwg [data-say]").length');
+          r.gharOverflow = await js('(() => { const b = document.querySelector(".dwg-bd"); return b.scrollWidth > b.clientWidth + 1; })()');
+          await shot('ghar');
+          await js('document.querySelector(\'.dwg [data-tab="board"]\').click(); 0');
+          await wait(300);
+          r.gharLists = await js('document.querySelectorAll(".dwg [data-list]").length');
+          await js('document.querySelector(\'.dwg [data-a="close"]\').click(); 0');
+          await wait(400);
+          r.gharClosed = await js('!document.querySelector(".dwg")');
           r.callsText = await js('document.querySelector("#pCallsOn")?.closest(".pcard")?.querySelector("small")?.textContent || ""');
           await js('document.querySelector("#phoneBox").scrollIntoView({ block: "start" }); 0');
           await wait(400);
@@ -186,6 +214,11 @@ if (process.versions.electron) {
       check(p.privacyRows.includes('Notifications & music') && p.privacyRows.includes('Clipboard') && p.privacyRows.includes('Calls'), 'kept features are still listed');
       check(!p.overflow, 'nothing overflows sideways on a 412px phone');
       check(!p.giveApp && p.tiles === 5, 'phone to phone has no "Give the app" tile');
+      for (const [b, x] of [['GitHub', f], ['Play', p]]) {
+        check(x.gharTiles && x.gharPhrases === 12 && x.gharLists === 3 && !x.gharOverflow && x.gharClosed, `${b} build: Family intercom (12 phrases) and family board (3 lists) open and close, nothing overflows`);
+        check(x.hisabOpen && !x.hisabOverflow, `${b} build: Daily register opens (no services yet: the start cards), nothing overflows`);
+        check(x.billsTile && x.billsOpen && !x.billsOverflow && x.billsClosed, `${b} build: Bills and recharges opens (no bills yet: the start cards), nothing overflows, and closes`);
+      }
     }
     const errs = res.consoleErrors.filter((e) => !/no-pc|Failed to load resource|net::/.test(e));
     check(errs.length === 0, `no page errors${errs.length ? ': ' + errs.join(' | ') : ''}`);

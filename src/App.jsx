@@ -5,12 +5,18 @@ import {
   ShieldCheck, X, Pencil, Check, ArrowUpRight, ArrowDownLeft, Inbox, UploadCloud, QrCode, RefreshCw,
   Stethoscope, Loader2, Info, AlertTriangle, Sparkles, RotateCw, MessagesSquare, House, Command, BellRing,
   Send, FolderUp, ClipboardCopy, Phone, Video, MessageSquare, Smartphone, Palette, Download, Images, MessageSquareText, FolderTree,
-  Contact, LayoutGrid, Camera, Usb, Wifi, Globe2, Tv, ExternalLink, Printer, Heart, FileSignature,
+  Contact, LayoutGrid, Camera, Usb, Wifi, Globe2, Tv, ExternalLink, Printer, Heart, FileSignature, Megaphone, NotebookPen,
+  ReceiptIndianRupee, Wrench,
 } from 'lucide-react';
 import { TvView } from './tv.jsx';
 import { PrintShopView, printChime } from './printshop.jsx';
 import { CollectView } from './collect.jsx';
 import { ExamView } from './exam.jsx';
+import { GharView, GharAnnounceLayer } from './ghar.jsx';
+import { HisabView } from './hisab.jsx';
+import { BillsView } from './bills.jsx';
+import { KitView, openKit } from './kit.jsx';
+import { KIT_TOOLS } from './kit/tools.js';
 import { api, fmtSize } from './lib.js';
 import appIcon from '../electron/web/icon-192.png';
 import { Avatar, Button, DeviceCard, Radar, TransferRow, IncomingModal, AddDeviceModal, PhoneModal, SendToModal, Toasts } from './components.jsx';
@@ -178,6 +184,7 @@ export default function App() {
       }),
       api.onChatRead(refresh),
       api.onOpenChat(openChatWith),
+      api.onOpenView?.((v) => v === 'bills' && setView('bills')) || (() => {}),
     ];
     return () => offs.forEach((f) => f());
   }, [toast, openChatWith]);
@@ -228,7 +235,8 @@ export default function App() {
     };
   }, [toast]);
 
-  useEffect(() => { if (dragging && view !== 'nearby' && view !== 'home') setView('nearby'); }, [dragging, view]);
+  // Pages that take dropped files themselves keep them; elsewhere a drag opens Send.
+  useEffect(() => { if (dragging && !['nearby', 'home', 'kit', 'exam'].includes(view)) setView('nearby'); }, [dragging, view]);
 
   const sendPaths = async (peer, paths) => {
     try { await api.sendPaths(peer.id, paths); } catch (e) { toast(cleanErr(e), 'error'); }
@@ -257,7 +265,12 @@ export default function App() {
       go('nearby', 'Nearby devices', RadarIcon, 'Send files by drag and drop'),
       go('print', 'Print shop', Printer, 'Counter QR: customers send files to print'),
       go('collect', 'Wedding photos', Heart, 'Guests scan a QR and send photos in full quality'),
-      go('exam', 'Exam forms', FileSignature, 'Photo and signature at the exact KB and size, sign a PDF on the phone'),
+      go('exam', 'Photo studio: crop, edit, passport and form sizes', FileSignature, 'Crop, straighten, fix the light; passport, visa, exam and social sizes; sign a PDF'),
+      go('ghar', 'Family: intercom and family board', Megaphone, '“Food is ready” on every screen; one shopping list for the family'),
+      go('hisab', 'Daily register: milk, maid, newspaper', NotebookPen, 'Mark the days from the phone, print the month’s bill here'),
+      go('bills', 'Bills and recharges: reminders', ReceiptIndianRupee, 'Electricity, recharges, rent, EMIs: reminded before the date'),
+      go('kit', 'File tools: PDF, photos, ZIP, QR', Wrench, 'Merge and compress PDFs, shrink photos, make QR codes, all offline'),
+      ...KIT_TOOLS.map((t) => ({ id: `kit-${t.id}`, title: t.name, hint: t.sub, Icon: t.Icon, group: 'File tools', keywords: t.keys, run: () => openKit(setView, t.id) })),
       go('chats', 'Chats', MessagesSquare),
       go('activity', 'Transfers', History, 'Sent, received, and received files with a viewer'),
       go('settings', 'Settings', SettingsIcon),
@@ -332,6 +345,7 @@ export default function App() {
   const toolOf = {};
   for (const g of groups) for (const t of g.tools) if (t.go && !toolOf[t.go]) toolOf[t.go] = { ...t, hue: g.hue };
   toolOf.tv = { ...groups.find((g) => g.id === 'tv').tools[0], hue: groups.find((g) => g.id === 'tv').hue };
+  toolOf.kit = { id: 'kit', name: 'File tools', Icon: Wrench, go: 'kit', hue: '#e5484d' };
   const recentTools = recent.filter((id) => toolOf[id]).slice(0, 4);
 
   return (
@@ -425,7 +439,11 @@ export default function App() {
                 {view === 'tv' && <TvView toast={toast} />}
                 {view === 'print' && <PrintShopView toast={toast} />}
                 {view === 'collect' && <CollectView toast={toast} />}
-                {view === 'exam' && <ExamView toast={toast} onConnect={openConnect} />}
+                {view === 'exam' && <ExamView toast={toast} onConnect={openConnect} phone={phones[homePhone] || Object.values(phones)[0] || null} />}
+                {view === 'ghar' && <GharView toast={toast} />}
+                {view === 'hisab' && <HisabView toast={toast} />}
+                {view === 'bills' && <BillsView toast={toast} />}
+                {view === 'kit' && <KitView toast={toast} phone={phones[homePhone] || Object.values(phones)[0] || null} onGo={setView} />}
                 {view === 'apps' && <AppsView phones={phones} selected={homePhone} onSelect={setHomePhone} toast={toast} />}
                 {view === 'nearby' && (
                   <Nearby
@@ -463,12 +481,13 @@ export default function App() {
       </AnimatePresence>
       <CallLayer call={call} calls={calls} />
       <CallBanner phones={phones} />
+      <GharAnnounceLayer />
       <Toasts toasts={toasts} dismiss={(id) => setToasts((t) => t.filter((x) => x.id !== id))} />
     </div>
   );
 }
 
-const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam'];
+const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'kit'];
 
 function RailButton({ on, label, badge, onClick, children }) {
   return (

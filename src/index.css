@@ -440,3 +440,74 @@ input[type="text"], input:not([type]) { user-select: text; }
 .dw-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.15) transparent; }
 aside kbd { font-family: inherit; font-size: 11px; font-weight: 600; color: rgb(255 255 255 / 0.8); }
 .dw-hide-cursor, .dw-hide-cursor * { cursor: none !important; }
+
+/* ---------- File tools (kit) ---------- */
+.kit-item { color: var(--muted); transition: background .15s, color .15s; }
+.kit-item:hover { background: var(--line); color: var(--fg); }
+.kit-item.on { background: color-mix(in oklab, var(--h) 11%, transparent); color: var(--fg); }
+.kit-ic { background: color-mix(in oklab, var(--h) 13%, transparent); color: var(--h); }
+.kit-item.on .kit-ic { background: var(--h); color: #fff; }
+.dark .kit-ic { background: color-mix(in oklab, var(--h) 24%, transparent); color: color-mix(in oklab, var(--h) 62%, white); }
+.dark .kit-item.on .kit-ic { background: color-mix(in oklab, var(--h) 80%, black); color: #fff; }
+.kit-big { background: linear-gradient(145deg, var(--h), color-mix(in oklab, var(--h) 70%, #1e1b4b)); color: #fff; box-shadow: 0 10px 24px -12px var(--h); }
+
+.kit-drop { border: 1.5px dashed var(--line-strong); background: var(--raised); }
+.kit-drop.over { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 7%, var(--raised)); }
+.kit-drop-i { background: color-mix(in oklab, var(--accent) 12%, transparent); color: var(--accent); }
+.kit-file { transition: background .15s; }
+.kit-file:hover { background: var(--line); }
+.kit-pick.on .kit-file { background: color-mix(in oklab, var(--accent) 9%, transparent); }
+.kit-thumb { background: var(--line); color: var(--muted); }
+.kit-seg { background: var(--line); }
+.kit-seg .on { background: var(--raised); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.dark .kit-seg .on { background: #2a3048; }
+.kit-input { width: 100%; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--fg); font-size: 13.5px; outline: none; }
+.kit-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent); }
+.kit-input:disabled { opacity: .5; }
+.kit-check { accent-color: var(--accent); width: 16px; height: 16px; }
+.kit-range { accent-color: var(--accent); height: 20px; }
+.kit-chipbtn { border: 1px solid var(--line-strong); color: var(--muted); background: var(--raised); }
+.kit-chipbtn:hover { color: var(--fg); }
+.kit-chipbtn.on { border-color: var(--accent); color: var(--accent); background: color-mix(in oklab, var(--accent) 9%, var(--raised)); }
+
+.kit-result { background: linear-gradient(120deg, #4f46e5, #7c3aed 55%, #0ea5e9); box-shadow: 0 16px 40px -20px #4f46e5; }
+.kit-rbtn { background: rgba(255,255,255,.14); color: #fff; }
+.kit-rbtn:hover { background: rgba(255,255,255,.24); }
+.kit-rbtn.solid { background: #fff; color: #3730a3; }
+.kit-rbtn.solid:hover { background: #eef2ff; }
+.kit-rbtn:disabled { opacity: .6; }
+
+.kit-page { transition: background .15s; }
+.kit-page:hover { background: var(--line); }
+.kit-page.on { background: color-mix(in oklab, var(--accent) 12%, transparent); box-shadow: inset 0 0 0 2px var(--accent); }
+.kit-tick { background: var(--accent); color: #fff; }
+.kit-turn { background: var(--accent); color: #fff; }
+.kit-part { --c: hsl(calc(var(--n) * 60 + 200) 70% 50%); background: color-mix(in oklab, var(--c) 18%, var(--raised)); color: var(--c); line-height: 18px; }
+.kit-sheet { box-shadow: 0 1px 6px rgba(0,0,0,.16); border-radius: 3px; }
+
+.kit-compare { background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 18px 18px; }
+.kit-after { clip-path: inset(0 0 0 var(--s)); }
+.kit-split { left: var(--s); width: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 0 12px rgba(0,0,0,.3); }
+.kit-split::after { content: ''; position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.kit-tag { padding: 3px 9px; border-radius: 8px; background: rgba(15,18,30,.66); color: #fff; font-size: 11.5px; font-weight: 600; backdrop-filter: blur(6px); }
+.kit-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.kit-badge.bad { background: color-mix(in oklab, var(--bad) 13%, transparent); color: var(--bad); }
+.kit-badge.warn { background: color-mix(in oklab, var(--warn) 14%, transparent); color: var(--warn); }
+.kit-badge.good { background: color-mix(in oklab, var(--good) 13%, transparent); color: var(--good); }
+.kit-zrow:hover { background: var(--line); }
+.kit-qr { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.kit-unit { border: 1px solid var(--line-strong); background: var(--bg); height: 60px; }
+.kit-unit.on { border-color: color-mix(in oklab, var(--accent) 45%, transparent); background: color-mix(in oklab, var(--accent) 6%, var(--bg)); }
+.kit-sel { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--fg); padding: 0 12px; font-size: 14px; font-weight: 600; outline: none; }
+.kit-sel option { background: var(--raised); color: var(--fg); }
+
+.kit-any { border: 1.5px dashed var(--line-strong); background: var(--raised); }
+.kit-any.over { border-style: solid; border-color: var(--accent); background: color-mix(in oklab, var(--accent) 8%, var(--raised)); box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 14%, transparent); }
+.kit-any-i { background: linear-gradient(145deg, #6d5dfc, #0ea5e9); color: #fff; box-shadow: 0 10px 22px -12px #6d5dfc; }
+.kit-recent { background: var(--line); color: var(--muted); transition: transform .15s; }
+.kit-recent:hover { transform: translateY(-1px); box-shadow: 0 0 0 2px var(--accent); }
+.kit-chip { background: var(--bg); border: 1px solid var(--line); }
+.kit-act { background: var(--bg); border: 1px solid var(--line); transition: border-color .15s, transform .15s; }
+.kit-act:hover { border-color: color-mix(in oklab, var(--h) 50%, transparent); transform: translateY(-1px); }
+.kit-act.first { background: color-mix(in oklab, var(--h) 9%, var(--bg)); border-color: color-mix(in oklab, var(--h) 35%, transparent); }
+.kit-act:disabled { opacity: .6; }

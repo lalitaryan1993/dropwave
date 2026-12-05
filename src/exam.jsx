@@ -10,6 +10,7 @@ import {
   ShieldCheck, Loader2, X, FolderOpen, Eraser, Undo2, Info, ChevronLeft, ChevronRight, Maximize, MousePointer2, Check, ExternalLink, RefreshCw,
 } from 'lucide-react';
 import * as pdfjs from 'pdfjs-dist';
+import { take as takeHandoff } from './kit/store.js';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import '../electron/web/exam.js';
 import { api, fmtSize } from './lib.js';
@@ -123,6 +124,9 @@ function Resizer({ toast }) {
       setRot(0); setView({ zoom: 1, cx: 0.5, cy: 0.5 }); setSaved(null);
     } catch { toast?.('This picture could not be opened here. Save it as JPG first.', 'error'); }
   }, [toast]);
+
+  // A photo dropped on Home's "Drop anything" box with "Exam photo size".
+  useEffect(() => { const f = takeHandoff('exam')[0]; if (f) open(f); }, [open]);
 
   // Paste a picture (Ctrl+V) anywhere on the page.
   useEffect(() => {
@@ -404,6 +408,9 @@ function SignPdf({ toast, onConnect }) {
     return { ...b, w, h, x: clamp(b.x, 0, 1 - w), y: clamp(b.y, 0, 1 - h) };
   }, [aspect, pxAspect]);
   useEffect(() => { setBox((b) => (b ? fitBox(b) : b)); }, [sig, aspect]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A PDF dropped on Home's "Drop anything" box with "Sign this PDF".
+  useEffect(() => { const p = takeHandoff('exam-sign')[0]; if (p) openPdf(p); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openPdf = async (given) => {
     setLoading(true);

@@ -7,18 +7,20 @@ import {
   Search, Bell, Images, MessageSquareText, Contact, LayoutGrid, FolderTree, MonitorSmartphone, Video, Camera, BellRing,
   Send, MessagesSquare, FolderOpen, History, Plus, Tv, Cast, Printer, Store, MousePointer2, Grid2x2Plus, Mic, Power,
   Heart, FileSignature, Eraser, Megaphone, ListTodo, NotebookPen, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, BatteryCharging, ShieldCheck, Stethoscope, Sparkles, RotateCw,
-  ReceiptIndianRupee,
+  ReceiptIndianRupee, Star,
 } from 'lucide-react';
 import { api, timeAgo } from './lib.js';
 import { Avatar } from './components.jsx';
 import { GharGlance } from './ghar.jsx';
 import { HisabGlance } from './hisab.jsx';
 import { BillsGlance } from './bills.jsx';
+import { KIT_TOOLS, KIT_GROUPS } from './kit/tools.js';
+import { DropAnything, openKit, useFavourites } from './kit.jsx';
 
 const err = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
 // Category colours: fixed hues so a tool is always the same colour, in every style and accent.
-const HUE = { home: '#c4562f', phone: '#2f6bff', share: '#0ea37a', tv: '#7a4dff', work: '#d4930b', remote: '#e0663a', soon: '#c27a00', setup: '#64748b' };
+const HUE = { home: '#c4562f', phone: '#2f6bff', share: '#0ea37a', tv: '#7a4dff', work: '#d4930b', remote: '#e0663a', soon: '#c27a00', setup: '#64748b', kit: '#e5484d' };
 
 /** Every tool on Home, in groups. `go` = a page in the app, `run` = an action. */
 export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, onCheck, toast }) {
@@ -74,6 +76,9 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
       { id: 'soon', name: 'New tools', hi: 'नए टूल', hue: HUE.soon, soon: true, tools: [
         { id: 'rescue', name: 'Storage rescue', Icon: Eraser, run: soon, keys: 'space clean free backup' },
       ] },
+      { id: 'kit', name: 'File tools', hue: HUE.kit, tools: KIT_TOOLS.map((t) => ({
+        id: `kit-${t.id}`, kit: t.id, name: t.name, Icon: t.Icon, hue: KIT_GROUPS.find((g) => g.id === t.group).hue, run: () => openKit(onGo, t.id), keys: `${t.sub} ${t.keys}`,
+      })) },
       { id: 'setup', name: 'Set up', hi: 'सेटअप', hue: HUE.setup, hidden: true, tools: [
         { id: 'connect', name: 'Connect phone or TV', Icon: QrCode, run: onConnect, keys: 'pair pin qr' },
         { id: 'check', name: 'Network check', Icon: Stethoscope, run: onCheck, keys: 'firewall fix doctor' },
@@ -97,7 +102,7 @@ function Tile({ t, hue, soon, onOpen }) {
     <button onClick={() => onOpen(t)} title={t.name}
       className="no-drag group relative flex flex-col items-center gap-2 rounded-2xl px-1 py-2 text-center outline-none transition hover:bg-[var(--line)] focus-visible:bg-[var(--line)]">
       <span className="relative transition-transform duration-150 group-hover:-translate-y-0.5 group-active:scale-95">
-        <ToolIcon Icon={t.Icon} hue={hue} soon={soon} />
+        <ToolIcon Icon={t.Icon} hue={t.hue || hue} soon={soon} />
         {t.badge && <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-bad px-1 text-[10.5px] font-bold text-white tabular">{t.badge}</span>}
       </span>
       <span className="line-clamp-2 text-[12px] font-medium leading-tight text-fg/85">{t.name}</span>
@@ -132,6 +137,8 @@ export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConne
     return groups.flatMap((g) => g.tools.filter((t) => `${t.name} ${g.name} ${t.keys || ''}`.toLowerCase().includes(s)).map((t) => ({ t, g })));
   }, [q, groups]);
   const byId = Object.fromEntries(groups.map((g) => [g.id, g]));
+  const fav = JSON.parse(useFavourites());
+  const favTools = (byId.kit?.tools || []).filter((t) => fav.includes(t.kit));
 
   const ring = () => (phone ? api.phoneCmd(phone.id, { type: 'ring', on: !phone.ringing }).catch((e) => toast(err(e), 'error')) : onConnect());
   const quick = [
@@ -177,6 +184,8 @@ export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConne
         ))}
       </div>
 
+      <DropAnything phone={phone} onGo={onGo} onConnect={onConnect} toast={toast} />
+
       <div className="mt-4 grid gap-4 [grid-template-columns:minmax(0,1fr)_300px] max-[1120px]:[grid-template-columns:minmax(0,1fr)]">
         {/* tools */}
         {found ? (
@@ -193,12 +202,21 @@ export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConne
         ) : (
           <motion.div initial="a" animate="b" variants={{ b: { transition: { staggerChildren: 0.035 } } }}
             className="grid content-start gap-3.5 [grid-template-columns:repeat(2,minmax(0,1fr))] max-[760px]:[grid-template-columns:minmax(0,1fr)]">
+            {favTools.length > 0 && (
+              <motion.section variants={{ a: { opacity: 0, y: 6 }, b: { opacity: 1, y: 0 } }} className="col-span-2 rounded-[20px] border border-line bg-raised/70 px-3.5 pb-3 pt-3.5 max-[760px]:col-span-1">
+                <h2 className="mb-1.5 flex items-center gap-2 px-1 text-[13px] font-semibold"><Star className="h-3.5 w-3.5 fill-current text-warn" />Favourites</h2>
+                <div className="grid gap-x-1 gap-y-3 [grid-template-columns:repeat(auto-fill,minmax(96px,1fr))]">
+                  {favTools.map((t) => <Tile key={t.id} t={t} hue={t.hue} onOpen={onOpen} />)}
+                </div>
+              </motion.section>
+            )}
             {[
               [byId.phone, 5, 'col-span-1 row-span-2 max-[760px]:row-span-1'],
               [byId.share, 5, ''],
               [byId.work, 4, ''],
               [byId.remote, 4, ''],
               [byId.tv, 2, ''],
+              [byId.kit, 7, 'col-span-2 max-[760px]:col-span-1'],
             ].map(([g, cols, cls]) => (
               <motion.div key={g.id} className={cls} variants={{ a: { opacity: 0, y: 6 }, b: { opacity: 1, y: 0 } }}>
                 {g.id === 'tv' ? (

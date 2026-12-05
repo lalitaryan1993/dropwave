@@ -22,6 +22,7 @@ const { setupExam } = require('./exam.cjs');
 const { setupGhar } = require('./ghar.cjs');
 const { setupHisab } = require('./hisab.cjs');
 const { setupBills } = require('./bills.cjs');
+const { setupKit } = require('./kit.cjs');
 const { Flow } = require('./flow.cjs');
 const clip = require('./clip.cjs');
 
@@ -1405,6 +1406,7 @@ app.whenReady().then(async () => {
   hisab.register();
   bills = setupBills({ web: () => web, push, notify, settings: () => settings, load, save, onOpen: () => push('open-view', 'bills') });
   bills.register();
+  setupKit({ app }).register(); // File tools: save / read / temp for the tools that run in the page
   registerIpc();
   await startEngine();
   usb = new UsbLink({ dir: app.getPath('userData'), ports: () => (web ? [web.port, web.tlsInfo?.port] : []) });

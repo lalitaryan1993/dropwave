@@ -241,6 +241,12 @@ contextBridge.exposeInMainWorld('dropwave', {
   billsChange: (op) => ipcRenderer.invoke('bills:change', op),
   onBills: on('bills'),
   onOpenView: on('open-view'),
+  kitSave: (name, data) => ipcRenderer.invoke('kit:save', name, data),
+  kitSaveAll: (files, folderName) => ipcRenderer.invoke('kit:saveAll', files, folderName),
+  kitTemp: (name, data) => ipcRenderer.invoke('kit:temp', name, data),
+  kitRead: (p) => ipcRenderer.invoke('kit:read', p),
+  kitShow: (p) => ipcRenderer.invoke('kit:show', p),
+  kitOpen: (p) => ipcRenderer.invoke('kit:open', p),
 
   onPeers: on('peers'),
   onTransfer: on('transfer'),

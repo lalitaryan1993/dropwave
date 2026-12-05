@@ -21,6 +21,9 @@ const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
+const zlib = require('node:zlib');
+const { crc32: crc32js } = require('./zipstore.cjs');
+const crc32 = zlib.crc32 || crc32js;
 
 /** This PC's network cards (MAC + broadcast address), so a paired phone can wake it later. Wired first. */
 function wakeTargets() {
@@ -65,6 +68,12 @@ const COVER_EXT = /\.(jpe?g|png|webp)$/i;
 const DROP_STARTS = 20, DROP_STARTS_WINDOW = 10 * 60 * 1000; // per client address and session
 const DROP_IDLE_MS = 30 * 60 * 1000;                         // an unfinished send is dropped after this long
 const DROP_ACTIVE_MAX = 10;                                  // unfinished sends per session at once
+// Chunked uploads from the phone page (pause / resume / survive a dropped Wi-Fi): each POST carries one
+// piece at an offset, optionally with its SHA-256. A piece is all-or-nothing, so the file on disk is
+// always a verified prefix. An unfinished send waits this long for the phone to come back.
+const CHUNK_MAX = 16 * 1024 * 1024;
+const CHUNK_IDLE_MS = 6 * 60 * 60 * 1000;
+const CHUNK_STALL_MS = 8000; // no piece for this long while running = the phone lost its connection
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -74,6 +83,12 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json',
 };
 const mimeOf = (name) => MIME[path.extname(name).toLowerCase()] || 'application/octet-stream';
+// "attachment; filename=…" with a plain-ASCII fallback first (older Safari), then the exact UTF-8 name.
+const disposition = (kind, name) => {
+  const base = path.basename(name);
+  const ascii = base.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_') || 'file';
+  return `${kind}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(base)}`;
+};
 
 function safeName(p) {
   const parts = String(p).split(/[\\/]+/).map((s) => s.replace(/[<>:"|?*\x00-\x1f]/g, '_').trim()).filter((s) => s && s !== '.' && s !== '..');
@@ -209,6 +224,10 @@ class WebShare extends EventEmitter {
     }
     for (const b of [...this.uploads.values()]) {
       if (b.drop && now - b.lastActivity > DROP_IDLE_MS) { for (const r of b.reqs) r.destroy(); b.t.status = 'failed'; b.t.error = 'Timed out'; this.#finishBatch(b); }
+      if (b.chunked && now - b.lastActivity > CHUNK_IDLE_MS) { b.t.status = 'failed'; b.t.error = 'The phone did not come back to finish'; this.#finishBatch(b); continue; }
+      if (b.chunked && b.t.status === 'active' && !b.reqs.size && now - b.lastActivity > CHUNK_STALL_MS) {
+        b.t.status = 'reconnecting'; b.t.error = 'Connection lost — waiting for the phone…'; this.#emitBatch(b, true);
+      }
     }
     for (const d of this.drops.values()) for (const [k, v] of d.starts) if (!v.some((t) => now - t < DROP_STARTS_WINDOW)) d.starts.delete(k);
     for (const [token, l] of this.streamLinks) if (now - l.created > STREAM_TTL_MS) this.streamLinks.delete(token);
@@ -387,6 +406,19 @@ class WebShare extends EventEmitter {
     if (p === '/api/mirror' && req.method === 'POST') return this.#mirror(req, res, url, ip);
     if (p === '/api/mirror-input' && req.method === 'GET') return this.#mirrorInput(req, res, url, ip);
     if (p === '/api/upload' && req.method === 'POST') return this.#upload(req, res, url);
+    if (p === '/api/upload-status' && req.method === 'GET') {
+      const b = this.uploads.get(String(url.searchParams.get('batch')));
+      if (!b?.chunked) return json(res, 404, { error: 'This send has expired. Send again.' });
+      return json(res, 200, { have: b.have, done: b.received, held: b.held, status: b.t.status });
+    }
+    if (p === '/api/upload-hold' && req.method === 'POST') {
+      const body = await readJson(req, 1024);
+      const b = this.uploads.get(String(body.id));
+      if (!b?.chunked || b.from.id !== String(body.from)) return json(res, 404, { error: 'Unknown upload' });
+      b.peerHeld = !!body.held;
+      this.#holdStatus(b);
+      return json(res, 200, { ok: true, held: b.held });
+    }
     if (p === '/api/cancel' && req.method === 'POST') {
       const b = await readJson(req, 1024);
       this.cancel(String(b.id));
@@ -397,6 +429,12 @@ class WebShare extends EventEmitter {
       const s = this.shares.get(String(b.id));
       if (s && s.status === 'waiting') { s.status = 'rejected'; s.error = 'Declined'; this.#emitShare(s, true); this.shares.delete(s.id); }
       return json(res, 200, { ok: true });
+    }
+    const dz = p.match(/^\/dl\/([\w-]+)\/zip(?:\/.*)?$/);
+    if (dz && (req.method === 'GET' || req.method === 'HEAD')) {
+      const s = this.shares.get(dz[1]);
+      if (!s || s.status === 'rejected' || s.status === 'cancelled') return json(res, 404, { error: 'This file is no longer available' });
+      return this.#downloadZip(req, res, s);
     }
     const dl = p.match(/^\/dl\/([\w-]+)\/(\d+)(?:\/.*)?$/);
     if (dl && req.method === 'GET') return this.#download(req, res, dl[1], Number(dl[2]), url);
@@ -516,8 +554,10 @@ class WebShare extends EventEmitter {
 
     const dir = toPc ? path.resolve(this.o.saveDir()) : path.join(this.relayDir, id);
     await fsp.mkdir(dir, { recursive: true });
+    const chunked = b.chunked === true;
     const batch = {
       id, from, toPc, target, dir, files, received: new Array(files.length).fill(false), paths: [],
+      ...(chunked ? { chunked: true, have: new Array(files.length).fill(0), hashes: files.map(() => crypto.createHash('sha256')), sums: [], held: false, peerHeld: false, lastActivity: Date.now() } : {}),
       t: {
         id, direction: 'in', web: true,
         from: { id: from.id, name: from.name, kind: from.kind },
@@ -525,17 +565,128 @@ class WebShare extends EventEmitter {
         count: files.length, total: files.reduce((a, f) => a + f.size, 0), done: 0,
         status: 'active', startedAt: Date.now(), savedTo: [],
         ...(toPc ? {} : { relayTo: target.name }),
+        ...(chunked ? { canPause: true } : {}),
       },
       lastEmit: 0, reqs: new Set(),
     };
     this.uploads.set(id, batch);
     if (toPc) this.emit('transfer', this.#withSpeed(batch.t));
-    return json(res, 200, { id });
+    return json(res, 200, { id, ...(chunked ? { chunked: true, chunkMax: CHUNK_MAX } : {}) });
+  }
+
+  // ---------- chunked upload (pause / resume / checksums) ----------
+
+  /** One piece of file i at offset. Answers { have } (and { sha256, done } once the file is complete). */
+  async #receiveChunk(req, res, batch, i, offset) {
+    const f = batch?.files[i];
+    const len = Number(req.headers['content-length']);
+    if (!batch?.chunked || !f || batch.received[i]) { req.resume(); return json(res, 400, { error: 'Unknown upload' }); }
+    if (batch.held || batch.peerHeld) { req.resume(); return json(res, 423, { error: 'Paused', have: batch.have[i], held: batch.held }); }
+    if (batch.busy?.[i]) { req.resume(); return json(res, 409, { error: 'Already sending this file', have: batch.have[i] }); }
+    if (offset !== batch.have[i]) { req.resume(); return json(res, 409, { error: 'Send from where it stopped', have: batch.have[i] }); }
+    if (!Number.isSafeInteger(len) || len < 0 || len > CHUNK_MAX || offset + len > f.size || (len === 0 && f.size !== 0)) {
+      req.resume(); return json(res, 400, { error: 'Bad piece' });
+    }
+    const want = String(req.headers['x-dw-sha256'] || '').toLowerCase();
+    batch.busy = batch.busy || [];
+    batch.busy[i] = true;
+    batch.reqs.add(req);
+    batch.lastActivity = Date.now();
+    if (batch.t.status === 'reconnecting') { batch.t.status = 'active'; delete batch.t.error; batch.t.startedAt = Date.now(); batch.t.speedBase = batch.t.done; }
+    const parts = [];
+    let got = 0, failed = false;
+    const done = () => { batch.busy[i] = false; batch.reqs.delete(req); };
+    const fail = (code, msg) => {
+      if (failed) return;
+      failed = true; done();
+      batch.t.done = this.#chunkDone(batch);
+      this.#emitBatch(batch, true);
+      if (!res.headersSent) json(res, code, { error: msg, have: batch.have[i] });
+    };
+    req.on('data', (c) => {
+      got += c.length;
+      if (got > len) { req.destroy(); return fail(400, 'Piece is bigger than announced'); }
+      parts.push(c);
+      batch.t.done = this.#chunkDone(batch) + got;
+      batch.lastActivity = Date.now();
+      this.#emitBatch(batch, false);
+    });
+    req.on('aborted', () => fail(400, 'Upload interrupted'));
+    req.on('error', () => fail(400, 'Upload interrupted'));
+    req.on('end', async () => {
+      if (failed) return;
+      if (got !== len) return fail(400, 'Piece arrived incomplete');
+      const buf = Buffer.concat(parts, got);
+      if (want && crypto.createHash('sha256').update(buf).digest('hex') !== want) return fail(409, 'Checksum mismatch — sending that piece again');
+      if (batch.t.status !== 'active' && batch.t.status !== 'paused' && batch.t.status !== 'reconnecting') return fail(410, batch.t.error || 'Stopped');
+      const part = path.join(batch.dir, `.${batch.id.slice(0, 8)}-${i}.dwpart`);
+      try {
+        if (offset === 0) await fsp.writeFile(part, buf); else await fsp.appendFile(part, buf);
+      } catch (e) { return fail(500, `Can't save file: ${e.message}`); }
+      batch.hashes[i].update(buf);
+      batch.have[i] = offset + got;
+      if (want) batch.verifiedBytes = (batch.verifiedBytes || 0) + got;
+      if (batch.have[i] < f.size) {
+        done();
+        batch.t.done = this.#chunkDone(batch);
+        this.#emitBatch(batch, false);
+        return json(res, 200, { have: batch.have[i] });
+      }
+      // Complete: move it into place under its real name.
+      let final;
+      try {
+        final = await uniquePath(path.join(batch.dir, f.name));
+        await fsp.mkdir(path.dirname(final), { recursive: true });
+        await fsp.rename(part, final);
+      } catch (e) { return fail(500, `Can't save file: ${e.message}`); }
+      const sha256 = batch.hashes[i].digest('hex');
+      batch.sums[i] = sha256;
+      batch.received[i] = true;
+      batch.paths[i] = final;
+      done();
+      json(res, 200, { have: f.size, done: true, sha256 });
+      if (batch.received.every(Boolean)) {
+        batch.t.status = 'completed';
+        batch.t.done = batch.t.total;
+        batch.t.verified = batch.verifiedBytes === batch.t.total;
+        batch.t.sha256 = batch.sums;
+        this.#finishBatch(batch);
+      } else {
+        batch.t.done = this.#chunkDone(batch);
+        this.#emitBatch(batch, true);
+      }
+    });
+  }
+
+  #chunkDone(b) { return b.files.reduce((a, x, k) => a + (b.received[k] ? x.size : b.have[k]), 0); }
+
+  /** Pause (on) or resume a phone's upload from the PC. The phone is told over its live connection. */
+  hold(id, on) {
+    const b = this.uploads.get(id);
+    if (!b?.chunked) return false;
+    b.held = !!on;
+    this.#holdStatus(b);
+    this.#send(b.from, 'upload-hold', { id, held: b.held });
+    return true;
+  }
+
+  #holdStatus(b) {
+    const was = b.t.status;
+    if (was !== 'active' && was !== 'paused' && was !== 'reconnecting') return;
+    b.t.status = b.held || b.peerHeld ? 'paused' : 'active';
+    b.t.pausedBy = b.held ? 'me' : b.peerHeld ? 'peer' : undefined;
+    if (b.t.status === 'active') { delete b.t.error; if (was !== 'active') { b.t.startedAt = Date.now(); b.t.speedBase = b.t.done; } }
+    b.lastActivity = Date.now();
+    this.#emitBatch(b, true);
   }
 
   async #upload(req, res, url) {
     const batch = this.uploads.get(String(url.searchParams.get('batch')));
     const i = Number(url.searchParams.get('i'));
+    if (batch?.chunked) {
+      const off = Number(url.searchParams.get('offset') || 0);
+      return this.#receiveChunk(req, res, batch, i, Number.isSafeInteger(off) && off >= 0 ? off : -1);
+    }
     return this.#receive(req, res, batch, i);
   }
 
@@ -670,6 +821,9 @@ class WebShare extends EventEmitter {
         files: batch.paths.map((abs, k) => ({ path: abs, name: path.basename(batch.files[k].name), size: batch.files[k].size })),
       });
       return;
+    }
+    if (batch.chunked && batch.t.status !== 'completed') {
+      for (let k = 0; k < batch.files.length; k++) if (!batch.received[k]) fsp.rm(path.join(batch.dir, `.${batch.id.slice(0, 8)}-${k}.dwpart`), { force: true }).catch(() => {});
     }
     if (batch.toPc) {
       const tops = new Set(batch.paths.filter(Boolean).map((p) => path.join(batch.dir, path.relative(batch.dir, p).split(path.sep)[0])));
@@ -1051,12 +1205,92 @@ class WebShare extends EventEmitter {
     this.shares.set(id, s);
     this.#send(c, 'offer', this.#offerPayload(s));
     this.#emitShare(s, true);
+    this.#digest(s);
     return id;
+  }
+
+  // SHA-256 (sent as X-DW-SHA256 so the app can check what it saved) and CRC-32 (for "all as one ZIP",
+  // which iPhones need: Safari saves one download per tap) of every offered file, read once in the background.
+  async #digest(s) {
+    try {
+      for (const f of s.files) {
+        if (!this.shares.has(s.id)) return;
+        await new Promise((resolve, reject) => {
+          const h = crypto.createHash('sha256');
+          let c = 0;
+          fs.createReadStream(f.abs, { highWaterMark: 1024 * 1024 })
+            .on('data', (b) => { h.update(b); c = crc32(b, c); })
+            .on('end', () => { f.sha256 = h.digest('hex'); f.crc = c >>> 0; resolve(); })
+            .on('error', reject);
+        });
+      }
+      s.ready = true;
+      const c = this.clients.get(s.toId);
+      if (c && this.shares.has(s.id)) this.#send(c, 'offer-ready', this.#readyPayload(s));
+    } catch { /* a file vanished: no ZIP / checksums for this offer */ }
+  }
+
+  #readyPayload(s) {
+    const zipOk = s.files.length > 1 && s.t.total < 0xffffffff - 1024 * 1024 * 64;
+    return { id: s.id, sha256: s.files.map((f) => f.sha256), ...(zipOk ? { zip: `/dl/${s.id}/zip/${encodeURIComponent(zipName(s))}` } : {}) };
+  }
+
+  /** All files of an offer as one uncompressed ZIP, streamed (CRCs are known already). */
+  async #downloadZip(req, res, s) {
+    if (!s.ready || !this.#readyPayload(s).zip) return json(res, 409, { error: 'Still preparing — try again in a moment' });
+    const enc = (n) => Buffer.from(n.split(path.sep).join('/'), 'utf8');
+    const now = new Date();
+    const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    const ent = s.files.map((f) => ({ f, name: enc(f.name) }));
+    let size = 0;
+    for (const e of ent) size += 30 + e.name.length + e.f.size;
+    const cdStart = size;
+    for (const e of ent) size += 46 + e.name.length;
+    size += 22;
+    res.writeHead(200, {
+      'Content-Type': 'application/zip', 'Content-Length': size, 'Cache-Control': 'no-store',
+      'Content-Disposition': disposition('attachment', zipName(s)), 'X-Content-Type-Options': 'nosniff',
+    });
+    if (req.method === 'HEAD') return res.end();
+    if (s.status === 'waiting') { s.status = 'active'; s.t.startedAt = Date.now(); }
+    const write = (b) => (res.write(b) ? null : new Promise((r) => res.once('drain', r)));
+    let off = 0, aborted = false;
+    res.on('close', () => { aborted = !res.writableFinished; });
+    const central = [];
+    for (const e of ent) {
+      const { f, name } = e;
+      const lh = Buffer.alloc(30);
+      lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0x0800, 6); lh.writeUInt16LE(0, 8);
+      lh.writeUInt16LE(dosTime, 10); lh.writeUInt16LE(dosDate, 12); lh.writeUInt32LE(f.crc, 14);
+      lh.writeUInt32LE(f.size, 18); lh.writeUInt32LE(f.size, 22); lh.writeUInt16LE(name.length, 26); lh.writeUInt16LE(0, 28);
+      const cd = Buffer.alloc(46);
+      cd.writeUInt32LE(0x02014b50, 0); cd.writeUInt16LE(20, 4); cd.writeUInt16LE(20, 6); cd.writeUInt16LE(0x0800, 8); cd.writeUInt16LE(0, 10);
+      cd.writeUInt16LE(dosTime, 12); cd.writeUInt16LE(dosDate, 14); cd.writeUInt32LE(f.crc, 16); cd.writeUInt32LE(f.size, 20); cd.writeUInt32LE(f.size, 24);
+      cd.writeUInt16LE(name.length, 28); cd.writeUInt32LE(off, 42);
+      central.push(cd, name);
+      await write(Buffer.concat([lh, name]));
+      off += 30 + name.length;
+      for await (const chunk of fs.createReadStream(f.abs, { highWaterMark: 1024 * 1024 })) {
+        if (aborted || res.destroyed) return;
+        f.sent += chunk.length;
+        this.#emitShare(s, false);
+        await write(chunk);
+      }
+      off += f.size;
+    }
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(ent.length, 8); end.writeUInt16LE(ent.length, 10);
+    end.writeUInt32LE(size - 22 - cdStart, 12); end.writeUInt32LE(cdStart, 16);
+    res.end(Buffer.concat([...central, end]));
+    for (const f of s.files) { f.done = true; f.sent = f.size; }
+    s.status = 'completed'; s.t.finishedAt = Date.now();
+    this.#emitShare(s, true);
   }
 
   #offerPayload(s) {
     return {
-      id: s.id, from: s.from, total: s.t.total,
+      id: s.id, from: s.from, total: s.t.total, ...(s.ready ? { ready: this.#readyPayload(s) } : {}),
       files: s.files.map((f, i) => ({ name: f.name, size: f.size, type: mimeOf(f.name), url: `/dl/${s.id}/${i}/${encodeURIComponent(path.basename(f.name))}` })),
     };
   }
@@ -1085,9 +1319,11 @@ class WebShare extends EventEmitter {
       'Content-Type': mimeOf(f.name),
       'Accept-Ranges': 'bytes',
       'Cache-Control': 'no-store',
-      'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(path.basename(f.name))}`,
+      'Content-Disposition': disposition(inline ? 'inline' : 'attachment', f.name),
+      'X-Content-Type-Options': 'nosniff',
+      ...(f.sha256 ? { 'X-DW-SHA256': f.sha256 } : {}),
     };
-    // Range support so TVs/phones can seek in videos.
+    // Range support so TVs/phones can seek in videos (and so the app can resume a broken download).
     const range = req.headers.range?.match(/bytes=(\d*)-(\d*)/);
     let start = 0, end = st.size - 1;
     if (range) {
@@ -1129,7 +1365,9 @@ class WebShare extends EventEmitter {
     if (b) {
       b.t.status = 'cancelled';
       b.t.error = 'Cancelled';
+      delete b.t.pausedBy;
       for (const r of b.reqs) r.destroy();
+      if (b.chunked) this.#send(b.from, 'upload-closed', { id });
       this.#finishBatch(b);
       return true;
     }
@@ -1149,7 +1387,7 @@ class WebShare extends EventEmitter {
 
   #withSpeed(t) {
     const secs = Math.max(0.001, (Date.now() - t.startedAt) / 1000);
-    const bps = t.status === 'active' ? t.done / secs : 0;
+    const bps = t.status === 'active' ? (t.done - (t.speedBase || 0)) / secs : 0;
     return { ...t, bps, eta: bps > 0 ? (t.total - t.done) / bps : null };
   }
 }
@@ -1170,6 +1408,12 @@ function readJson(req, limit) {
     req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { resolve({}); } });
     req.on('error', reject);
   });
+}
+
+function zipName(s) {
+  const tops = [...new Set(s.files.map((f) => f.name.split(/[\\/]/)[0]))];
+  const base = tops.length === 1 && s.files.length > 1 ? tops[0] : `${String(s.from?.name || 'DropWave').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 40)} files`;
+  return `${base}.zip`;
 }
 
 module.exports = { WebShare, DEFAULT_WEB_PORT, deviceFromUA, DROP_PRINT_EXT, hashFile };

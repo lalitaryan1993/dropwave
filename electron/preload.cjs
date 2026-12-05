@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('dropwave', {
   sendPaths: (peerId, paths) => ipcRenderer.invoke('send:paths', peerId, paths),
   pickAndSend: (peerId, kind) => ipcRenderer.invoke('send:pick', peerId, kind),
   cancel: (id) => ipcRenderer.invoke('transfer:cancel', id),
+  hold: (id, on) => ipcRenderer.invoke('transfer:hold', id, on),
+  retry: (id) => ipcRenderer.invoke('transfer:retry', id),
   respond: (id, accept, trust) => ipcRenderer.invoke('request:respond', id, accept, trust),
   addPeer: (address) => ipcRenderer.invoke('peer:add', address),
   clearHistory: () => ipcRenderer.invoke('history:clear'),

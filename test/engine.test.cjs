@@ -132,6 +132,63 @@ function waitFor(engine, id, statuses = ['completed', 'failed', 'rejected', 'can
   console.log(`ok  dropped connection resumes and finishes (${Date.now() - t0} ms, checksums match)`);
   B.decide = async () => acceptB;
 
+  // 5e. Pause on the sender: no bytes move while paused, the receiver sees "paused by peer", resume finishes it
+  {
+    let recvLast = null;
+    const onB = (t) => { if (t.direction === 'in') recvLast = t; };
+    B.on('transfer', onB);
+    let last = null;
+    id = await A.sendPaths(peerB, [path.join(src, 'big.bin')]);
+    const track = (t) => { if (t.id === id) last = t; };
+    A.on('transfer', track);
+    await new Promise((r) => A.on('transfer', function on(t) { if (t.id === id && t.status === 'active' && t.done > 4 * 1048576) { A.off('transfer', on); r(); } }));
+    assert.equal(A.hold(id, true), true);
+    await new Promise((r) => setTimeout(r, 400));
+    assert.equal(last.status, 'paused');
+    assert.equal(last.pausedBy, 'me');
+    const recvAt = recvLast.done;
+    await new Promise((r) => setTimeout(r, 600));
+    assert.equal(recvLast.status, 'paused');
+    assert.equal(recvLast.pausedBy, 'peer', 'receiver should show it was paused by the sender');
+    assert.equal(recvLast.done, recvAt, 'no bytes may arrive while paused');
+    const recvDone = new Promise((r) => B.on('transfer', function on(t) { if (t.direction === 'in' && t.status === 'completed') { B.off('transfer', on); r(t); } }));
+    A.hold(id, false);
+    const sent = await waitFor(A, id);
+    assert.equal(sent.status, 'completed', sent.error);
+    assert.ok(sent.verified, 'checksum verified');
+    const got = await recvDone;
+    assert.ok(got.verified);
+    assert.equal(sha(got.savedTo[0]), sha(path.join(src, 'big.bin')));
+    B.off('transfer', onB); A.off('transfer', track);
+    console.log('ok  pause / resume on the sender (no bytes while paused, checksums verified)');
+  }
+
+  // 5f. Pause on the receiver: the sender stops and shows who paused it
+  {
+    let last = null, recvLast = null;
+    id = await A.sendPaths(peerB, [path.join(src, 'big.bin')]);
+    const track = (t) => { if (t.id === id) last = t; };
+    A.on('transfer', track);
+    const rid = await new Promise((r) => B.on('transfer', function on(t) { if (t.direction === 'in' && t.status === 'active' && t.done > 4 * 1048576) { B.off('transfer', on); r(t.id); } }));
+    const onB = (t) => { if (t.id === rid) recvLast = t; };
+    B.on('transfer', onB);
+    assert.equal(B.hold(rid, true), true);
+    await new Promise((r) => setTimeout(r, 400));
+    assert.equal(last.status, 'paused');
+    assert.equal(last.pausedBy, 'peer', 'sender should see it was paused by the receiver');
+    const at = recvLast.done;
+    await new Promise((r) => setTimeout(r, 600));
+    assert.equal(recvLast.done, at, 'receiver pause should stop the flow');
+    const recvDone = new Promise((r) => B.on('transfer', function on(t) { if (t.id === rid && ['completed', 'failed'].includes(t.status)) { B.off('transfer', on); r(t); } }));
+    B.hold(rid, false);
+    assert.equal((await waitFor(A, id)).status, 'completed');
+    const got = await recvDone;
+    assert.equal(got.status, 'completed', got.error);
+    assert.equal(sha(got.savedTo[0]), sha(path.join(src, 'big.bin')));
+    A.off('transfer', track); B.off('transfer', onB);
+    console.log('ok  pause / resume on the receiver');
+  }
+
   // 5d. Identity pinning: someone pretending to be PC-A with a different key is refused
   const fakeA = new Engine({ id: 'A', name: 'PC-A', saveDir: path.join(root, 'fake'), port: 48003, discoveryPort: 48101 });
   await fakeA.start();

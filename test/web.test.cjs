@@ -109,6 +109,55 @@ const post = (p, cookie, body, raw = false) => fetch(base + p, {
   assert.equal(pcEvents.at(-1).status, 'completed');
   console.log('ok  phone -> PC upload (hash match)');
 
+  // 3a. Chunked phone -> PC upload: pieces with checksums, a bad piece is refused, pause from the PC and
+  //     from the phone, the phone asks where to continue, and the finished file is verified.
+  {
+    const big = crypto.randomBytes(3 * 1024 * 1024 + 11);
+    const small = Buffer.from('notes for the trip');
+    let r = await post('/api/batch', cookie, { from: 'phone1', to: 'PC', chunked: true, files: [{ name: 'Trip/video.mp4', size: big.length }, { name: 'Trip/notes.txt', size: small.length }] });
+    const j = await r.json();
+    assert.equal(j.chunked, true);
+    const piece = (i, off, buf, hash = sha(buf)) => fetch(`${base}/api/upload?batch=${j.id}&i=${i}&offset=${off}`, { method: 'POST', headers: { cookie, 'X-DW-SHA256': hash }, body: buf });
+    const C = 1024 * 1024;
+    assert.equal((await piece(0, 0, big.subarray(0, C))).status, 200);
+    // A corrupted piece is refused and nothing is kept from it.
+    r = await piece(0, C, big.subarray(C, 2 * C), sha(Buffer.from('not it')));
+    assert.equal(r.status, 409);
+    assert.equal((await r.json()).have, C);
+    // The wrong offset tells the phone where to continue.
+    r = await piece(0, 5, big.subarray(5, 10));
+    assert.equal(r.status, 409);
+    assert.equal((await r.json()).have, C);
+    // The PC pauses: the phone is told, and pieces are refused until it resumes.
+    assert.equal(web.hold(j.id, true), true);
+    assert.deepEqual(await phone.next('upload-hold'), { id: j.id, held: true });
+    assert.equal(pcEvents.at(-1).status, 'paused');
+    assert.equal(pcEvents.at(-1).pausedBy, 'me');
+    assert.equal((await piece(0, C, big.subarray(C, 2 * C))).status, 423);
+    web.hold(j.id, false);
+    assert.deepEqual(await phone.next('upload-hold'), { id: j.id, held: false });
+    // The phone pauses: the PC shows who paused it.
+    await post('/api/upload-hold', cookie, { id: j.id, from: 'phone1', held: true });
+    assert.equal(pcEvents.at(-1).pausedBy, 'peer');
+    await post('/api/upload-hold', cookie, { id: j.id, from: 'phone1', held: false });
+    assert.equal(pcEvents.at(-1).status, 'active');
+    // After a "dropped connection" the phone asks how much arrived.
+    const st = await (await fetch(`${base}/api/upload-status?batch=${j.id}`, { headers: { cookie } })).json();
+    assert.deepEqual(st.have, [C, 0]);
+    for (let off = C; off < big.length; off += C) assert.equal((await piece(0, off, big.subarray(off, off + C))).status, 200);
+    r = await piece(1, 0, small);
+    const last = await r.json();
+    assert.equal(last.sha256, sha(small));
+    assert.equal(sha(fs.readFileSync(path.join(saveDir, 'Trip', 'video.mp4'))), sha(big));
+    assert.equal(fs.readFileSync(path.join(saveDir, 'Trip', 'notes.txt'), 'utf8'), 'notes for the trip');
+    assert.ok(!fs.readdirSync(saveDir).some((n) => n.endsWith('.dwpart')), 'no leftover pieces');
+    const fin = pcEvents.at(-1);
+    assert.equal(fin.status, 'completed');
+    assert.equal(fin.verified, true);
+    assert.deepEqual(fin.sha256, [sha(big), sha(small)]);
+    console.log('ok  chunked phone -> PC: checksummed pieces, pause from both sides, resume, verified');
+  }
+
   // 3b. The PC user can decline files from a phone
   acceptPhone = false;
   r = await post('/api/batch', cookie, { from: 'phone1', to: 'PC', files: [{ name: 'spam.zip', size: 10 }] });
@@ -170,6 +219,46 @@ const post = (p, cookie, body, raw = false) => fetch(base + p, {
   assert.equal(r.status, 206);
   assert.equal((await r.arrayBuffer()).byteLength, 1000);
   console.log('ok  PC -> TV video with range requests');
+  // 5a. PC -> iPhone: proper download headers, every file's SHA-256, and "all as one ZIP" (Safari saves one
+  //     download per tap, so several files come as a single .zip that the Files app opens).
+  {
+    const pics = [['Holi 2026/रंग.jpg', crypto.randomBytes(300 * 1024 + 5)], ['Holi 2026/group.mp4', crypto.randomBytes(700 * 1024)]];
+    const list = pics.map(([name, buf]) => { const abs = path.join(root, path.basename(name)); fs.writeFileSync(abs, buf); return { abs, name: name.split('/').join(path.sep), size: buf.length }; });
+    web.offer('phone1', list);
+    const o = await phone.next('offer');
+    const ready = await phone.next('offer-ready');
+    assert.equal(ready.id, o.id);
+    assert.deepEqual(ready.sha256, pics.map(([, b]) => sha(b)));
+    let r = await fetch(base + o.files[0].url, { headers: { cookie } });
+    const cd = r.headers.get('content-disposition');
+    assert.match(cd, /^attachment; filename="_+\.jpg"; filename\*=UTF-8''/);
+    assert.ok(cd.includes(encodeURIComponent('रंग.jpg')));
+    assert.equal(r.headers.get('x-dw-sha256'), sha(pics[0][1]));
+    assert.equal(sha(Buffer.from(await r.arrayBuffer())), sha(pics[0][1]));
+    // Resume a broken download with a range.
+    r = await fetch(base + o.files[1].url, { headers: { cookie, range: 'bytes=500000-' } });
+    assert.equal(r.status, 206);
+    assert.equal(Buffer.compare(Buffer.from(await r.arrayBuffer()), pics[1][1].subarray(500000)), 0);
+    // The ZIP: a valid archive holding both files byte for byte.
+    r = await fetch(base + ready.zip, { headers: { cookie } });
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-disposition'), /Holi%202026\.zip/);
+    const zip = Buffer.from(await r.arrayBuffer());
+    assert.equal(zip.length, Number(r.headers.get('content-length')));
+    let p = 0;
+    for (const [name, buf] of pics) {
+      assert.equal(zip.readUInt32LE(p), 0x04034b50);
+      const n = zip.readUInt16LE(p + 26);
+      assert.equal(zip.subarray(p + 30, p + 30 + n).toString('utf8'), name);
+      assert.equal(zip.readUInt32LE(p + 14), require('node:zlib').crc32(buf));
+      assert.equal(Buffer.compare(zip.subarray(p + 30 + n, p + 30 + n + buf.length), buf), 0);
+      p += 30 + n + buf.length;
+    }
+    assert.equal(zip.readUInt32LE(zip.length - 22), 0x06054b50);
+    assert.equal(zip.readUInt16LE(zip.length - 12), 2);
+    console.log('ok  PC -> iPhone: download headers, SHA-256 per file, resumable range, all files as one ZIP');
+  }
+
 
   // 6. Cancel an offer
   const sid = web.offer('phone1', [{ abs: vid, name: 'movie.mp4', size: 1024 * 1024 }]);

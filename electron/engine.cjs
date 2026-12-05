@@ -17,6 +17,9 @@
 //   receiver-> {"type":"done","ok":true|false}\n
 // If the connection drops mid-transfer, the sender reconnects and re-offers with resume:true and
 // the same tid; the receiver (which kept the partial file) answers with where to continue.
+// Pause / resume: both sides list caps:["pause"] (sender in the offer, receiver in the accept). Then
+// either side may send the control messages {"type":"pause"} / {"type":"resume"}; the sender stops
+// reading its files while paused and the connection stays open. Older peers simply never get them.
 // Other requests: {"type":"info"} (add by IP) and {"type":"text", text} (clipboard sharing).
 
 const dgram = require('node:dgram');
@@ -40,6 +43,8 @@ const MAX_TEXT = 100 * 1024;
 const FRAME_MAX = 64 * 1024;
 const RETRY_DELAYS_MS = [1500, 3000, 6000, 12000, 20000, 30000];
 const RESUME_WINDOW_MS = 2 * 60 * 1000;
+const CAPS = ['pause'];
+const canPause = (caps) => Array.isArray(caps) && caps.includes('pause');
 
 const VIRTUAL_IF = /vEthernet|WSL|Hyper-V|VirtualBox|VMware|vmnet|docker|Loopback|Bluetooth|tailscale|ZeroTier|Npcap/i;
 
@@ -585,7 +590,11 @@ class Engine extends EventEmitter {
     };
 
     sock.on('data', (c) => { onData(c).catch((e) => { this.emit('log', e.message); sock.destroy(); }); });
-    sock.on('control', (c) => { if (transfer && !transfer.finished) transfer.stoppedByPeer(c); });
+    sock.on('control', (c) => {
+      if (!transfer || transfer.finished) return;
+      if (c?.type === 'pause' || c?.type === 'resume') transfer.peerHold(c.type === 'pause');
+      else transfer.stoppedByPeer(c);
+    });
     sock.on('error', () => {});
     sock.on('close', () => { if (transfer && !transfer.finished) transfer.fail('Sender disconnected', true); });
   }
@@ -607,7 +616,7 @@ class Engine extends EventEmitter {
       this.partials.delete(tid);
       clearTimeout(partial.timer);
       await partial.ready; // the interrupted file is fully flushed to disk
-      return this.#receive(sock, partial.t, partial.files, partial.index, partial.hashes, tid, true);
+      return this.#receive(sock, partial.t, partial.files, partial.index, partial.hashes, tid, true, canPause(offer.caps));
     }
 
     const id = crypto.randomUUID();
@@ -652,12 +661,12 @@ class Engine extends EventEmitter {
       status: 'active', done: 0, startedAt: Date.now(),
       savedTo: [...new Set(files.map((f) => path.join(this.saveDir, path.relative(this.saveDir, f.dest).split(path.sep)[0])))],
     };
-    return this.#receive(sock, t, files, 0, [], tid);
+    return this.#receive(sock, t, files, 0, [], tid, false, canPause(offer.caps));
   }
 
   // Receives file bytes from `startIndex` on. Files before it are complete (their hashes given);
   // the file at startIndex may be partly on disk already (resume).
-  async #receive(sock, t, files, startIndex, prevHashes, tid, resuming = false) {
+  async #receive(sock, t, files, startIndex, prevHashes, tid, resuming = false, peerCaps = false) {
     const id = t.id;
     const total = t.total;
     const reader = new LineReader();
@@ -666,6 +675,16 @@ class Engine extends EventEmitter {
     const flushed = []; // resolves when each file is fully on disk
     let lastEmit = 0;
     const self = this;
+    let held = false; // paused here; the sender stops (or, for an older sender, the socket stops reading)
+    let peerHeld = false;
+    let writeWait = false;
+    const setHoldStatus = () => {
+      if (t.status !== 'active' && t.status !== 'paused') return;
+      const was = t.status;
+      t.status = held || peerHeld ? 'paused' : 'active';
+      t.pausedBy = held ? 'me' : peerHeld ? 'peer' : undefined;
+      if (was === 'paused' && t.status === 'active') { t.startedAt = Date.now(); t.speedBase = t.done; }
+    };
     const closeOut = (stream) => {
       flushed.push(new Promise((r) => stream.once('close', r)));
       stream.end();
@@ -740,7 +759,7 @@ class Engine extends EventEmitter {
             Promise.all(flushed).then(() => {
               send(sock, { type: 'done', ok });
               sock.end();
-              if (ok) { t.status = 'completed'; t.done = total; delete t.error; }
+              if (ok) { t.status = 'completed'; t.done = total; t.verified = true; delete t.error; delete t.pausedBy; }
               else { t.status = 'failed'; t.error = 'Checksum mismatch — file may be corrupted'; }
               t.finishedAt = Date.now();
               self.emit('transfer', { ...t, ...speed(t) });
@@ -756,13 +775,15 @@ class Engine extends EventEmitter {
           if (!out.write(part)) {
             // 'drain' never fires once the stream is ended, so also resume on 'close'.
             sock.pause();
+            writeWait = true;
             const stream = out;
             const resume = () => {
               stream.off('drain', resume);
               stream.off('close', resume);
+              writeWait = false;
               // Resume even if the connection is gone: queued messages ("cancel") and the
               // close notification still have to be delivered.
-              sock.resume();
+              if (!(held && !peerCaps) || stream.destroyed || sock.destroyed) sock.resume();
             };
             stream.on('drain', resume);
             stream.on('close', resume);
@@ -774,6 +795,23 @@ class Engine extends EventEmitter {
           }
         }
         emitProgress(false);
+      },
+      // Pause / resume pressed here.
+      hold(on) {
+        if (handle.finished || held === on) return false;
+        held = on;
+        if (peerCaps) sock.control?.({ type: on ? 'pause' : 'resume' });
+        else if (on) sock.pause();
+        else if (!writeWait) sock.resume();
+        setHoldStatus();
+        self.emit('transfer', { ...t, ...speed(t) });
+        return true;
+      },
+      // The sender paused or resumed.
+      peerHold(on) {
+        peerHeld = on;
+        setHoldStatus();
+        self.emit('transfer', { ...t, ...speed(t) });
       },
       // The sender cancelled or hit an error: stop for good (no resume).
       stoppedByPeer(c) {
@@ -787,6 +825,7 @@ class Engine extends EventEmitter {
         if (handle.finished) return;
         handle.finished = true;
         self.transfers.delete(id);
+        delete t.pausedBy;
         if (disconnected && tid && t.status !== 'cancelled') { sock.destroy(); return handle.park(); }
         // Tell the sender why we stopped, so it doesn't try to reconnect and resume.
         if (!handle.peerStopped && !sock.destroyed) {
@@ -819,14 +858,15 @@ class Engine extends EventEmitter {
         };
         self.partials.set(tid, state);
         self.transfers.set(id, { cancel: () => { clearTimeout(state.timer); giveUp('cancelled', 'Cancelled'); } });
-        t.status = 'paused';
+        t.status = 'reconnecting';
         t.error = 'Connection lost — waiting for the sender to reconnect…';
         self.emit('transfer', { ...t, ...speed(t) });
       },
     };
 
-    this.transfers.set(id, { socket: sock, cancel: (r) => { t.status = 'cancelled'; handle.fail(r || 'Cancelled'); } });
-    send(sock, { type: 'accept', ...(resuming ? { resumeAt } : {}) });
+    this.transfers.set(id, { socket: sock, cancel: (r) => { t.status = 'cancelled'; handle.fail(r || 'Cancelled'); }, hold: (on) => handle.hold(on) });
+    t.canPause = true;
+    send(sock, { type: 'accept', caps: CAPS, ...(resuming ? { resumeAt } : {}) });
     if (!resuming) openNext();
     emitProgress(true);
     return handle;
@@ -862,6 +902,18 @@ class Engine extends EventEmitter {
     let wake = null;      // cancels a pending retry wait
 
     let peerStopped = false;
+    let held = false, peerHeld = false, peerCaps = false;
+    const gate = { blocked: false, unblock: null }; // read by #streamFiles
+    const applyHold = () => {
+      gate.blocked = held || peerHeld;
+      if (t.status === 'active' || t.status === 'paused') {
+        const was = t.status;
+        t.status = gate.blocked ? 'paused' : 'active';
+        if (was === 'paused' && t.status === 'active') { t.startedAt = Date.now(); t.speedBase = t.done; }
+      }
+      t.pausedBy = held ? 'me' : peerHeld ? 'peer' : undefined;
+      if (!gate.blocked) gate.unblock?.();
+    };
     const finish = (status, error) => {
       if (finished) return;
       finished = true;
@@ -869,6 +921,8 @@ class Engine extends EventEmitter {
       t.status = status;
       if (error) t.error = error; else delete t.error;
       t.finishedAt = Date.now();
+      delete t.pausedBy;
+      if (status === 'completed') t.verified = true;
       try { current?.destroy(); } catch {}
       if (sock && !sock.destroyed) {
         // Tell the receiver this is final, so it deletes the partial file instead of waiting.
@@ -878,7 +932,19 @@ class Engine extends EventEmitter {
       wake?.();
       emit();
     };
-    this.transfers.set(id, { get socket() { return sock; }, cancel: (r) => finish('cancelled', r || 'Cancelled') });
+    this.transfers.set(id, {
+      get socket() { return sock; },
+      cancel: (r) => finish('cancelled', r || 'Cancelled'),
+      hold: (on) => {
+        if (finished || held === on) return false;
+        held = on;
+        if (sock && !sock.destroyed && peerCaps && t.status !== 'reconnecting') sock.control({ type: on ? 'pause' : 'resume' });
+        applyHold();
+        emit();
+        return true;
+      },
+    });
+    t.canPause = true;
 
     // One connection attempt. Resolves when the transfer is finished; rejects with
     // { retryable } when the connection dropped and we may resume.
@@ -903,6 +969,7 @@ class Engine extends EventEmitter {
         ch.on('error', () => {});
         ch.on('close', () => { if (!finished) fail('Connection closed by the other device', accepted); });
         ch.on('control', (c) => {
+          if (c?.type === 'pause' || c?.type === 'resume') { peerHeld = c.type === 'pause'; applyHold(); emit(); return; }
           peerStopped = true;
           settled = true;
           try { current?.destroy(); } catch {}
@@ -918,6 +985,8 @@ class Engine extends EventEmitter {
             if (m.type === 'reject') return fail('Declined by the other device', false, 'rejected');
             if (m.type !== 'accept') return fail('Unexpected reply', false);
             accepted = true;
+            peerCaps = canPause(m.caps);
+            peerHeld = false; // a fresh connection: the receiver starts unpaused
             let at = { index: 0, offset: 0 };
             const r = m.resumeAt;
             if (r && Number.isInteger(r.index) && r.index >= 0 && r.index <= files.length &&
@@ -929,8 +998,10 @@ class Engine extends EventEmitter {
             t.startedAt = Date.now();
             t.speedBase = t.done;
             if (at.index > 0 || at.offset > 0) t.resumed = true;
+            if (held && peerCaps) ch.control({ type: 'pause' });
+            applyHold();
             emit();
-            this.#streamFiles(ch, files, t, emit, (s) => (current = s), at)
+            this.#streamFiles(ch, files, t, emit, (s) => (current = s), at, gate)
               .then((hashes) => { if (!settled && !finished) { phase = 'await-done'; send(ch, { type: 'checksums', sha256: hashes }); } })
               .catch((e) => fail(e.message, accepted));
           } else if (phase === 'await-done' && m.type === 'done') {
@@ -940,7 +1011,7 @@ class Engine extends EventEmitter {
           }
         });
         send(ch, {
-          type: 'offer', from: { id: this.id, name: this.name }, tid: id, resume: accepted,
+          type: 'offer', from: { id: this.id, name: this.name }, tid: id, resume: accepted, caps: CAPS,
           files: files.map((f) => ({ path: f.path, size: f.size })), total,
           ...(stream ? { stream } : {}),
         });
@@ -966,7 +1037,8 @@ class Engine extends EventEmitter {
   }
 
   // Streams files[at.index] from at.offset onwards (earlier bytes are only hashed, not sent).
-  async #streamFiles(sock, files, t, emit, setCurrent, at = { index: 0, offset: 0 }) {
+  // While gate.blocked (paused) no more file bytes are read; gate.unblock() continues.
+  async #streamFiles(sock, files, t, emit, setCurrent, at = { index: 0, offset: 0 }, gate = { blocked: false }) {
     const hashes = [];
     let lastEmit = 0;
     for (let i = 0; i < files.length; i++) {
@@ -978,10 +1050,15 @@ class Engine extends EventEmitter {
         await new Promise((resolve, reject) => {
           const rs = fs.createReadStream(f.abs, { start, highWaterMark: 1024 * 1024 });
           setCurrent(rs);
+          let drainWait = false;
+          const pump = () => { if (!gate.blocked && !drainWait && !rs.destroyed) rs.resume(); };
+          gate.unblock = pump;
+          if (gate.blocked) rs.pause();
           rs.on('data', (chunk) => {
             hash.update(chunk);
             t.done += chunk.length;
-            if (!sock.write(chunk)) { rs.pause(); sock.once('drain', () => rs.resume()); }
+            if (!sock.write(chunk)) { drainWait = true; rs.pause(); sock.once('drain', () => { drainWait = false; pump(); }); }
+            else if (gate.blocked) rs.pause();
             const now = Date.now();
             if (now - lastEmit > PROGRESS_EVERY_MS) { lastEmit = now; emit(); }
           });
@@ -1000,6 +1077,12 @@ class Engine extends EventEmitter {
   cancel(id) {
     const t = this.transfers.get(id);
     if (t) t.cancel('Cancelled');
+  }
+
+  /** Pause (on = true) or resume a running transfer, either direction. Returns false if it can't. */
+  hold(id, on) {
+    const t = this.transfers.get(id);
+    return t?.hold ? t.hold(!!on) : false;
   }
 }
 

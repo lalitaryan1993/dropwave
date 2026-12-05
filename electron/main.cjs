@@ -67,6 +67,7 @@ let usb = null; // USB cable link (adb reverse), started when settings.usb is on
 let quitting = false;
 const pendingRequests = new Map(); // requestId -> { resolve, request }
 const active = new Map(); // transferId -> latest transfer object
+const resend = new Map(); // outgoing transferId -> { peerId, paths }, so a failed send can be retried
 
 function defaultSettings() {
   return {
@@ -587,8 +588,13 @@ function handleRtc({ from, msg }) {
 
 function handleTransfer(t) {
   const finished = ['completed', 'failed', 'rejected', 'cancelled'].includes(t.status);
+  if (t.direction === 'out' && resend.has(t.id)) t = { ...t, canRetry: true };
   if (finished) {
     active.delete(t.id);
+    // Keep what's needed to send it again (failed / cancelled only; history lives on this PC).
+    const r = resend.get(t.id);
+    resend.delete(t.id);
+    if (r && (t.status === 'failed' || t.status === 'cancelled')) t = { ...t, retry: r };
     history.items = [{ ...t, bps: undefined, eta: undefined }, ...history.items.filter((h) => h.id !== t.id)].slice(0, 300);
     save('history.json', history);
     if (t.direction === 'in' && t.status === 'completed' && (!win || !win.isFocused())) {
@@ -826,6 +832,11 @@ function registerIpc() {
 
   // Computers get a direct TCP transfer; phones/TVs get download links in their browser.
   const sendTo = async (peer, paths) => {
+    const id = await sendToRaw(peer, paths);
+    if (id) resend.set(id, { peerId: peer.id, paths: [...paths] });
+    return id;
+  };
+  const sendToRaw = async (peer, paths) => {
     if (!peer.web) {
       // Let the receiving PC play media straight from us ("Play now") while it decides or copies.
       return engine.sendPaths(peer, paths, {
@@ -1198,6 +1209,18 @@ function registerIpc() {
   ipcMain.handle('link:open', (_e, url) => { if (/^https?:\/\//i.test(String(url))) shell.openExternal(String(url)); });
 
   ipcMain.handle('transfer:cancel', (_e, id) => { if (!web?.cancel(id)) engine.cancel(id); });
+  ipcMain.handle('transfer:hold', (_e, id, on) => !!(web?.hold(String(id), !!on) || engine.hold(String(id), !!on)));
+  // Send a failed / cancelled transfer again (same device, same files). The old history row goes.
+  ipcMain.handle('transfer:retry', async (_e, id) => {
+    const h = history.items.find((x) => x.id === id);
+    if (!h?.retry) throw new Error('This transfer can’t be sent again');
+    const paths = h.retry.paths.filter((p) => fs.existsSync(p));
+    if (!paths.length) throw new Error('The files were moved or deleted');
+    const newId = await sendTo(findPeer(h.retry.peerId), paths);
+    history.items = history.items.filter((x) => x.id !== id);
+    save('history.json', history);
+    return newId;
+  });
 
   ipcMain.handle('web:qr', async () => {
     const info = webInfo();

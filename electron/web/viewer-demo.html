@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Viewer demo (dev only)</title>
+<style>body{font-family:system-ui,sans-serif;background:#12141d;color:#eee;padding:20px}button{margin:4px;padding:10px 14px;border-radius:10px;border:0;background:#2a2e44;color:#fff;font:inherit}</style>
+</head><body>
+<h2>DWViewer demo</h2>
+<div id="b"></div>
+<script src="viewer.js"></script>
+<script>
+var F = '../../test/fixtures/viewer/';
+function it(n, t, s) { return { name: n, url: F + n, type: t, size: s }; }
+var all = [it('sunset.png', 'image/png', 41332), it('grid.png', 'image/png', 36218), it('tone.webm', 'video/webm', 63313),
+  it('tone.srt', 'application/x-subrip', 90), it('tone.wav', 'audio/wav', 88244), it('demo.pdf', 'application/pdf', 4256),
+  it('notes.txt', 'text/plain', 1040), it('data.json', 'application/json', 88), { name: 'archive.zip', url: F + 'notes.txt', type: 'application/zip', size: 123456 }];
+var opts = { onDownload: function (i) { alert('download ' + i.name); }, onShare: function (i) { alert('share ' + i.name); }, saveLabel: 'Save' };
+[['Gallery', 0], ['Video', 2], ['Audio', 4], ['PDF', 5], ['Text', 6], ['JSON', 7], ['Other', 8]].forEach(function (p) {
+  var b = document.createElement('button'); b.textContent = p[0]; b.id = 'b' + p[1];
+  b.onclick = function () { DWViewer.open(all, p[1], opts); };
+  document.getElementById('b').appendChild(b);
+});
+</script></body></html>

@@ -21,6 +21,7 @@ const { setupCollector } = require('./collector.cjs');
 const { setupExam } = require('./exam.cjs');
 const { setupGhar } = require('./ghar.cjs');
 const { setupHisab } = require('./hisab.cjs');
+const { setupBills } = require('./bills.cjs');
 const { Flow } = require('./flow.cjs');
 const clip = require('./clip.cjs');
 
@@ -66,6 +67,7 @@ let collector = null; // Wedding / function photos (collector.cjs)
 let exam = null; // Exam / government form helper (exam.cjs)
 let ghar = null; // Home intercom and family board (ghar.cjs)
 let hisab = null; // Roz ka hisab: milk, maid, newspaper register (hisab.cjs)
+let bills = null; // Bills and recharges with reminders (bills.cjs); never reads SMS
 let webError = null;
 let usb = null; // USB cable link (adb reverse), started when settings.usb is on
 let quitting = false;
@@ -657,7 +659,7 @@ async function startWeb() {
     dropFile: (token, f) => collector?.onFile(token, f) || { dup: false },
   });
   w.on('clients', (list) => { push('peers', allPeers()); phoneHub.sync(list); vaultSoon(); });
-  w.on('phone', (m) => (m.type === 'sign' ? exam?.gotSign(m) : m.type === 'ghar' ? ghar?.onPhone(m) : m.type === 'hisab' ? hisab?.onPhone(m) : phoneHub.handle(m)));
+  w.on('phone', (m) => (m.type === 'sign' ? exam?.gotSign(m) : m.type === 'ghar' ? ghar?.onPhone(m) : m.type === 'hisab' ? hisab?.onPhone(m) : m.type === 'bills' ? bills?.onPhone(m) : phoneHub.handle(m)));
   w.on('transfer', handleTransfer);
   w.on('text', handleText);
   w.on('rtc', handleRtc);
@@ -1401,6 +1403,8 @@ app.whenReady().then(async () => {
   hisab = setupHisab({ web: () => web, push, settings: () => settings, load, save,
     docsDir: () => path.join(app.getPath('documents'), 'DropWave Bills') });
   hisab.register();
+  bills = setupBills({ web: () => web, push, notify, settings: () => settings, load, save, onOpen: () => push('open-view', 'bills') });
+  bills.register();
   registerIpc();
   await startEngine();
   usb = new UsbLink({ dir: app.getPath('userData'), ports: () => (web ? [web.port, web.tlsInfo?.port] : []) });

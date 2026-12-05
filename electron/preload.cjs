@@ -237,6 +237,10 @@ contextBridge.exposeInMainWorld('dropwave', {
   hisabPrint: (o) => ipcRenderer.invoke('hisab:print', o),
   hisabPdf: (o) => ipcRenderer.invoke('hisab:pdf', o),
   onHisab: on('hisab'),
+  billsState: () => ipcRenderer.invoke('bills:state'),
+  billsChange: (op) => ipcRenderer.invoke('bills:change', op),
+  onBills: on('bills'),
+  onOpenView: on('open-view'),
 
   onPeers: on('peers'),
   onTransfer: on('transfer'),

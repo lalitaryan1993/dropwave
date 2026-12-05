@@ -6,6 +6,7 @@ import {
   Stethoscope, Loader2, Info, AlertTriangle, Sparkles, RotateCw, MessagesSquare, House, Command, BellRing,
   Send, FolderUp, ClipboardCopy, Phone, Video, MessageSquare, Smartphone, Palette, Download, Images, MessageSquareText, FolderTree,
   Contact, LayoutGrid, Camera, Usb, Wifi, Globe2, Tv, ExternalLink, Printer, Heart, FileSignature, Megaphone, NotebookPen,
+  ReceiptIndianRupee,
 } from 'lucide-react';
 import { TvView } from './tv.jsx';
 import { PrintShopView, printChime } from './printshop.jsx';
@@ -13,6 +14,7 @@ import { CollectView } from './collect.jsx';
 import { ExamView } from './exam.jsx';
 import { GharView, GharAnnounceLayer } from './ghar.jsx';
 import { HisabView } from './hisab.jsx';
+import { BillsView } from './bills.jsx';
 import { api, fmtSize } from './lib.js';
 import appIcon from '../electron/web/icon-192.png';
 import { Avatar, Button, DeviceCard, Radar, TransferRow, IncomingModal, AddDeviceModal, PhoneModal, SendToModal, Toasts } from './components.jsx';
@@ -173,6 +175,7 @@ export default function App() {
       }),
       api.onChatRead(refresh),
       api.onOpenChat(openChatWith),
+      api.onOpenView?.((v) => v === 'bills' && setView('bills')) || (() => {}),
     ];
     return () => offs.forEach((f) => f());
   }, [toast, openChatWith]);
@@ -255,6 +258,7 @@ export default function App() {
       go('exam', 'Exam forms', FileSignature, 'Photo and signature at the exact KB and size, sign a PDF on the phone'),
       go('ghar', 'Family: intercom and family board', Megaphone, '“Food is ready” on every screen; one shopping list for the family'),
       go('hisab', 'Daily register: milk, maid, newspaper', NotebookPen, 'Mark the days from the phone, print the month’s bill here'),
+      go('bills', 'Bills and recharges: reminders', ReceiptIndianRupee, 'Electricity, recharges, rent, EMIs: reminded before the date'),
       go('chats', 'Chats', MessagesSquare),
       go('activity', 'Activity', History, 'Everything sent and received'),
       go('settings', 'Settings', SettingsIcon),
@@ -425,6 +429,7 @@ export default function App() {
                 {view === 'exam' && <ExamView toast={toast} onConnect={openConnect} />}
                 {view === 'ghar' && <GharView toast={toast} />}
                 {view === 'hisab' && <HisabView toast={toast} />}
+                {view === 'bills' && <BillsView toast={toast} />}
                 {view === 'apps' && <AppsView phones={phones} selected={homePhone} onSelect={setHomePhone} toast={toast} />}
                 {view === 'nearby' && (
                   <Nearby
@@ -468,7 +473,7 @@ export default function App() {
   );
 }
 
-const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab'];
+const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills'];
 
 function RailButton({ on, label, badge, onClick, children }) {
   return (

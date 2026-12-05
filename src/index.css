@@ -380,6 +380,58 @@ input[type="text"], input:not([type]) { user-select: text; }
 .hisab-wd { border: 1px solid var(--h-line); color: var(--muted); background: var(--raised); }
 .hisab-wd.on { background: var(--h-red); border-color: var(--h-red); color: #fff; }
 
+/* Bills and recharges: a stack of bill stubs, teal for "sorted", amber for soon, red for late */
+.bills { --b-acc: #0f766e; --b-acc2: #14b8a6; --b-late: #c2410c; --b-soon: #b45309; --b-paid: #15803d; --b-line: color-mix(in oklab, var(--line) 100%, transparent); }
+.dark .bills { --b-acc: #2dd4bf; --b-acc2: #5eead4; --b-late: #fb923c; --b-soon: #fbbf24; --b-paid: #4ade80; }
+.bills-num { font-variant-numeric: tabular-nums; }
+.grad-bg.bills-ink { background: linear-gradient(135deg, #0f766e, #0d9488); box-shadow: 0 8px 20px -10px rgb(15 118 110 / .7); }
+.bills-card, .bills-sheet { background: var(--raised); border: 1px solid var(--line); }
+.bills-stat { background: var(--raised); border: 1px solid var(--line); }
+.bills-stat-i { background: color-mix(in oklab, var(--c) 13%, transparent); color: var(--c); }
+.bills-stat.late { --c: var(--b-late); } .bills-stat.soon { --c: var(--b-soon); } .bills-stat.paid { --c: var(--b-paid); }
+.bills-h { color: var(--muted); } .bills-h.late { color: var(--b-late); } .bills-h.today { color: var(--b-soon); }
+.bills-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--line); color: var(--fg); font-size: 10.5px; letter-spacing: 0; }
+.bills-row { --s: var(--muted); background: var(--raised); border: 1px solid var(--line); transition: border-color .15s, box-shadow .15s; }
+.bills-row:hover { border-color: var(--line-strong, var(--line)); box-shadow: 0 14px 30px -24px rgb(0 0 0 / .45); }
+.bills-row.late { --s: var(--b-late); border-color: color-mix(in oklab, var(--b-late) 35%, var(--line)); }
+.bills-row.today { --s: var(--b-soon); border-color: color-mix(in oklab, var(--b-soon) 35%, var(--line)); }
+.bills-row.soon { --s: var(--b-soon); }
+.bills-stub { position: relative; color: var(--s); background: color-mix(in oklab, var(--s) 9%, transparent); }
+.bills-row.later .bills-stub { color: var(--fg); background: color-mix(in oklab, var(--fg) 4%, transparent); }
+/* the perforation between the stub and the bill */
+.bills-stub::after { content: ''; position: absolute; right: -1px; top: 6px; bottom: 6px; border-right: 2px dotted color-mix(in oklab, var(--s) 35%, var(--line)); }
+.bills-ti { background: color-mix(in oklab, var(--t) 14%, transparent); color: var(--t); }
+.dark .bills-ti, .dark .bills-kind, .dark .bills-chip.on { color: color-mix(in oklab, var(--t) 65%, white); }
+.dark .bills-ti { background: color-mix(in oklab, var(--t) 24%, transparent); }
+.bills-tag { background: color-mix(in oklab, #2563eb 12%, transparent); color: #2563eb; }
+.dark .bills-tag { color: #93b4ff; }
+.bills-when { color: var(--muted); } .bills-when.late { color: var(--b-late); } .bills-when.today, .bills-when.soon { color: var(--b-soon); }
+.bills-pay { border: 1px solid color-mix(in oklab, var(--b-acc) 35%, var(--line)); color: var(--b-acc); background: color-mix(in oklab, var(--b-acc) 7%, transparent); transition: background .15s, color .15s, transform .1s; }
+.bills-pay:hover { background: var(--b-acc); color: #fff; }
+.dark .bills-pay:hover { color: #06201d; }
+.bills-pay:active { transform: scale(.96); }
+.bills-add { border: 1.5px dashed var(--line); background: transparent; transition: border-color .15s, color .15s; }
+.bills-add:hover { border-color: color-mix(in oklab, var(--b-acc) 45%, var(--line)); }
+.bills-money { border: 1.5px solid var(--line); background: var(--raised); }
+.bills-money input:focus-visible { outline: none; }
+.bills-money:focus-within { border-color: var(--b-acc); box-shadow: 0 0 0 3px color-mix(in oklab, var(--b-acc) 15%, transparent); }
+.bills-next { background: color-mix(in oklab, var(--b-acc) 9%, transparent); color: var(--b-acc); }
+.bills-chip { border: 1px solid var(--line); background: var(--raised); color: var(--fg); }
+.bills-chip.on { background: color-mix(in oklab, var(--t) 14%, var(--raised)); border-color: color-mix(in oklab, var(--t) 60%, transparent); color: var(--t); }
+.bills-kind { border: 1.5px solid var(--line); color: var(--t); background: var(--raised); }
+.bills-kind.on { border-color: var(--t); background: color-mix(in oklab, var(--t) 13%, var(--raised)); }
+.bills-cd { color: var(--fg); transition: background .12s; }
+.bills-cd:hover { background: var(--line); }
+.bills-cd.today { box-shadow: inset 0 0 0 1.5px var(--b-acc); font-weight: 700; }
+.bills-cd.due { font-weight: 600; } .bills-cd.late { color: var(--b-late); font-weight: 600; } .bills-cd.paid { color: var(--muted); }
+.bills-cd { padding-bottom: 6px; }
+.bills-dot { display: block; width: 4px; height: 4px; border-radius: 2px; }
+.bills-hero { background: radial-gradient(120% 140% at 100% 0%, color-mix(in oklab, var(--b-acc) 14%, transparent), transparent 60%), var(--raised); border: 1px solid var(--line); }
+.bills-hero-i { background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; box-shadow: 0 10px 22px -12px rgb(15 118 110 / .8); }
+.bills-tpl { background: var(--raised); border: 1px solid var(--line); transition: transform .12s, border-color .15s, box-shadow .15s; }
+.bills-tpl:hover { border-color: color-mix(in oklab, var(--t) 55%, transparent); box-shadow: 0 12px 26px -18px color-mix(in oklab, var(--t) 90%, transparent); }
+.bills-tpl:active { transform: scale(.97); }
+
 /* Game capture sheet (phone screen window) */
 .dw-range { -webkit-appearance: none; appearance: none; height: 18px; background: transparent; cursor: pointer; }
 .dw-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: rgb(255 255 255 / 0.14); }

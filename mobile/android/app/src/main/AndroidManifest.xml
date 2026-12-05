@@ -62,6 +62,15 @@
             </intent-filter>
         </receiver>
 
+        <!-- Bill and recharge reminders: the alarm, and setting it again after a restart or update -->
+        <receiver android:name=".BillsAlarm" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Keeps the connection to the PC open in the background so files/messages still notify. -->
         <service
             android:name=".KeepAliveService"

@@ -64,6 +64,15 @@ if (process.versions.electron) {
           r.hisabOverflow = await js('(() => { const b = document.querySelector(".dwh-bd"); return !b || b.scrollWidth > b.clientWidth + 1; })()');
           await js('document.querySelector(\'.dwh [data-a="close"]\').click(); 0');
           await wait(300);
+          // Bills and recharges: a tile in both builds; reminders come from what the family adds (no SMS).
+          r.billsTile = await js('!!document.querySelector("#billsCard")');
+          await js('window.DWBillsUI.open(); 0');
+          await wait(400);
+          r.billsOpen = await js('!!document.querySelector(".dwb") && document.querySelectorAll(".dwb-tpl button").length === 8');
+          r.billsOverflow = await js('(() => { const b = document.querySelector(".dwb-bd"); return !b || b.scrollWidth > b.clientWidth + 1; })()');
+          await js('document.querySelector(\'.dwb [data-a="close"]\').click(); 0');
+          await wait(300);
+          r.billsClosed = await js('!document.querySelector(".dwb")');
           await js('window.DWGharUI.open("talk"); 0');
           await wait(500);
           r.gharPhrases = await js('document.querySelectorAll(".dwg [data-say]").length');
@@ -208,6 +217,7 @@ if (process.versions.electron) {
       for (const [b, x] of [['GitHub', f], ['Play', p]]) {
         check(x.gharTiles && x.gharPhrases === 12 && x.gharLists === 3 && !x.gharOverflow && x.gharClosed, `${b} build: Family intercom (12 phrases) and family board (3 lists) open and close, nothing overflows`);
         check(x.hisabOpen && !x.hisabOverflow, `${b} build: Daily register opens (no services yet: the start cards), nothing overflows`);
+        check(x.billsTile && x.billsOpen && !x.billsOverflow && x.billsClosed, `${b} build: Bills and recharges opens (no bills yet: the start cards), nothing overflows, and closes`);
       }
     }
     const errs = res.consoleErrors.filter((e) => !/no-pc|Failed to load resource|net::/.test(e));

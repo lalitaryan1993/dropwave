@@ -90,6 +90,22 @@ file transfer, share files, phone to pc, sms, notifications, tv remote, webcam
 
 **What's new** (fill per release from the GitHub release notes)
 
+1.17.0:
+• The app is now called DropWave Hub
+• Transfers: pause, resume, cancel and retry each file. A dropped Wi-Fi picks up where it stopped, and every file is checked at the end
+• Received files in one place, with a built-in viewer for photos, video, music, PDF and text
+• iPhone: sent files now save properly to Files or Photos
+• Game capture mode: show the phone's screen on the PC like a capture card
+• Phone app: a new Home dashboard, a Settings tab and in-app updates
+
+1.17.0 (हिन्दी):
+• ऐप का नया नाम DropWave Hub है
+• ट्रांसफ़र: हर फ़ाइल को रोकें, फिर चालू करें, रद्द करें या दोबारा भेजें। Wi-Fi टूटने पर वहीं से शुरू होता है, और आख़िर में हर फ़ाइल की जाँच होती है
+• मिली हुई फ़ाइलें एक जगह, फ़ोटो, वीडियो, गाने, PDF और टेक्स्ट के लिए अपने व्यूअर के साथ
+• iPhone: भेजी गई फ़ाइलें अब ठीक से Files या Photos में सेव होती हैं
+• गेम कैप्चर मोड: फ़ोन की स्क्रीन PC पर कैप्चर कार्ड की तरह
+• फ़ोन ऐप: नया होम डैशबोर्ड, सेटिंग्स टैब और ऐप के अंदर अपडेट
+
 1.16.0:
 • Exam and government forms: get a photo or signature at the exact size and KB each exam asks for, with presets for common exams
 • My documents: keep Aadhaar, marksheets and other papers on the phone behind your fingerprint

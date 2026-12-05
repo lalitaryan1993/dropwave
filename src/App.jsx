@@ -26,6 +26,7 @@ import { ContactsView } from './contacts.jsx';
 import { AppsView } from './apps.jsx';
 import { CallBanner } from './phonecalls.jsx';
 import { Hub, useTools, ToolIcon } from './hub.jsx';
+import { TransfersView } from './transfers.jsx';
 
 // DropWave's page in the Microsoft Store (the Store copy updates from there).
 const STORE_URL = 'https://apps.microsoft.com/detail/9MT1LJ95VB1H';
@@ -97,6 +98,12 @@ export default function App() {
     setToasts((t) => [...t, { id, text, kind }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4200);
   }, []);
+  // Rows outside App (e.g. a transfer's Retry) report errors through this event.
+  useEffect(() => {
+    const f = (e) => toast(String(e.detail || ''), 'error');
+    window.addEventListener('dw-toast', f);
+    return () => window.removeEventListener('dw-toast', f);
+  }, [toast]);
   const { call, calls, start: startCall } = useCalls(toast);
   const { phones, timeline, asks, remote } = usePhones();
   const [printNew, setPrintNew] = useState(0); // Print shop: jobs waiting to be printed
@@ -252,7 +259,7 @@ export default function App() {
       go('collect', 'Wedding photos', Heart, 'Guests scan a QR and send photos in full quality'),
       go('exam', 'Exam forms', FileSignature, 'Photo and signature at the exact KB and size, sign a PDF on the phone'),
       go('chats', 'Chats', MessagesSquare),
-      go('activity', 'Activity', History, 'Everything sent and received'),
+      go('activity', 'Transfers', History, 'Sent, received, and received files with a viewer'),
       go('settings', 'Settings', SettingsIcon),
       { id: 'connect', title: 'Connect a phone or TV', hint: 'QR code and PIN', Icon: QrCode, group: 'Actions', run: () => setShowPhone(true) },
       { id: 'add-ip', title: 'Add a PC by IP address', Icon: Plus, group: 'Actions', run: () => setShowAdd(true) },
@@ -319,7 +326,7 @@ export default function App() {
     { id: 'home', label: 'Home', Icon: House },
     { id: 'phone', label: 'My phone', Icon: Smartphone, badge: notifCount || null },
     { id: 'chats', label: 'Chats', Icon: MessagesSquare, badge: chatList.reduce((a, c) => a + (c.unread || 0), 0) || null },
-    { id: 'activity', label: 'Activity', Icon: History, badge: activeList.length || null },
+    { id: 'activity', label: 'Transfers', Icon: History, badge: activeList.length || null },
   ];
   // Each tool page's icon and colour, from Home's groups.
   const toolOf = {};
@@ -431,7 +438,7 @@ export default function App() {
                   />
                 )}
                 {view === 'chats' && <ChatsView peers={peers} list={chatList} selected={chatPeer} onSelect={setChatPeer} />}
-                {view === 'activity' && <Activity activeList={activeList} history={history} onClear={async () => setHistory(await api.clearHistory())} />}
+                {view === 'activity' && <TransfersView activeList={activeList} history={history} onClear={async () => setHistory(await api.clearHistory())} onSend={() => setView('nearby')} />}
                 {view === 'settings' && <Settings peers={peers} state={state} update={updateSettings} chooseDir={async () => setState(await api.chooseSaveDir())} checkSignal={checkSignal} appUpdate={update} setAppUpdate={setUpdate} />}
               </motion.div>
             </AnimatePresence>
@@ -574,56 +581,6 @@ function Nearby({ me, peers, dragging, busyPeers, activeList, recent, onDropPath
           )}
         </div>
       </aside>
-    </div>
-  );
-}
-
-// ---------- Activity ----------
-
-function Activity({ activeList, history, onClear }) {
-  const [filter, setFilter] = useState('all');
-  const list = [...activeList, ...history].filter((t) => filter === 'all' || t.direction === filter);
-  const sent = history.filter((t) => t.direction === 'out' && t.status === 'completed').reduce((a, t) => a + t.total, 0);
-  const recv = history.filter((t) => t.direction === 'in' && t.status === 'completed').reduce((a, t) => a + t.total, 0);
-
-  return (
-    <div className="h-full overflow-auto p-7">
-      <SectionTitle
-        title="Activity"
-        sub="Everything you've sent and received"
-        right={history.length > 0 && <Button variant="danger" onClick={onClear}><Trash2 className="h-4 w-4" /> Clear history</Button>}
-      />
-
-      <div className="mt-6 grid grid-cols-2 gap-4">
-        <Stat Icon={ArrowUpRight} label="Sent" value={fmtSize(sent)} color="var(--accent)" />
-        <Stat Icon={ArrowDownLeft} label="Received" value={fmtSize(recv)} color="var(--accent-2)" />
-      </div>
-
-      <div className="mt-6 inline-flex rounded-xl border border-line bg-bg-2/60 p-1">
-        {[['all', 'All'], ['out', 'Sent'], ['in', 'Received']].map(([id, l]) => (
-          <button key={id} onClick={() => setFilter(id)} className={`relative h-8 rounded-lg px-4 text-[12.5px] font-medium ${filter === id ? 'text-fg' : 'text-muted hover:text-fg'}`}>
-            {filter === id && <motion.span layoutId="filter-pill" className="absolute inset-0 rounded-lg bg-raised shadow-sm" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-            <span className="relative">{l}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-4 space-y-2.5">
-        <AnimatePresence initial={false}>
-          {list.map((t) => <TransferRow key={t.id} t={t} />)}
-        </AnimatePresence>
-        {list.length === 0 && <div className="py-16 text-center text-[13px] text-faint">Nothing here yet.</div>}
-      </div>
-    </div>
-  );
-}
-
-function Stat({ Icon, label, value, color }) {
-  return (
-    <div className="relative overflow-hidden rounded-2xl border border-line bg-raised/70 p-5">
-      <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full blur-2xl" style={{ background: color, opacity: 0.18 }} />
-      <div className="flex items-center gap-2 text-[12.5px] font-medium text-muted"><Icon className="h-4 w-4" style={{ color }} /> {label}</div>
-      <div className="mt-2 font-display text-[28px] font-semibold tracking-tight tabular">{value}</div>
     </div>
   );
 }

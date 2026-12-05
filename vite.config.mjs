@@ -8,7 +8,7 @@ const csp = {
   apply: 'build',
   transformIndexHtml: () => [{
     tag: 'meta',
-    attrs: { 'http-equiv': 'Content-Security-Policy', content: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" },
+    attrs: { 'http-equiv': 'Content-Security-Policy', content: "default-src 'self'; script-src 'self' dwfile:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: dwfile:; media-src 'self' blob: dwfile:; connect-src 'self' dwfile:; worker-src 'self' blob: dwfile:; frame-src 'self' dwfile:" },
     injectTo: 'head-prepend',
   }],
 };

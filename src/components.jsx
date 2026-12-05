@@ -6,7 +6,7 @@ import {
   Smartphone, Tablet, Tv, QrCode, RefreshCw, Copy,
 } from 'lucide-react';
 import { api, fmtSize, fmtSpeed, fmtEta, timeAgo, hueFor, initials, label, peerOf, isPlayable, playStream } from './lib.js';
-import { Play, MessageCircle, Phone, Video, MonitorUp } from 'lucide-react';
+import { Play, MessageCircle, Phone, Video, MonitorUp, Pause, RotateCcw, ChevronDown, Eye } from 'lucide-react';
 
 import { Globe } from './orbit.jsx';
 
@@ -182,12 +182,27 @@ const statusMeta = {
   cancelled: { text: 'Cancelled', color: 'var(--faint)', Icon: X },
 };
 
-export function TransferRow({ t, compact = false }) {
+const iconBtn = 'grid h-8 w-8 shrink-0 place-items-center rounded-lg text-faint transition hover:bg-[var(--line)] hover:text-fg';
+
+// How far each file got: transfers go file by file, so file i has whatever is past the files before it.
+function fileProgress(t) {
+  let before = 0;
+  return t.files.map((f) => {
+    const got = t.status === 'completed' ? f.size : Math.max(0, Math.min(f.size, (t.done || 0) - before));
+    before += f.size;
+    return got;
+  });
+}
+
+export function TransferRow({ t, compact = false, onView }) {
   const p = peerOf(t) || {};
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   const pct = t.total ? Math.min(100, (t.done / t.total) * 100) : t.status === 'completed' ? 100 : 0;
-  // paused / reconnecting = the connection dropped and DropWave is resuming it
   const live = ['active', 'waiting', 'paused', 'reconnecting'].includes(t.status);
-  const stalled = t.status === 'paused' || t.status === 'reconnecting';
+  const paused = t.status === 'paused' && !!t.pausedBy;
+  // paused without pausedBy (older peers) / reconnecting = the connection dropped and DropWave is resuming it
+  const stalled = t.status === 'reconnecting' || (t.status === 'paused' && !t.pausedBy);
   const meta = statusMeta[t.status] || statusMeta.failed;
   const Dir = t.direction === 'in' ? ArrowDownLeft : ArrowUpRight;
   const openable = t.direction === 'in' && t.status === 'completed' && t.savedTo?.length;
@@ -195,6 +210,25 @@ export function TransferRow({ t, compact = false }) {
   const playIdx = t.direction === 'in' ? t.files.findIndex((f) => isPlayable(f.name)) : -1;
   const canStream = live && t.stream && playIdx >= 0;
   const canPlayLocal = openable && t.count === 1 && isPlayable(t.files[0].name);
+  const canHold = t.canPause && (t.status === 'active' || (paused && t.pausedBy === 'me'));
+  const canRetry = !live && t.direction === 'out' && t.retry && (t.status === 'failed' || t.status === 'cancelled');
+  const many = t.count > 1 && !compact;
+  const per = open ? fileProgress(t) : null;
+
+  const hold = async () => {
+    setBusy(true);
+    try { await api.hold(t.id, t.status !== 'paused'); } finally { setBusy(false); }
+  };
+  const retry = async () => {
+    setBusy(true);
+    try { await api.retry(t.id); } catch (e) { window.dispatchEvent(new CustomEvent('dw-toast', { detail: String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '') })); } finally { setBusy(false); }
+  };
+
+  let line;
+  if (t.status === 'waiting') line = `Waiting for ${p.name} to accept…`;
+  else if (paused) line = `${t.pausedBy === 'me' ? 'Paused' : `Paused by ${p.name}`} · ${pct.toFixed(0)}% ${t.direction === 'in' ? 'received' : 'sent'}`;
+  else if (stalled) line = `Reconnecting · ${pct.toFixed(0)}% saved, it carries on from there`;
+  else line = `${fmtSize(t.done)} of ${fmtSize(t.total)} · ${pct.toFixed(0)}%${t.resumed ? ' · resumed' : ''}`;
 
   return (
     // No layout animation here: rows re-render on every progress tick, and animating
@@ -217,10 +251,16 @@ export function TransferRow({ t, compact = false }) {
           </span>
         </div>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[13.5px] font-medium" title={t.files.map((f) => f.name).join('\n')}>{label(t)}</div>
-          <div className="mt-0.5 truncate text-[12px] text-faint">
-            {t.direction === 'in' ? 'from' : 'to'} <span className="text-muted">{p.name}</span> · {fmtSize(t.total)}
-            {!live && !compact && <> · {timeAgo(t.finishedAt)}</>}
+          <div className="flex min-w-0 items-center gap-1.5">
+            <div className="truncate text-[13.5px] font-medium" title={t.files.map((f) => f.name).join('\n')}>{label(t)}</div>
+            {many && (
+              <button onClick={() => setOpen((o) => !o)} title={open ? 'Hide files' : 'Show files'} className="grid h-5 w-5 shrink-0 place-items-center rounded-md text-faint hover:bg-[var(--line)] hover:text-fg">
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+              </button>
+            )}
+          </div>
+          <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[12px] text-faint">
+            <span className="truncate">{t.direction === 'in' ? 'from' : 'to'} <span className="text-muted">{p.name}</span> · {fmtSize(t.total)}{!live && !compact && <> · {timeAgo(t.finishedAt)}</>}</span>
           </div>
         </div>
         {canStream && (
@@ -233,56 +273,96 @@ export function TransferRow({ t, compact = false }) {
           </button>
         )}
         {live ? (
-          <button
-            onClick={() => api.cancel(t.id)}
-            title="Cancel"
-            className="grid h-8 w-8 place-items-center rounded-lg text-faint opacity-70 transition hover:bg-[var(--line)] hover:text-bad group-hover:opacity-100"
-          >
-            <X className="h-4 w-4" />
+          <div className="flex shrink-0 items-center">
+            {canHold && (
+              <button onClick={hold} disabled={busy} title={t.status === 'paused' ? 'Resume' : 'Pause'} className={iconBtn}>
+                {t.status === 'paused' ? <Play className="h-4 w-4 fill-current" /> : <Pause className="h-4 w-4 fill-current" />}
+              </button>
+            )}
+            <button onClick={() => api.cancel(t.id)} title="Cancel" className={`${iconBtn} hover:!text-bad`}>
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ) : canRetry ? (
+          <button onClick={retry} disabled={busy} className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-accent/15 px-2.5 text-[12px] font-semibold text-accent transition hover:bg-accent/25 disabled:opacity-50">
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />} Retry
           </button>
         ) : openable ? (
           // Hidden (not just transparent) until hover, so it doesn't squeeze the file name.
           <div className="hidden shrink-0 gap-1 group-hover:flex">
-            {canPlayLocal && (
+            {onView && (
+              <button onClick={() => onView(t)} className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-[12px] font-semibold text-accent hover:bg-accent/15">
+                <Eye className="h-3.5 w-3.5" /> View
+              </button>
+            )}
+            {!onView && canPlayLocal && (
               <button onClick={() => api.play({ file: t.savedTo[0], name: label(t) })} className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-[12px] font-semibold text-accent hover:bg-accent/15">
                 <Play className="h-3.5 w-3.5 fill-current" /> Play
               </button>
             )}
-            {t.count === 1 && (
+            {t.count === 1 && !compact && (
               <button onClick={() => api.openPath(t.savedTo[0])} className="h-8 rounded-lg px-2.5 text-[12px] text-muted hover:bg-[var(--line)] hover:text-fg">Open</button>
             )}
-            <button onClick={() => api.showInFolder(t.savedTo[0])} className="h-8 rounded-lg px-2.5 text-[12px] text-muted hover:bg-[var(--line)] hover:text-fg">Show in folder</button>
+            <button onClick={() => api.showInFolder(t.savedTo[0])} className="h-8 rounded-lg px-2.5 text-[12px] text-muted hover:bg-[var(--line)] hover:text-fg">{compact ? 'Folder' : 'Show in folder'}</button>
           </div>
         ) : null}
-        {!live && (
-          <span className={`flex shrink-0 items-center gap-1 text-[12px] font-medium ${openable ? 'group-hover:hidden' : ''}`} style={{ color: meta.color }} title={t.error}>
-            <meta.Icon className="h-3.5 w-3.5" /> {!compact && meta.text}
+        {!live && !canRetry && (
+          <span className={`flex shrink-0 items-center gap-1 text-[12px] font-medium ${openable ? 'group-hover:hidden' : ''}`} style={{ color: meta.color }} title={t.verified ? 'Every file was checked with SHA-256 and matches' : t.error}>
+            {t.status === 'completed' && t.verified ? <ShieldCheck className="h-3.5 w-3.5" /> : <meta.Icon className="h-3.5 w-3.5" />}
+            {!compact && (t.status === 'completed' && t.verified ? 'Verified' : meta.text)}
           </span>
         )}
+        {canRetry && !compact && <span className="shrink-0 text-[12px] font-medium" style={{ color: meta.color }}>{meta.text}</span>}
       </div>
 
       {live && (
         <div className="mt-3">
           <div className="relative h-1.5 overflow-hidden rounded-full bg-[var(--line)]">
             <motion.div
-              className="absolute inset-y-0 left-0 rounded-full grad-bg"
+              className={`absolute inset-y-0 left-0 rounded-full ${paused ? 'bar-paused' : 'grad-bg'}`}
               animate={{ width: t.status === 'waiting' ? '100%' : `${pct}%` }}
               transition={{ ease: 'linear', duration: 0.2 }}
-              style={{ opacity: t.status === 'waiting' ? 0.25 : 1 }}
+              style={{ opacity: t.status === 'waiting' ? 0.25 : 1, ...(paused ? { backgroundColor: 'var(--warn)' } : {}) }}
             />
-            <div className="absolute inset-0 bar-shimmer" />
+            {!paused && <div className="absolute inset-0 bar-shimmer" />}
           </div>
-          <div className="mt-1.5 flex justify-between text-[11.5px] text-faint tabular">
-            <span className={stalled ? 'flex items-center gap-1 text-warn' : ''}>
-              {stalled && <Loader2 className="h-3 w-3 animate-spin" />}
-              {t.status === 'waiting' ? `Waiting for ${p.name} to accept…`
-                : stalled ? `${t.status === 'reconnecting' ? 'Reconnecting' : 'Connection lost, waiting'} · ${pct.toFixed(0)}% saved`
-                : `${fmtSize(t.done)} of ${fmtSize(t.total)} · ${pct.toFixed(0)}%${t.resumed ? ' · resumed' : ''}`}
+          <div className="mt-1.5 flex justify-between gap-2 text-[11.5px] text-faint tabular">
+            <span className={`truncate ${stalled || paused ? 'flex items-center gap-1 text-warn' : ''}`}>
+              {stalled && <Loader2 className="h-3 w-3 shrink-0 animate-spin" />}
+              {paused && <Pause className="h-3 w-3 shrink-0 fill-current" />}
+              {line}
             </span>
-            <span>{fmtSpeed(t.bps)} {t.eta != null && t.status === 'active' ? `· ${fmtEta(t.eta)}` : ''}</span>
+            {t.status === 'active' && <span className="shrink-0">{fmtSpeed(t.bps)} {t.eta != null ? `· ${fmtEta(t.eta)}` : ''}</span>}
           </div>
         </div>
       )}
+
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18 }} className="overflow-hidden"
+          >
+            <div className="mt-3 max-h-64 space-y-0.5 overflow-auto rounded-xl border border-line bg-bg-2/50 p-1.5">
+              {t.files.map((f, i) => {
+                const got = per[i];
+                const done = got >= f.size;
+                const fp = f.size ? (got / f.size) * 100 : done ? 100 : 0;
+                return (
+                  <div key={i} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[12px]">
+                    <span className="grid h-4 w-4 shrink-0 place-items-center">
+                      {done ? <Check className="h-3.5 w-3.5 text-good" /> : got > 0 && live ? <Loader2 className={`h-3.5 w-3.5 text-accent ${t.status === 'active' ? 'animate-spin' : ''}`} /> : <span className="h-1.5 w-1.5 rounded-full bg-[var(--line-strong)]" />}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-muted" title={f.name}>{f.name}</span>
+                    {live && !done && got > 0 && <span className="w-9 shrink-0 text-right tabular text-faint">{fp.toFixed(0)}%</span>}
+                    <span className="w-16 shrink-0 text-right tabular text-faint">{fmtSize(f.size)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {!live && t.error && t.status === 'failed' && !compact && <div className="mt-2 text-[12px] text-bad">{t.error}</div>}
     </motion.div>
   );

@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('dropwave', {
   respond: (id, accept, trust) => ipcRenderer.invoke('request:respond', id, accept, trust),
   addPeer: (address) => ipcRenderer.invoke('peer:add', address),
   clearHistory: () => ipcRenderer.invoke('history:clear'),
+  receivedList: () => ipcRenderer.invoke('received:list'),
   webQr: () => ipcRenderer.invoke('web:qr'),
   resetPin: () => ipcRenderer.invoke('web:resetPin'),
 

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, Tray, Menu, Notification, nativeImage, nativeTheme, clipboard, session, desktopCapturer, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Tray, Menu, Notification, nativeImage, nativeTheme, clipboard, session, desktopCapturer, globalShortcut, protocol } = require('electron');
 
 // Calls/screen sharing stay on the local network: offer real LAN addresses instead of
 // mDNS ".local" names, which some phones can't resolve.
@@ -21,6 +21,9 @@ const { setupCollector } = require('./collector.cjs');
 const { setupExam } = require('./exam.cjs');
 const { Flow } = require('./flow.cjs');
 const clip = require('./clip.cjs');
+const received = require('./received.cjs');
+// dwfile:// serves received files to the built-in viewer; must be registered before 'ready'.
+received.registerScheme(protocol);
 
 // Remote control: off unless the user allows it for the screen share that is running now.
 const remoteInput = new RemoteInput();
@@ -1254,6 +1257,8 @@ function registerIpc() {
     return engine.probe(ip, Number(port) || DEFAULT_TCP_PORT);
   });
 
+  // Received files still on disk (newest first), with a dwfile:// url the viewer can read.
+  ipcMain.handle('received:list', () => received.listReceived(history.items).map((r) => ({ ...r, url: received.fileUrl(r.path) })));
   ipcMain.handle('history:clear', () => { history.items = []; save('history.json', history); return []; });
 
   ipcMain.handle('shell:open', (_e, p) => {
@@ -1368,6 +1373,7 @@ app.whenReady().then(async () => {
   // Always write back, so settings added in a newer version (e.g. the identity key) persist.
   save('settings.json', settings);
   history = load('history.json', { items: [] });
+  received.handleProtocol(protocol, { getHistory: () => history.items, vendorDir: path.join(__dirname, 'web', 'vendor', 'pdfjs') });
   chats = load('chats.json', { threads: {} });
   // load() merges objects, so a list is read as it is.
   try { vault = JSON.parse(fs.readFileSync(dataFile('vault.json'), 'utf8')); } catch { vault = []; }

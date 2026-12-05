@@ -18,7 +18,7 @@
     "kvm": "native\\kvm\\build.cmd",
     "dist": "npm run vcam && npm run kvm && vite build && electron-builder --win nsis",
     "test:web": "node test/web.test.cjs",
-    "test": "node test/engine.test.cjs && node test/web.test.cjs && node test/flow.test.cjs && node test/zip.test.cjs && node test/exam.test.cjs && node test/capture.test.cjs && node test/viewer.test.cjs",
+    "test": "node test/engine.test.cjs && node test/web.test.cjs && node test/flow.test.cjs && node test/zip.test.cjs && node test/exam.test.cjs && node test/capture.test.cjs && node test/viewer.test.cjs && node test/received.test.cjs",
     "test:capture-ui": "vite build && node test/capture-ui.test.cjs",
     "test:music": "node test/music-lib.test.cjs && node test/music-ui.test.cjs",
     "test:play": "node test/play-ui.test.cjs",

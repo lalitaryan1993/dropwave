@@ -40,7 +40,7 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
         { id: 'nearby', name: 'Send files', Icon: Send, go: 'nearby', keys: 'transfer share drop nearby devices' },
         { id: 'chats', name: 'Chats', Icon: MessagesSquare, go: 'chats', keys: 'message text pc call' },
         { id: 'received', name: 'Received files', Icon: FolderOpen, run: () => api.openSaveDir(), keys: 'downloads folder' },
-        { id: 'activity', name: 'Activity', Icon: History, go: 'activity', keys: 'history sent received' },
+        { id: 'activity', name: 'Transfers', Icon: History, go: 'activity', keys: 'activity history sent received files viewer' },
         { id: 'add', name: 'Add a PC', Icon: Plus, run: onAdd, keys: 'ip address computer' },
         { id: 'collect', name: 'Wedding photos', Icon: Heart, go: 'collect', keys: 'shaadi album guests event function party collect qr' },
       ] },

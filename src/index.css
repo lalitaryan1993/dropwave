@@ -314,3 +314,8 @@ input[type="text"], input:not([type]) { user-select: text; }
 .dw-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.15) transparent; }
 aside kbd { font-family: inherit; font-size: 11px; font-weight: 600; color: rgb(255 255 255 / 0.8); }
 .dw-hide-cursor, .dw-hide-cursor * { cursor: none !important; }
+
+/* Paused transfer: a still, striped bar */
+.bar-paused {
+  background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.28) 0 6px, transparent 6px 12px);
+}

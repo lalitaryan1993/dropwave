@@ -918,7 +918,7 @@
   async function scan() {
     buzz();
     let r;
-    try { r = await DW.p2pScan(); }
+    try { r = await DW.p2pScan({ lang: localStorage.getItem('dw_lang') || 'en' }); }
     catch (e) { if ((e.code || e.message) !== 'cancelled') toast(e.message || 'Couldn’t scan'); return; }
     rShow('conn');
     rSid = Date.now();

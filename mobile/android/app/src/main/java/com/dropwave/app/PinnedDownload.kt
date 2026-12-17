@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -40,6 +41,7 @@ object PinnedDownload {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val seq = AtomicInteger(1)
     private val cancelled = ConcurrentHashMap<Int, Boolean>()
+    private val paused = ConcurrentHashMap<Int, Boolean>()
     private val conns = ConcurrentHashMap<Int, HttpURLConnection>()
 
     fun start(ctx: Context, url: String, name: String, sha: String?, plain: Boolean = false): Int {
@@ -49,8 +51,17 @@ object PinnedDownload {
         return id
     }
 
+    /** Stops reading and lets the connection go; resume() asks the PC for the rest from that byte. */
+    fun pause(id: Int) {
+        paused[id] = true
+        conns[id]?.let { c -> scope.launch { runCatching { c.disconnect() } } }
+    }
+
+    fun resume(id: Int) { paused.remove(id) }
+
     fun cancel(id: Int) {
         cancelled[id] = true
+        paused.remove(id)
         conns[id]?.let { runCatching { it.disconnect() } }
     }
 
@@ -59,13 +70,33 @@ object PinnedDownload {
             .put("done", done).put("total", total).apply(extra))
     }
 
-    private fun open(c: Context, id: Int, url: String, from: Long, plain: Boolean): HttpURLConnection {
+    /** The PC's fast port for files (and its address on its own hotspot), best first; empty when it has none. */
+    private fun routes(c: Context, url: String): List<String> = runCatching {
+        val u = URL(url)
+        val key = Regex("[?&](key=[^&]+)").find(url)?.groupValues?.get(1) ?: return emptyList()
+        val q = connect(c, "${u.protocol}://${u.authority}/api/lane?$key", false)
+        try {
+            q.connectTimeout = 4000; q.readTimeout = 4000
+            if (q.responseCode != 200) return emptyList() // an older PC
+            val j = JSONObject(q.inputStream.bufferedReader().readText())
+            val port = j.optInt("lane")
+            if (port !in 1..65535) return emptyList()
+            listOf(j.optString("near"), u.host).filter { it.isNotEmpty() }.distinct().map { "${u.protocol}://$it:$port${u.file}" }
+        } finally { q.disconnect() }
+    }.getOrDefault(emptyList())
+
+    private fun connect(c: Context, url: String, plain: Boolean): HttpURLConnection {
         val conn = URL(url).openConnection() as HttpURLConnection
         if (conn is HttpsURLConnection && !plain) {
             conn.sslSocketFactory = Pins.socketFactory(c)
             conn.setHostnameVerifier { _, _ -> true } // identity = pinned certificate, not a hostname
         }
-        conn.connectTimeout = 15000
+        return conn
+    }
+
+    private fun open(c: Context, id: Int, url: String, from: Long, plain: Boolean, fast: Boolean): HttpURLConnection {
+        val conn = connect(c, url, plain)
+        conn.connectTimeout = if (fast) 4000 else 15000
         conn.readTimeout = 30000
         if (from > 0) conn.setRequestProperty("Range", "bytes=$from-")
         conns[id] = conn
@@ -90,15 +121,27 @@ object PinnedDownload {
         var total = -1L
         var mime = mimeFor(name, null)
         var tries = 0
+        val shut = HashSet<String>() // fast ways that did not answer (a firewall): not again for this file
         var lastUi = 0L
         var lastBytes = 0L
         var lastT = System.currentTimeMillis()
         try {
             while (true) {
                 if (cancelled[id] == true) throw CancelledException()
+                if (paused[id] == true) {
+                    event(id, name, "paused", done, total)
+                    b.setContentText("Paused${if (total > 0) " · ${pct(done, total)}% saved" else ""}")
+                    Notifs.post(c, nid, b)
+                    while (paused[id] == true && cancelled[id] != true) delay(200)
+                    tries = 0; lastBytes = done; lastT = System.currentTimeMillis()
+                    continue
+                }
+                var way: String? = null // the fast way being tried, until it answers
                 try {
-                    val conn = open(c, id, url, done, plain)
+                    way = if (plain) null else routes(c, url).firstOrNull { URL(it).host !in shut }
+                    val conn = open(c, id, way ?: url, done, plain, way != null)
                     val code = conn.responseCode
+                    way = null
                     if (done > 0 && code == 200) {
                         // The PC ignored the range: start over rather than append a second copy.
                         done = 0; md.reset()
@@ -127,6 +170,7 @@ object PinnedDownload {
                             val buf = ByteArray(1 shl 16)
                             while (true) {
                                 if (cancelled[id] == true) throw CancelledException()
+                                if (paused[id] == true) throw IOException("Paused")
                                 val n = input.read(buf)
                                 if (n <= 0) break
                                 out.write(buf, 0, n)
@@ -148,6 +192,8 @@ object PinnedDownload {
                     break
                 } catch (e: IOException) {
                     if (cancelled[id] == true) throw CancelledException()
+                    if (paused[id] == true) continue // waits at the top, then asks for the rest
+                    if (way != null) { shut.add(URL(way).host); continue } // the next way, at once
                     if (++tries > TRIES) throw FatalException("The connection to the PC dropped")
                     Log.w(TAG, "download $name: ${e.message}; resuming at $done (try $tries)")
                     event(id, name, "reconnecting", done, total)
@@ -188,6 +234,7 @@ object PinnedDownload {
                 .setAutoCancel(true))
         } finally {
             cancelled.remove(id)
+            paused.remove(id)
         }
     }
 

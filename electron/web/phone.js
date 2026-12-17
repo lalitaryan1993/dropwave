@@ -369,7 +369,7 @@
     DW.addListener('camera', (d) => connected && phone('camera', d));
     DW.addListener('webcam', (d) => connected && phone('webcam', d));
     DW.addListener('mic', (d) => connected && phone('mic', d));
-    DW.addListener('photoUpload', (d) => { if (d.done === d.total) P().toast(`${d.total} sent to ${P().pcName()}`); });
+    DW.addListener('photoUpload', (d) => { if (d.done === d.total) P().toast(`${d.total} sent to ${P().pcName?.() || 'the PC'}`); });
     DW.addListener('ring', (d) => connected && phone('ring', { on: !!d.on }));
     DW.addListener('clip', (d) => { if (connected && on('clip') && d.text && d.text !== lastClip && !d.sensitive) { lastClip = d.text; phone('clip', { text: d.text }); } });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(checkClipboard, 400); sendStatus(); } });

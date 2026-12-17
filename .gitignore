@@ -22,6 +22,9 @@ marketing/
 # DropWave Camera binaries (built by npm run vcam)
 build/vcam/
 build/kvm/
+build/splash/
+build/ownwifi/
+build/monitor/
 research_notes/
 reports/
 build/*.preview.png

@@ -87,7 +87,7 @@ If you let Google generate a new app signing key instead, the Play install and t
 
 "Collected" means data that leaves the device to the developer or a third party ([Data safety](https://support.google.com/googleplay/android-developer/answer/10787469)). DropWave Hub has no server. Files, notifications, contacts, photos, the clipboard, screen, camera and mic go only to the user's own paired PC, phone or TV on their own network, which the user starts. That is not collection by the developer. What does leave the device is Google's own SDKs inside the app:
 
-- **ML Kit** (document scanner, code scanner) sends device info (maker, model, OS) for diagnostics and a per-scan session id ([ML Kit data disclosure](https://developers.google.com/ml-kit/android-data-disclosure)).
+- **ML Kit** (document scanner, and the barcode reader bundled in the app) sends device info (maker, model, OS) for diagnostics and a per-scan session id ([ML Kit data disclosure](https://developers.google.com/ml-kit/android-data-disclosure)).
 - **Google Cast** is used for "Show on TV".
 - **Dictation and TV voice search** use Android's speech service (the Google app). Audio goes from that service, not from DropWave.
 
@@ -292,3 +292,28 @@ Not checked on the device:
 - the PC pages that explain the Play edition
 
 Going from play back to full, Android drops SMS, call log and All files access. Realme blocks `adb shell pm grant`, so allow them again in DropWave Hub (Privacy) after moving back.
+
+## Android TV track
+
+DropWave Hub TV ships to Android TV and Google TV through Play's separate **Android TV** track. It is the same app (`com.dropwave.app`, same key), not a second listing.
+
+**The TV build**
+- `scripts/build-play.ps1` builds it after the phone bundle: `bundlePlayRelease -PtvBuild`, saved as `release/DropWave-PlayTV-<ver>.aab` (plus an APK for adb).
+- It runs on Android 9+, while the phone app stays Android 10+, because phone features use Android 10 APIs. On a TV only `tvhome.html` runs.
+- It requires `android.software.leanback`, so Play never offers it to phones.
+- Its version code is 1,000,000 + the phone's (1.17.1 → 1011701), so the two tracks never clash. `settings.js` drops the 1,000,000 when it shows a version.
+- It has the same Play restrictions as the phone bundle; the script checks the permissions and the signing key.
+
+**Graphics**
+- `node scripts/play-tv-shots.cjs` writes `release/play-store/tv/`:
+  - 3 TV screenshots at 1920×1080: ready, family board, announcement
+  - `tv-banner.png` at 1280×720
+- Demo data only.
+
+**One-time Play Console setup (Lalit)**
+1. Test and release → Advanced settings → **Form factors** → **+ Add form factor** → **Android TV**. Accept the TV terms, and choose **dedicated track**.
+2. Store presence → Main store listing → Android TV section: upload `tv-banner.png` and the 3 TV screenshots.
+3. Test and release → the Android TV track (closed testing first, then production): create a release, upload `DropWave-PlayTV-<ver>.aab`, and add the same release notes.
+4. Send for review. Google checks TV quality: no touch needed, works with the D-pad, Back leaves, and there is a banner and a home-screen launcher. The TV screen has no buttons; Back stops sharing or goes home, and OK closes an announcement.
+
+**Requirements already met:** 64-bit (no own native code), the leanback launcher, the banner, and `touchscreen required=false`. Check 16 KB page alignment with `zipalign -c -P 16 -v 4 <apk>` if native libraries are ever added.

@@ -22,6 +22,26 @@
   !define MUI_FINISHPAGE_LINK_LOCATION "https://github.com/lalitaryan1993/dropwave"
 !endif
 
+; The stock check misses DropWave when only one process of it is left (PowerShell 5 gives a single object no
+; .Count), and then its files are in use. So simply end it, for the installer and the uninstaller.
+; Never with /T: an update is started by DropWave itself, so the installer would end along with it.
+!macro customCheckAppRunning
+  nsExec::Exec 'taskkill /F /IM "${APP_EXECUTABLE_FILENAME}"'
+  Pop $0
+  Sleep 700
+!macroend
+
+; The old version would not go: no message box behind the setup window, which shows the reason itself (code 2).
+!macro customUnInstallCheck
+  IfErrors 0 +2 ; the old uninstaller is gone: just go on
+    Return
+  ${if} $R0 != 0
+    MessageBox MB_OK|MB_ICONEXCLAMATION "DropWave could not replace its old files. Restart the PC, then install again." /SD IDOK
+    SetErrorLevel 2
+    Quit
+  ${endif}
+!macroend
+
 !macro customInstall
   nsExec::Exec 'netsh advfirewall firewall delete rule name="DropWave"'
   nsExec::Exec 'netsh advfirewall firewall add rule name="DropWave" dir=in action=allow program="$INSTDIR\DropWave.exe" enable=yes profile=private,domain'

@@ -5,6 +5,7 @@ import App from './App.jsx';
 import { MirrorApp } from './mirror.jsx';
 import { WebcamApp } from './webcam.jsx';
 import { CallWindow } from './phonecalls.jsx';
+import { ViewerWindow } from './viewerwindow.jsx';
 // Print / scan window: loaded only there (pdf.js is big).
 const DocsApp = lazy(() => import('./docs.jsx').then((m) => ({ default: m.DocsApp })));
 import '../electron/web/translate.js';
@@ -21,6 +22,6 @@ window.addEventListener('drop', (e) => e.preventDefault());
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {location.hash.includes('mirror=') ? <MirrorApp /> : location.hash.includes('webcam=') ? <WebcamApp /> : location.hash.includes('callwin=') ? <CallWindow /> : location.hash.includes('docs=') ? <Suspense fallback={null}><DocsApp /></Suspense> : <App />}
+    {location.hash.includes('mirror=') ? <MirrorApp /> : location.hash.includes('webcam=') ? <WebcamApp /> : location.hash.includes('callwin=') ? <CallWindow /> : location.hash.includes('viewer=') ? <ViewerWindow /> : location.hash.includes('docs=') ? <Suspense fallback={null}><DocsApp /></Suspense> : <App />}
   </StrictMode>,
 );

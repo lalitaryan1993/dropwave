@@ -22,7 +22,7 @@ const FILTERS = [['all', 'All'], ['image', 'Photos'], ['video', 'Videos'], ['aud
 const inFilter = (k, f) => f === 'all' || k === f || (f === 'doc' && (k === 'pdf' || k === 'text'));
 const PAGE = 60;
 
-function viewerOpts() {
+export function viewerOpts() {
   return {
     saveLabel: 'Show in folder',
     onDownload: (it) => api.showInFolder(it.path),
@@ -36,7 +36,9 @@ export function viewReceived(list, file) {
   const viewable = list.filter((f) => kindOf(f.name) !== 'other');
   const i = viewable.findIndex((f) => f.path === file.path);
   if (i < 0) { api.openPath(file.path); return; }
-  openViewer(viewable.map((f) => ({ ...f, url: f.url || fileUrl(f.path) })), i, viewerOpts());
+  const items = viewable.map((f) => ({ ...f, url: f.url || fileUrl(f.path) }));
+  // In a window of its own, so it doesn't cover DropWave.
+  if (api.viewerOpen) api.viewerOpen({ items, index: i }); else openViewer(items, i, viewerOpts());
 }
 
 export function useReceived(history) {

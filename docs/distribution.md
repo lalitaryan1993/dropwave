@@ -90,6 +90,22 @@ file transfer, share files, phone to pc, sms, notifications, tv remote, webcam
 
 **What's new** (fill per release from the GitHub release notes)
 
+1.17.1:
+• Send without a router: this PC can make its own Wi-Fi for the phone, no internet needed
+• Faster transfers: phone and PC pick the quickest way between them by themselves
+• Pause a big file from the phone or the PC, then go on from the same place
+• PC monitor: memory, processor and network speed in a small window on top
+• A short guide on first start, and a What's new card after each update
+• Fixed: sending from the phone could stay at 0%
+
+1.17.1 (हिन्दी):
+• बिना राउटर के भेजें: यह PC फ़ोन के लिए अपना Wi-Fi बना सकता है, इंटरनेट नहीं चाहिए
+• तेज़ ट्रांसफ़र: फ़ोन और PC सबसे तेज़ रास्ता अपने आप चुनते हैं
+• बड़ी फ़ाइल को फ़ोन या PC से रोकें, फिर वहीं से आगे बढ़ाएँ
+• PC मॉनिटर: मेमोरी, प्रोसेसर और नेटवर्क की रफ़्तार एक छोटी खिड़की में
+• पहली बार खोलने पर छोटी गाइड, और हर अपडेट के बाद “नया क्या है”
+• ठीक किया: फ़ोन से भेजना कभी-कभी 0% पर रुक जाता था
+
 1.17.0:
 • The app is now called DropWave Hub
 • Transfers: pause, resume, cancel and retry each file. A dropped Wi-Fi picks up where it stopped, and every file is checked at the end

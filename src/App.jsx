@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import {
+import { Gauge,
   Radar as RadarIcon, History, Settings as SettingsIcon, FolderOpen, Plus, Trash2, Sun, Moon, MonitorSmartphone,
   ShieldCheck, X, Pencil, Check, ArrowUpRight, ArrowDownLeft, Inbox, UploadCloud, QrCode, RefreshCw,
   Stethoscope, Loader2, Info, AlertTriangle, Sparkles, RotateCw, MessagesSquare, House, Command, BellRing,
   Send, FolderUp, ClipboardCopy, Phone, Video, MessageSquare, Smartphone, Palette, Download, Images, MessageSquareText, FolderTree,
-  Contact, LayoutGrid, Camera, Usb, Wifi, Globe2, Tv, ExternalLink, Printer, Heart, FileSignature, Megaphone, NotebookPen,
-  ReceiptIndianRupee, Wrench,
+  Contact, LayoutGrid, Camera, Usb, Wifi, Globe2, Tv, ExternalLink, Printer, PartyPopper, FileSignature, Megaphone, NotebookPen,
+  ReceiptIndianRupee, Wrench, BookOpen,
 } from 'lucide-react';
 import { TvView } from './tv.jsx';
 import { PrintShopView, printChime } from './printshop.jsx';
@@ -14,6 +14,11 @@ import { CollectView } from './collect.jsx';
 import { ExamView } from './exam.jsx';
 import { GharView, GharAnnounceLayer } from './ghar.jsx';
 import { HisabView } from './hisab.jsx';
+import { Guide } from './guide.jsx';
+import { WhatsNew, hasNews, newsDue } from './news.jsx';
+import { OwnWifiBar } from './ownwifi.jsx';
+import { PageGuard } from './guard.jsx';
+import { MonitorView, MonitorSettings } from './monitor.jsx';
 import { BillsView } from './bills.jsx';
 import { KitView, openKit } from './kit.jsx';
 import { KIT_TOOLS } from './kit/tools.js';
@@ -81,6 +86,8 @@ export default function App() {
   const [dragging, setDragging] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [showPhone, setShowPhone] = useState(false);
+  const [news, setNews] = useState(false); // "What's new" opened by hand
+  const [guide, setGuide] = useState(null); // null: only if it was never shown
   const [checkSignal, setCheckSignal] = useState(0); // bump to open Settings and run the network check
   const [update, setUpdate] = useState({ state: 'idle' });
   useEffect(() => {
@@ -97,6 +104,8 @@ export default function App() {
     api.pendingSend().then((p) => p?.length && setToSend(p));
     return api.onSendRequest((p) => p?.length && setToSend(p));
   }, []);
+  // New files to send: their window must not open behind "Connect a phone" (its own link to that window still works).
+  useEffect(() => { if (toSend) setShowPhone(false); }, [toSend]);
   const [toasts, setToasts] = useState([]);
 
   const toast = useCallback((text, kind = 'ok') => {
@@ -184,7 +193,7 @@ export default function App() {
       }),
       api.onChatRead(refresh),
       api.onOpenChat(openChatWith),
-      api.onOpenView?.((v) => v === 'bills' && setView('bills')) || (() => {}),
+      api.onOpenView?.((v) => [...TOOL_PAGES, 'home', 'phone', 'chats', 'activity', 'settings'].includes(v) && setView(v)) || (() => {}),
     ];
     return () => offs.forEach((f) => f());
   }, [toast, openChatWith]);
@@ -264,11 +273,12 @@ export default function App() {
       go('apps', 'Apps', LayoutGrid, 'The phone’s apps: open, info, APK'),
       go('nearby', 'Nearby devices', RadarIcon, 'Send files by drag and drop'),
       go('print', 'Print shop', Printer, 'Counter QR: customers send files to print'),
-      go('collect', 'Wedding photos', Heart, 'Guests scan a QR and send photos in full quality'),
+      go('collect', 'Event photos', PartyPopper, 'Guests scan a QR and send photos in full quality'),
       go('exam', 'Photo studio: crop, edit, passport and form sizes', FileSignature, 'Crop, straighten, fix the light; passport, visa, exam and social sizes; sign a PDF'),
       go('ghar', 'Family: intercom and family board', Megaphone, '“Food is ready” on every screen; one shopping list for the family'),
       go('hisab', 'Daily register: milk, maid, newspaper', NotebookPen, 'Mark the days from the phone, print the month’s bill here'),
       go('bills', 'Bills and recharges: reminders', ReceiptIndianRupee, 'Electricity, recharges, rent, EMIs: reminded before the date'),
+      go('monitor', 'PC monitor: RAM, network speed, apps', Gauge, 'A small window on your desktop; close heavy apps from it'),
       go('kit', 'File tools: PDF, photos, ZIP, QR', Wrench, 'Merge and compress PDFs, shrink photos, make QR codes, all offline'),
       ...KIT_TOOLS.map((t) => ({ id: `kit-${t.id}`, title: t.name, hint: t.sub, Icon: t.Icon, group: 'File tools', keywords: t.keys, run: () => openKit(setView, t.id) })),
       go('chats', 'Chats', MessagesSquare),
@@ -280,6 +290,8 @@ export default function App() {
       { id: 'check', title: 'Network check', hint: 'Find and fix why a device can’t be seen', Icon: Stethoscope, group: 'Actions', keywords: 'firewall doctor fix', run: () => { setView('settings'); setCheckSignal((n) => n + 1); } },
       { id: 'theme', title: document.documentElement.classList.contains('dark') ? 'Switch to light mode' : 'Switch to dark mode', Icon: Moon, group: 'Appearance', keywords: 'theme dark light',
         run: () => updateSettings({ theme: document.documentElement.classList.contains('dark') ? 'light' : 'dark' }) },
+      { id: 'news', title: 'What’s new', hint: 'What changed in this version', Icon: Sparkles, group: 'Actions', keywords: 'update changes version naya', run: () => setNews(true) },
+      { id: 'guide', title: 'Show the guide', hint: 'What DropWave can do, in a minute', Icon: BookOpen, group: 'Actions', keywords: 'help tour welcome start first how madad', run: () => setGuide(true) },
       { id: 'lang-hi', title: 'हिन्दी में दिखाएँ (Hindi)', Icon: Palette, group: 'Appearance', keywords: 'language hindi bhasha', run: () => updateSettings({ language: 'hi' }) },
       { id: 'lang-en', title: 'Show in English', Icon: Palette, group: 'Appearance', keywords: 'language english', run: () => updateSettings({ language: 'en' }) },
       ...STYLES.map(([id, name, hint]) => ({ id: `style-${id}`, title: `${name} style`, hint, Icon: Palette, group: 'Appearance', keywords: 'theme look design style', run: () => updateSettings({ style: id }) })),
@@ -407,6 +419,7 @@ export default function App() {
 
         {/* main */}
         <main className="flex min-w-0 flex-1 flex-col gap-2 pb-3 pr-3">
+          <OwnWifiBar onOpen={openConnect} />
           <NetBanner onMore={() => { setView('settings'); setCheckSignal((n) => n + 1); }} />
           <div className="glass relative min-h-0 flex-1 overflow-hidden rounded-[22px]">
             <AnimatePresence mode="wait">
@@ -415,7 +428,8 @@ export default function App() {
                 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.18 }}
                 className="h-full"
-              >
+               data-view={view}>
+                <PageGuard name={view}>
                 {view === 'home' && (
                   <Hub me={state.me} phones={phones} peers={peers} selected={homePhone} groups={groups} onOpen={openTool} onGo={setView}
                     onConnect={openConnect} onPalette={() => setPalette(true)} printNew={printNew}
@@ -439,6 +453,7 @@ export default function App() {
                 {view === 'tv' && <TvView toast={toast} />}
                 {view === 'print' && <PrintShopView toast={toast} />}
                 {view === 'collect' && <CollectView toast={toast} />}
+                {view === 'monitor' && <MonitorView settings={state.settings} />}
                 {view === 'exam' && <ExamView toast={toast} onConnect={openConnect} phone={phones[homePhone] || Object.values(phones)[0] || null} />}
                 {view === 'ghar' && <GharView toast={toast} />}
                 {view === 'hisab' && <HisabView toast={toast} />}
@@ -457,7 +472,8 @@ export default function App() {
                 )}
                 {view === 'chats' && <ChatsView peers={peers} list={chatList} selected={chatPeer} onSelect={setChatPeer} />}
                 {view === 'activity' && <TransfersView activeList={activeList} history={history} onClear={async () => setHistory(await api.clearHistory())} onSend={() => setView('nearby')} />}
-                {view === 'settings' && <Settings peers={peers} state={state} update={updateSettings} chooseDir={async () => setState(await api.chooseSaveDir())} checkSignal={checkSignal} appUpdate={update} setAppUpdate={setUpdate} />}
+                {view === 'settings' && <Settings peers={peers} state={state} update={updateSettings} chooseDir={async () => setState(await api.chooseSaveDir())} checkSignal={checkSignal} appUpdate={update} setAppUpdate={setUpdate} onNews={() => setNews(true)} onGuide={() => setGuide(true)} />}
+                </PageGuard>
               </motion.div>
             </AnimatePresence>
           </div>
@@ -477,6 +493,8 @@ export default function App() {
         )}
         {asks[0] && !pending[0] && <RemoteAskModal key={`ask-${asks[0].id}`} ask={asks[0]} />}
         {palette && <CommandPalette key="palette" commands={commands} onClose={() => setPalette(false)} />}
+        {!pending[0] && !toSend && !(guide ?? !state.settings.guideDone) && (news || newsDue(state.version, state.settings.newsSeen)) && <WhatsNew key="news" version={state.version} onClose={() => { setNews(false); updateSettings({ newsSeen: state.version }); }} />}
+        {(guide ?? !state.settings.guideDone) && !pending[0] && <Guide key="guide" me={state.me} settings={state.settings} phones={phones} peers={peers} update={updateSettings} onGo={setView} onClose={() => { setGuide(false); if (!state.settings.guideDone) updateSettings({ guideDone: true }); }} />}
         {showPhone && <PhoneModal onClose={() => setShowPhone(false)} onOpenSettings={() => { setShowPhone(false); setView('settings'); }} />}
       </AnimatePresence>
       <CallLayer call={call} calls={calls} />
@@ -487,7 +505,7 @@ export default function App() {
   );
 }
 
-const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'kit'];
+const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'monitor', 'kit'];
 
 function RailButton({ on, label, badge, onClick, children }) {
   return (
@@ -749,7 +767,7 @@ function UpdatesCard({ version, appUpdate, setAppUpdate }) {
   );
 }
 
-function Settings({ peers = [], state, update, chooseDir, checkSignal, appUpdate, setAppUpdate }) {
+function Settings({ peers = [], state, update, chooseDir, checkSignal, appUpdate, setAppUpdate, onGuide, onNews }) {
   const s = state.settings;
   const [name, setName] = useState(s.deviceName);
   const [editing, setEditing] = useState(false);
@@ -904,7 +922,15 @@ function Settings({ peers = [], state, update, chooseDir, checkSignal, appUpdate
           </div>
         </Card>
 
+        <Card title="PC monitor"><MonitorSettings settings={s} /></Card>
+
         <Card title="Behaviour">
+          {hasNews(state.version) && <Row label="What’s new" hint="What changed in this version">
+            <Button variant="soft" onClick={onNews}><Sparkles className="h-4 w-4" /> Open</Button>
+          </Row>}
+          <Row label="Show the guide" hint="What DropWave can do, in a minute">
+            <Button variant="soft" onClick={onGuide}><BookOpen className="h-4 w-4" /> Open</Button>
+          </Row>
           <Row label="Start with Windows" hint="Run quietly in the tray so others can always send to you">
             <Toggle on={s.autoStart} set={(v) => update({ autoStart: v })} />
           </Row>

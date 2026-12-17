@@ -3,10 +3,10 @@
 // next), and on the right the phone at a glance: battery, its latest notifications, the print counter.
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import {
+import { Gauge,
   Search, Bell, Images, MessageSquareText, Contact, LayoutGrid, FolderTree, MonitorSmartphone, Video, Camera, BellRing,
   Send, MessagesSquare, FolderOpen, History, Plus, Tv, Cast, Printer, Store, MousePointer2, Grid2x2Plus, Mic, Power,
-  Heart, FileSignature, Eraser, Megaphone, ListTodo, NotebookPen, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, BatteryCharging, ShieldCheck, Stethoscope, Sparkles, RotateCw,
+  Heart, PartyPopper, FileSignature, Eraser, Megaphone, ListTodo, NotebookPen, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, BatteryCharging, ShieldCheck, Stethoscope, Sparkles, RotateCw,
   ReceiptIndianRupee, Star,
 } from 'lucide-react';
 import { api, timeAgo } from './lib.js';
@@ -20,7 +20,7 @@ import { DropAnything, openKit, useFavourites } from './kit.jsx';
 const err = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
 // Category colours: fixed hues so a tool is always the same colour, in every style and accent.
-const HUE = { home: '#c4562f', phone: '#2f6bff', share: '#0ea37a', tv: '#7a4dff', work: '#d4930b', remote: '#e0663a', soon: '#c27a00', setup: '#64748b', kit: '#e5484d' };
+const HUE = { home: '#c4562f', phone: '#2f6bff', share: '#0ea37a', tv: '#7a4dff', work: '#d4930b', remote: '#e0663a', pc: '#0d9488', soon: '#c27a00', setup: '#64748b', kit: '#e5484d' };
 
 /** Every tool on Home, in groups. `go` = a page in the app, `run` = an action. */
 export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, onCheck, toast }) {
@@ -54,7 +54,7 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
         { id: 'received', name: 'Received files', Icon: FolderOpen, run: () => api.openSaveDir(), keys: 'downloads folder' },
         { id: 'activity', name: 'Transfers', Icon: History, go: 'activity', keys: 'activity history sent received files viewer' },
         { id: 'add', name: 'Add a PC', Icon: Plus, run: onAdd, keys: 'ip address computer' },
-        { id: 'collect', name: 'Wedding photos', Icon: Heart, go: 'collect', keys: 'shaadi album guests event function party collect qr' },
+        { id: 'collect', name: 'Event photos', Icon: PartyPopper, go: 'collect', keys: 'wedding shaadi birthday school office trip album guests event function party collect qr' },
       ] },
       { id: 'tv', name: 'TV', hi: 'टीवी', hue: HUE.tv, tools: [
         { id: 'tv', name: 'TV remote', Icon: Tv, run: () => { try { localStorage.setItem('dw_tv_tab', 'remote'); } catch {} onGo('tv'); }, keys: 'android google tv remote' },
@@ -72,6 +72,9 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
         { id: 'deck', name: 'Deck', Icon: Grid2x2Plus, run: onPhone('Deck'), keys: 'shortcuts media buttons' },
         { id: 'dictate', name: 'Dictate', Icon: Mic, run: onPhone('Dictate on PC'), keys: 'voice typing speech' },
         { id: 'power', name: 'Lock & wake', Icon: Power, run: onPhone('Lock PC, Sleep, Wake PC'), keys: 'sleep wake lock shutdown' },
+      ] },
+      { id: 'pc', name: 'This PC', hue: HUE.pc, tools: [
+        { id: 'monitor', name: 'PC monitor', Icon: Gauge, go: 'monitor', keys: 'ram memory cpu network speed internet task manager clean boost fast slow hang close apps widget floating' },
       ] },
       { id: 'soon', name: 'New tools', hi: 'नए टूल', hue: HUE.soon, soon: true, tools: [
         { id: 'rescue', name: 'Storage rescue', Icon: Eraser, run: soon, keys: 'space clean free backup' },
@@ -118,10 +121,23 @@ function Group({ g, cols, onOpen }) {
         {g.name}
         {g.soon && <span className="rounded-md bg-[color-mix(in_srgb,var(--warn)_16%,transparent)] px-1.5 py-px text-[9.5px] font-bold tracking-[0.06em] text-warn">COMING</span>}
       </h2>
-      <div className="grid flex-1 content-center gap-x-1 gap-y-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      <div className="grid flex-1 content-start gap-x-1 gap-y-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {g.tools.map((t) => <Tile key={t.id} t={t} hue={g.hue} soon={g.soon} onOpen={onOpen} />)}
       </div>
     </section>
+  );
+}
+
+function MonitorCard({ t, hue, onOpen }) {
+  return (
+    <button onClick={() => onOpen(t)} className="no-drag flex w-full items-center gap-3.5 rounded-[20px] border border-line bg-raised/70 p-4 text-left transition hover:border-line-strong">
+      <ToolIcon Icon={t.Icon} hue={hue} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-semibold">{t.name}</span>
+        <span className="block text-[12px] leading-snug text-muted">RAM, network speed and heavy apps, always in sight</span>
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-faint" />
+    </button>
   );
 }
 
@@ -214,8 +230,7 @@ export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConne
               [byId.phone, 5, 'col-span-1 row-span-2 max-[760px]:row-span-1'],
               [byId.share, 5, ''],
               [byId.work, 4, ''],
-              [byId.remote, 4, ''],
-              [byId.tv, 2, ''],
+              [byId.tv, 2, 'col-span-2 max-[760px]:col-span-1'],
               [byId.kit, 7, 'col-span-2 max-[760px]:col-span-1'],
             ].map(([g, cols, cls]) => (
               <motion.div key={g.id} className={cls} variants={{ a: { opacity: 0, y: 6 }, b: { opacity: 1, y: 0 } }}>
@@ -223,6 +238,12 @@ export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConne
                   <div className="grid h-full gap-3.5 [grid-template-columns:minmax(0,2fr)_minmax(0,3fr)]">
                     <Group g={g} cols={2} onOpen={onOpen} />
                     <Group g={byId.soon} cols={3} onOpen={onOpen} />
+                  </div>
+                ) : g.id === 'phone' ? (
+                  <div className="flex h-full flex-col gap-3.5">
+                    <div className="flex-1"><Group g={g} cols={cols} onOpen={onOpen} /></div>
+                    <Group g={byId.remote} cols={4} onOpen={onOpen} />
+                    <MonitorCard t={byId.pc.tools[0]} hue={byId.pc.hue} onOpen={onOpen} />
                   </div>
                 ) : <Group g={g} cols={cols} onOpen={onOpen} />}
               </motion.div>

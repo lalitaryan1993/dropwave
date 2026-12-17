@@ -11,9 +11,6 @@ import android.net.wifi.WifiNetworkSpecifier
 import android.util.Log
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -34,14 +31,9 @@ object P2PReceive {
     private var pin = ""
     @Volatile private var cancel = false
 
-    /** Google's QR scanner (no camera permission; Play services). Resolves the raw text. */
-    fun scan(activity: Activity, done: (String?, String?) -> Unit) {
-        val opts = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
-        GmsBarcodeScanning.getClient(activity, opts).startScan()
-            .addOnSuccessListener { done(it.rawValue ?: "", null) }
-            .addOnCanceledListener { done(null, "cancelled") }
-            .addOnFailureListener { done(null, it.message ?: "Couldn’t open the scanner") }
-    }
+    /** Scan a QR with the camera. Resolves the raw text. */
+    fun scan(activity: Activity, hindi: Boolean, done: (String?, String?) -> Unit) =
+        ScanActivity.scan(activity, true, hindi) { b, err -> done(b?.rawValue, err) }
 
     /** From the scanned text: join the Wi-Fi if needed, then find the share. Calls done(info) or done(null, error). */
     fun connect(ctx: Context, raw: String, done: (JSObject?, String?) -> Unit) {
@@ -145,7 +137,7 @@ object P2PReceive {
         }.start()
     }
 
-    private fun parseWifi(raw: String): Map<String, String> {
+    internal fun parseWifi(raw: String): Map<String, String> {
         val out = HashMap<String, String>()
         var rest = raw.substringAfter(':')
         while (rest.isNotEmpty()) {

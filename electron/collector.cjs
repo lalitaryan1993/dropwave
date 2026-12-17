@@ -68,7 +68,7 @@ ${ev.date ? `<div style="font-size:34px;letter-spacing:.18em;text-transform:uppe
   }
 
 
-function setupCollector({ load, save, web, settings, saveSettings, push, notify, iconPath, lan }) {
+function setupCollector({ load, save, web, settings, saveSettings, push, notify, iconPath, lan, directWifi = () => false }) {
   let data = { events: [], current: '' };
   try { const d = load('collect.json', null); if (d && Array.isArray(d.events)) data = d; } catch {}
   const arriving = new Map(); // batch id -> progress
@@ -158,7 +158,7 @@ function setupCollector({ load, save, web, settings, saveSettings, push, notify,
   // ---- events ----
   async function create(o = {}) {
     const name = String(o.name || '').replace(/[\x00-\x1f]/g, ' ').trim().slice(0, 60);
-    if (!name) throw new Error('Type the event’s name, for example “Riya & Aman’s wedding”');
+    if (!name) throw new Error('Type the event’s name, for example “Riya’s birthday”');
     const dir = path.resolve(String(o.dir || path.join(app.getPath('pictures'), 'DropWave events', cleanName(name) || 'Event')));
     await fsp.mkdir(dir, { recursive: true });
     const was = cur();
@@ -425,13 +425,13 @@ function setupCollector({ load, save, web, settings, saveSettings, push, notify,
 
   async function check() {
     const ev = cur();
-    if (isOpen(ev) && ownWifi() && !hsBusy && settings().collectWifiSsid) {
+    if (isOpen(ev) && ownWifi() && !hsBusy && !directWifi() && settings().collectWifiSsid) {
       hs = await hotspot.status();
       if (hs.supported && !hs.on) await hotspotOn();
     }
     if (isOpen(ev) && ev.posterHost && ev.posterHost !== host() && warned !== host()) {
       warned = host();
-      notify('The table card QR stopped working', `This PC’s address changed from ${ev.posterHost} to ${host()}. Open Wedding photos to save a new card.`, () => push('collect-open', null));
+      notify('The table card QR stopped working', `This PC’s address changed from ${ev.posterHost} to ${host()}. Open Event photos to save a new card.`, () => push('collect-open', null));
     }
     pushState();
   }
@@ -481,7 +481,7 @@ function setupCollector({ load, save, web, settings, saveSettings, push, notify,
     if (wifi && !(w0.mode === 'own' && w0.ssid)) throw new Error('Turn on this PC’s own Wi-Fi first');
     if (bigWin && !bigWin.isDestroyed()) { if (bigKind === kind) return bigWin.focus(); bigWin.close(); }
     const qr = await qrOf(wifi ? hotspot.wifiQrText(w0.ssid, w0.pass) : urlOf(ev), 900);
-    const w = screenWindow('Wedding photos · DropWave Hub', '#fffaf2');
+    const w = screenWindow('Event photos · DropWave Hub', '#fffaf2');
     bigWin = w; bigKind = kind;
     const head = wifi ? `<div class="zone"><b>1</b>Wi-Fi first</div><h1 class="serif">Join “${esc(w0.ssid)}”</h1><div class="sub">Password ${esc(w0.pass)} · then scan the photo QR</div>`
       : `<h1 class="serif">${esc(ev.name)}</h1><div class="sub">Scan to send us your photos &amp; videos · full quality, no app</div>`;

@@ -13,6 +13,40 @@ const TILT = 0.54;   // how flat the orbit looks (1 = seen from above)
 const SPEED = 0.07;  // radians a second (a lap in ~90 s)
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// One clock, 30 times a second, for everything that moves here. Each frame costs the PC real work (the page is
+// drawn again), so all parts move in the same frame, and nothing runs while nobody is looking.
+const parts = new Set();
+let clock = 0, lastTick = 0;
+function beat(now) {
+  clock = parts.size ? requestAnimationFrame(beat) : 0;
+  if (now - lastTick < 30) return;
+  const dt = Math.min(0.1, (now - lastTick) / 1000); lastTick = now;
+  for (const f of [...parts]) f(now / 1000, dt);
+}
+function onBeat(f) { parts.add(f); if (!clock) clock = requestAnimationFrame(beat); return () => { parts.delete(f); }; }
+
+const REST_AFTER = 15000; // ms without the mouse or keyboard
+/** True while someone is at this window; then the picture moves. Otherwise it rests (0% CPU). */
+export function useAwake(busy) {
+  const [awake, setAwake] = useState(() => document.hasFocus() && !still());
+  useEffect(() => {
+    if (still()) return;
+    let t = 0;
+    const rest = () => { clearTimeout(t); t = 0; setAwake(false); };
+    const wake = () => {
+      if (!document.hasFocus()) return;
+      clearTimeout(t); setAwake(true);
+      if (!busy) t = setTimeout(rest, REST_AFTER);
+    };
+    wake();
+    const on = ['pointermove', 'pointerdown', 'keydown', 'focus'];
+    on.forEach((e) => window.addEventListener(e, wake, { passive: true }));
+    window.addEventListener('blur', rest);
+    return () => { clearTimeout(t); on.forEach((e) => window.removeEventListener(e, wake)); window.removeEventListener('blur', rest); };
+  }, [busy]);
+  return awake;
+}
+
 // Points of a dotted world on a sphere: deterministic value noise decides land, so it never changes.
 const WORLD = (() => {
   const rnd = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -39,19 +73,17 @@ const WORLD = (() => {
 })();
 
 /** A 3D dotted globe on a canvas: land bright, sea faint, the far side fading out. */
-export function Globe({ size = 132, name }) {
-  const ref = useRef(null);
+export function Globe({ size = 132, name, awake = true }) {
+  const ref = useRef(null), turn = useRef(0.6);
   useEffect(() => {
     const c = ref.current;
     if (!c) return;
     const dpr = window.devicePixelRatio || 1;
-    c.width = size * dpr; c.height = size * dpr;
-    const ctx = c.getContext('2d');
-    let raf = 0;
-    const t0 = performance.now();
+    if (c.width !== Math.round(size * dpr)) { c.width = size * dpr; c.height = size * dpr; }
+    const ctx = c.getContext('2d', { willReadFrequently: true }); // ~1000 tiny dots: far cheaper drawn by the CPU
     const tilt = 0.32; // axis leaning toward the viewer
-    const draw = (now) => {
-      const a = still() ? 0.6 : ((now - t0) / 1000) * 0.25;
+    const draw = (_now, dt) => {
+      const a = (turn.current += dt * 0.25);
       const R = (size / 2) * dpr * 0.98, cx = (size / 2) * dpr, cy = cx;
       ctx.clearRect(0, 0, c.width, c.height);
       const ca = Math.cos(a), sa = Math.sin(a), ct = Math.cos(tilt), st = Math.sin(tilt);
@@ -66,21 +98,20 @@ export function Globe({ size = 132, name }) {
         ctx.beginPath(); ctx.arc(cx + x * R, cy - y * R, r, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
-      if (!still()) raf = requestAnimationFrame(draw);
     };
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
-  }, [size]);
+    draw(0, 0);
+    return awake ? onBeat(draw) : undefined;
+  }, [size, awake]);
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }}>
-      <div className="globe-glow absolute -inset-8 rounded-full blur-2xl" style={{ background: 'radial-gradient(circle, color-mix(in oklab, var(--accent) 60%, transparent), transparent 68%)' }} />
+      <div className="absolute opacity-75 -inset-8 rounded-full blur-2xl" style={{ background: 'radial-gradient(circle, color-mix(in oklab, var(--accent) 60%, transparent), transparent 68%)' }} />
       <div className="absolute inset-0 rounded-full" style={{
         background: 'radial-gradient(circle at 34% 30%, color-mix(in oklab, var(--accent-2) 70%, white) 0%, var(--accent-2) 18%, var(--accent) 58%, color-mix(in oklab, var(--accent) 45%, black) 100%)',
         boxShadow: '0 24px 70px -20px var(--glow), inset -10px -14px 30px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.2)',
       }} />
       <canvas ref={ref} className="relative" style={{ width: size, height: size }} />
       <div className="pointer-events-none absolute inset-0 rounded-full" style={{ background: 'radial-gradient(circle at 30% 24%, rgba(255,255,255,.4), transparent 30%)' }} />
-      {name && <div className="absolute -bottom-10 whitespace-nowrap rounded-full border border-line bg-raised/85 px-3 py-1 text-[12px] font-semibold shadow-sm backdrop-blur">{name}</div>}
+      {name && <div className="absolute -bottom-10 whitespace-nowrap rounded-full border border-line bg-raised px-3 py-1 text-[12px] font-semibold shadow-sm">{name}</div>}
     </div>
   );
 }
@@ -94,7 +125,8 @@ export function Orbit({ me, peers, dragging, busyPeers, onDropPaths, onPick, onT
   const [over, setOver] = useState(null);
   const [hover, setHover] = useState(null);
   const nodeEls = useRef(new Map()), beamEls = useRef(new Map()), dotEls = useRef(new Map());
-  const spin = useRef(0);
+  const spin = useRef(0), waveEls = useRef([]), dash = useRef(null);
+  const awake = useAwake(busyPeers.size > 0);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -122,10 +154,16 @@ export function Orbit({ me, peers, dragging, busyPeers, onDropPaths, onPick, onT
 
   // Move devices along the orbit every frame without re-rendering React.
   useEffect(() => {
-    let raf = 0, last = performance.now();
-    const tick = (now) => {
-      const dt = Math.min(0.1, (now - last) / 1000); last = now;
-      if (!paused && !still()) spin.current += dt * SPEED;
+    const tick = (now, dt) => {
+      if (!paused) spin.current += dt * SPEED;
+      if (dt) {
+        waveEls.current.forEach((el, i) => { // rolling out, quick at first, fading
+          if (!el) return;
+          const t = (now / 4.8 + i / 4) % 1, out = 1 - (1 - t) ** 2.2;
+          el.style.transform = `translate(-50%, -50%) scale(${(0.18 + 0.82 * out).toFixed(4)})`; el.style.opacity = (0.5 * (1 - t) ** 1.6).toFixed(3);
+        });
+        dash.current?.style.setProperty('--d', (-(now * 17.5) % 280).toFixed(1)); dash.current?.style.setProperty('--db', (-(now * 62) % 280).toFixed(1));
+      }
       for (const it of items) {
         const a = it.base + spin.current;
         const x = cx + Math.cos(a) * it.r, y = cy + Math.sin(a) * it.r * TILT;
@@ -134,21 +172,19 @@ export function Orbit({ me, peers, dragging, busyPeers, onDropPaths, onPick, onT
         const behind = Math.sin(a) < -0.15 && Math.abs(x - cx) < globe * 0.62;
         const el = nodeEls.current.get(it.p.id);
         if (el) {
-          el.style.left = `${x}px`; el.style.top = `${y}px`;
-          el.style.setProperty('--s', scale.toFixed(3));
+          const bob = Math.sin(now * 1.366 + it.base) * 4;
+          el.style.transform = `translate3d(${x.toFixed(2)}px, ${(y + bob).toFixed(2)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
           el.style.zIndex = String(open === it.p.id ? 60 : behind ? 4 : 20 + Math.round(depth * 20));
           el.style.opacity = String(behind ? 0.35 : 0.6 + depth * 0.4);
-          el.style.filter = depth < 0.35 ? `blur(${((0.35 - depth) * 2.2).toFixed(2)}px)` : '';
         }
         const b = beamEls.current.get(it.p.id);
         if (b) { b.setAttribute('x2', x); b.setAttribute('y2', y); b.style.opacity = behind ? '0.12' : String(0.35 + depth * 0.6); }
         const d = dotEls.current.get(it.p.id);
         if (d) d.setAttribute('path', `M${cx},${cy} L${x},${y}`);
       }
-      raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    tick(lastTick / 1000, 0); // in place at once, also while resting
+    return awake ? onBeat(tick) : undefined;
   });
 
   const waveW = 2 * R + 120;
@@ -156,22 +192,19 @@ export function Orbit({ me, peers, dragging, busyPeers, onDropPaths, onPick, onT
     <div ref={box} className="relative h-full min-h-[460px] w-full select-none overflow-hidden">
       {/* waves rolling out across the orbit plane */}
       {[0, 1, 2, 3].map((i) => (
-        <span key={i} className="orbit-wave" style={{ left: cx, top: cy, width: waveW, height: waveW * TILT, animationDelay: `${i * 1.2}s` }} />
+        <span key={i} ref={(e) => { waveEls.current[i] = e; }} className="orbit-wave" style={{ left: cx, top: cy, width: waveW, height: waveW * TILT }} />
       ))}
-      <svg className="pointer-events-none absolute inset-0" width={size.w} height={size.h} style={{ zIndex: 3 }}>
+      <div className="pointer-events-none absolute rounded-[50%]" style={{ left: cx - R - 40, top: cy - (R + 40) * TILT, width: 2 * (R + 40), height: 2 * (R + 40) * TILT,
+        background: 'radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent)' }} />
+      <svg ref={dash} className="pointer-events-none absolute inset-0" width={size.w} height={size.h} style={{ zIndex: 3 }}>
         <defs>
           <linearGradient id="beam" gradientUnits="userSpaceOnUse" x1={cx - R} y1="0" x2={cx + R} y2="0">
             <stop offset="0" stopColor="var(--accent)" />
             <stop offset="1" stopColor="var(--accent-2)" />
           </linearGradient>
-          <radialGradient id="plate" cx="50%" cy="50%" r="50%">
-            <stop offset="0" stopColor="var(--accent)" stopOpacity=".16" />
-            <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
-          </radialGradient>
         </defs>
-        <ellipse cx={cx} cy={cy} rx={R + 40} ry={(R + 40) * TILT} fill="url(#plate)" />
         {[r1, r2].filter((r, k, a) => a.indexOf(r) === k).map((r, k) => (
-          <ellipse key={k} className={k ? 'orbit-spin-rev' : 'orbit-spin'} cx={cx} cy={cy} rx={r} ry={r * TILT} fill="none" stroke="var(--line-strong)" strokeWidth="1.3" strokeDasharray={k ? '2 10' : '1.5 7'} strokeLinecap="round" />
+          <ellipse key={k} cx={cx} cy={cy} rx={r} ry={r * TILT} fill="none" stroke="var(--line-strong)" strokeWidth="1.3" strokeDasharray={k ? '2 10' : '1.5 7'} strokeLinecap="round" />
         ))}
         {items.map(({ p }) => {
           const busy = busyPeers.has(p.id), hot = over === p.id || hover === p.id;
@@ -179,7 +212,7 @@ export function Orbit({ me, peers, dragging, busyPeers, onDropPaths, onPick, onT
             <g key={p.id}>
               <line ref={(e) => (e ? beamEls.current.set(p.id, e) : beamEls.current.delete(p.id))} x1={cx} y1={cy} x2={cx} y2={cy}
                 stroke="url(#beam)" strokeWidth={busy || hot ? 2.6 : 1.5} strokeLinecap="round" className={`orbit-beam ${busy ? 'busy' : ''}`} />
-              {busy && (
+              {busy && awake && (
                 <circle r="4" fill="var(--accent-2)" style={{ filter: 'drop-shadow(0 0 6px var(--accent-2))' }}>
                   <animateMotion ref={(e) => (e ? dotEls.current.set(p.id, e) : dotEls.current.delete(p.id))} dur="1s" repeatCount="indefinite" path={`M${cx},${cy} L${cx},${cy}`} />
                 </circle>
@@ -190,12 +223,12 @@ export function Orbit({ me, peers, dragging, busyPeers, onDropPaths, onPick, onT
       </svg>
 
       <div className="absolute" style={{ left: cx, top: cy, transform: 'translate(-50%, -50%)', zIndex: 10 }}>
-        <Globe size={globe} name={me?.name} />
+        <Globe size={globe} name={me?.name} awake={awake} />
       </div>
 
       {items.map(({ p }) => (
         <Node key={p.id} p={p} nodeRef={(e) => (e ? nodeEls.current.set(p.id, e) : nodeEls.current.delete(p.id))}
-          busy={busyPeers.has(p.id)} dragging={dragging} over={over === p.id} open={open === p.id}
+          busy={busyPeers.has(p.id)} awake={awake} dragging={dragging} over={over === p.id} open={open === p.id}
           setOpen={(v) => setOpen(v ? p.id : null)} setOver={(v) => setOver((o) => (v ? p.id : o === p.id ? null : o))}
           setHover={(v) => setHover((o) => (v ? p.id : o === p.id ? null : o))}
           onDropPaths={onDropPaths} onPick={onPick} onText={onText} onCall={onCall} />
@@ -213,7 +246,7 @@ export function Orbit({ me, peers, dragging, busyPeers, onDropPaths, onPick, onT
   );
 }
 
-function Node({ p, nodeRef, busy, dragging, over, open, setOpen, setOver, setHover, onDropPaths, onPick, onText, onCall }) {
+function Node({ p, nodeRef, busy, awake, dragging, over, open, setOpen, setOver, setHover, onDropPaths, onPick, onText, onCall }) {
   const h = hueFor(p.id);
   const handlers = {
     onDragEnter: (e) => { e.preventDefault(); setOver(true); },
@@ -230,8 +263,8 @@ function Node({ p, nodeRef, busy, dragging, over, open, setOpen, setOver, setHov
   return (
     <div ref={nodeRef} data-orbit-node className="orbit-node" {...handlers}
       onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
-      style={{ left: '50%', top: '50%' }}>
-      <div className="orbit-bob">
+      style={{ left: 0, top: 0 }}>
+      <div>
         <motion.button
           initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: over ? 1.2 : 1 }} transition={{ type: 'spring', stiffness: 380, damping: 22 }}
           onClick={() => setOpen(!open)} className="no-drag group flex flex-col items-center gap-2 outline-none"
@@ -246,11 +279,11 @@ function Node({ p, nodeRef, busy, dragging, over, open, setOpen, setOver, setHov
                 boxShadow: over ? `0 0 0 3px var(--bg), 0 0 0 6px hsl(${h} 85% 62%), 0 14px 30px -10px hsl(${h} 80% 40% / .8)` : `0 14px 30px -12px hsl(${h} 80% 40% / .85), inset 0 0 0 1px rgba(255,255,255,.25)` }}>
               {initials(p.name)}
               <span className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-raised text-fg shadow ring-2 ring-[var(--bg)]">
-                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" /> : <PlatformIcon platform={p.web && !p.platform ? 'phone' : p.platform} className="h-3.5 w-3.5" />}
+                {busy ? <Loader2 className={`h-3.5 w-3.5 text-accent ${awake ? 'animate-spin' : ''}`} /> : <PlatformIcon platform={p.web && !p.platform ? 'phone' : p.platform} className="h-3.5 w-3.5" />}
               </span>
             </div>
           </div>
-          <div className="max-w-[150px] truncate rounded-full bg-raised/80 px-2.5 py-0.5 text-[12px] font-semibold shadow-sm backdrop-blur">{p.name}</div>
+          <div className="max-w-[150px] truncate rounded-full bg-raised px-2.5 py-0.5 text-[12px] font-semibold shadow-sm">{p.name}</div>
         </motion.button>
       </div>
 

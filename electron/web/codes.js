@@ -355,7 +355,7 @@
     try {
       do {
         let r;
-        try { r = await DW.scanCode(); }
+        try { r = await DW.scanCode({ lang: localStorage.getItem('dw_lang') || 'en' }); }
         catch (e) { const m = e?.message || ''; if (m && m !== 'cancelled') toast(m); break; }
         if (!el) return;
         const c = r?.code || r;

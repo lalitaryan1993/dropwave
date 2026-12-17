@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  Heart, QrCode, Monitor, Download, FolderOpen, Power, Loader2, Wifi, Router, TriangleAlert, Image as ImageIcon, Play, Tv,
+  PartyPopper, QrCode, Monitor, Download, FolderOpen, Power, Loader2, Wifi, Router, TriangleAlert, Image as ImageIcon, Play, Tv,
   CalendarDays, HardDrive, PackageOpen, FileArchive, Copy, Check, Pencil, Plus, ChevronDown, ShieldCheck, UserRound, Send, X, RefreshCw,
 } from 'lucide-react';
 import { api, fmtSize, timeAgo, hueFor } from './lib.js';
@@ -44,7 +44,7 @@ function Stat({ n, label }) {
 function Arch({ ev, className = '' }) {
   return (
     <div className={`wed-arch wed-serif grid shrink-0 place-items-center text-white ${className}`} style={ev.coverUrl ? { backgroundImage: `url(${ev.coverUrl})` } : undefined}>
-      {!ev.coverUrl && (ev.name ? <span className="text-[30px] font-semibold">{initialsOf(ev.name)}</span> : <Heart className="h-10 w-10 opacity-90" />)}
+      {!ev.coverUrl && (ev.name ? <span className="text-[30px] font-semibold">{initialsOf(ev.name)}</span> : <PartyPopper className="h-10 w-10 opacity-90" />)}
     </div>
   );
 }
@@ -124,8 +124,9 @@ function Setup({ s, run, busy }) {
   const ev = { name: name.trim(), coverUrl: cover?.url };
   return (
     <div className="mx-auto max-w-[920px] px-7 pb-10 pt-7">
-      <h1 className="font-display text-[22px] font-semibold tracking-tight">Wedding photos</h1>
+      <h1 className="font-display text-[22px] font-semibold tracking-tight">Event photos</h1>
       <p className="mt-0.5 text-[13px] text-muted">Guests scan one QR and send their photos and videos to this PC in full quality. No app, no internet, no WhatsApp blur.</p>
+      <p className="mt-1 text-[13px] text-muted">For weddings, birthdays, school and office functions, trips and pujas.</p>
       <div className="wed mt-5 overflow-hidden rounded-[22px] wed-hero">
         <div className="wed-toran" /><div className="wed-toran2" />
         <div className="grid gap-7 p-7 sm:grid-cols-[180px_1fr]">
@@ -138,7 +139,7 @@ function Setup({ s, run, busy }) {
           </div>
           <div className="min-w-0">
             <label className="block text-[12px] font-semibold uppercase tracking-[0.06em] wed-soft">Event name</label>
-            <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Riya & Aman’s wedding" style={{ outline: 'none', color: 'var(--w-maroon)' }}
+            <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Riya’s birthday" style={{ outline: 'none', color: 'var(--w-maroon)' }}
               className="wed-serif no-drag mt-1.5 h-14 w-full rounded-2xl border border-[var(--w-line)] bg-[var(--w-chip)] px-4 text-[26px] font-semibold placeholder:text-[color-mix(in_oklab,var(--w-soft)_55%,transparent)] focus:border-[var(--w-gold)]" />
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="block text-[12px] font-semibold uppercase tracking-[0.06em] wed-soft">Date (optional)
@@ -156,7 +157,7 @@ function Setup({ s, run, busy }) {
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Button variant="primary" className="wed-btn !bg-none !h-11 !px-5 text-[14.5px]" disabled={!name.trim() || busy === 'create'}
                 onClick={() => run('create', () => api.collectCreate({ name, date, dir, cover: cover?.path }))}>
-                {busy === 'create' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Heart className="h-4 w-4" />} Start collecting
+                {busy === 'create' ? <Loader2 className="h-4 w-4 animate-spin" /> : <PartyPopper className="h-4 w-4" />} Start collecting
               </Button>
               <span className="text-[12px] wed-soft">Each guest gets their own folder. The same QR works all day, even after a restart.</span>
             </div>
@@ -185,7 +186,7 @@ function PastEvents({ s, run }) {
       <div className="mt-2.5 divide-y divide-[var(--line)] rounded-2xl border border-line bg-raised">
         {s.events.map((e) => (
           <button key={e.id} className="no-drag flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-[var(--line)]" onClick={() => run('switch', () => api.collectSwitch(e.id))}>
-            <Heart className="h-4 w-4 text-[#d35400]" /><span className="wed-serif text-[15px] font-semibold">{e.name}</span>
+            <PartyPopper className="h-4 w-4 text-[#d35400]" /><span className="wed-serif text-[15px] font-semibold">{e.name}</span>
             <span className="text-[12px] text-faint">{e.date || new Date(e.created).toLocaleDateString()} · {plural(e.photos, 'photo')} · {plural(e.videos, 'video')} · {plural(e.guests, 'guest')} · {fmtSize(e.bytes)}</span>
           </button>
         ))}
@@ -338,7 +339,7 @@ function EventView({ s, run, busy, toast }) {
             {ev.guestList.map((g) => <GuestGroup key={g.id} g={g} fresh={fresh} />)}
             {!ev.guestList.length && !s.arriving.length && (
               <div className="grid place-items-center rounded-[22px] border border-dashed border-line-strong px-6 py-14 text-center">
-                <Heart className="h-8 w-8 text-[#d35400]" />
+                <PartyPopper className="h-8 w-8 text-[#d35400]" />
                 <div className="wed-serif wed-maroon mt-3 text-[22px] font-semibold">{ev.open ? 'Waiting for the first photos…' : 'Start collecting to let guests send'}</div>
                 <div className="mt-1 max-w-[440px] text-[13px] text-muted">Put the table card on each table or show the QR big on a screen. Photos show up here, sorted by guest, the moment they arrive.</div>
               </div>

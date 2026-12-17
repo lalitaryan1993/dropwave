@@ -10,6 +10,9 @@ if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProps.load(it)
 // Keep the app version in step with mobile/package.json.
 def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
 def (vMaj, vMin, vPatch) = appVersion.tokenize('.').collect { it as int }
+// -PtvBuild: the Android TV build (Android 9+, see variables.gradle). On Google Play it goes to the
+// separate "Android TV" track, so it needs its own version codes: 1,000,000 + the phone's code.
+def tvBuild = project.hasProperty('tvBuild')
 
 android {
     namespace "com.dropwave.app"
@@ -18,7 +21,9 @@ android {
         applicationId "com.dropwave.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode vMaj * 10000 + vMin * 100 + vPatch
+        versionCode((tvBuild ? 1000000 : 0) + vMaj * 10000 + vMin * 100 + vPatch)
+        // The TV build is for TVs only, so Play never offers it to phones.
+        manifestPlaceholders = [leanbackRequired: tvBuild ? 'true' : 'false']
         versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -50,6 +55,8 @@ android {
             dimension 'store'
             isDefault = true
             buildConfigField 'boolean', 'PLAY', 'false'
+            // One APK for everyone: only what phones and TVs use. (Play gives each device just its own part.)
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
         }
         play {
             dimension 'store'
@@ -80,6 +87,9 @@ repositories {
     }
 }
 
+// The GitHub APK keeps its native parts compressed: a smaller download.
+androidComponents { onVariants(selector().withFlavor(new kotlin.Pair('store', 'full'))) { it.packaging.jniLibs.useLegacyPackaging.set(true) } }
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
@@ -92,9 +102,12 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
     // Phone to phone: QR codes for the hotspot and the link.
     implementation 'com.google.zxing:core:3.5.3'
-    // Phone to phone, receiving: Google's QR scanner (no camera permission; needs Play services)
-    implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
-    implementation 'com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1'
+    // Scanning QR and barcodes (ScanActivity): the reader is inside the app, so it works with no internet.
+    // (Google's play-services versions are downloaded on first use, which fails exactly when there is no Wi-Fi.)
+    implementation 'com.google.mlkit:barcode-scanning:17.3.0'
+    implementation 'androidx.camera:camera-camera2:1.4.2'
+    implementation 'androidx.camera:camera-lifecycle:1.4.2'
+    implementation 'androidx.camera:camera-view:1.4.2'
     // "Show on TV": Google Cast to TVs with Chromecast built-in
     implementation 'com.google.android.gms:play-services-cast-framework:22.1.0'
     implementation 'androidx.mediarouter:mediarouter:1.7.0'

@@ -68,6 +68,7 @@
   }
   var ICONS = {
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    pin: '<path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6"/>',
     share: '<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>',
     download: '<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/>',
     prev: '<path d="M15 5l-7 7 7 7"/>',
@@ -130,6 +131,8 @@
     '.dwv-root *{box-sizing:border-box}',
     '.dwv-top{flex:none;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) 8px calc(12px + env(safe-area-inset-left,0px));min-height:56px}',
     '.dwv-titlebox{flex:1;min-width:0}',
+    '.dwv-windowed{background:#0b0d14;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;transition:none}.dwv-windowed .dwv-top{min-height:44px;padding:4px 150px 4px 14px;-webkit-app-region:drag}.dwv-windowed .dwv-top button{-webkit-app-region:no-drag;min-height:34px;height:34px}.dwv-windowed .dwv-notebar{background:none;margin:0;padding:0 14px 8px}',
+    '.dwv-pin[aria-pressed=true]{background:rgba(255,255,255,.2)}',
     '.dwv-title{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.dwv-sub{display:flex;gap:8px;font-size:12px;color:rgba(238,240,247,.6);white-space:nowrap;overflow:hidden}',
     '.dwv-notebar{flex:none;margin:0 12px 8px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.08);font-size:12.5px;line-height:1.35;color:rgba(238,240,247,.85)}.dwv-notebar[hidden]{display:none}',
@@ -1071,9 +1074,16 @@
       bd.onclick = function () { if (S) opts.onDownload(S.items[S.index]); };
       top.appendChild(bd);
     }
+    if (opts.onPin) {
+      var bp = btn('dwv-pin', 'pin', '', 'Keep on top');
+      bp.setAttribute('aria-pressed', 'false');
+      bp.onclick = function () { Promise.resolve(opts.onPin(bp.getAttribute('aria-pressed') !== 'true')).then(function (on) { bp.setAttribute('aria-pressed', on ? 'true' : 'false'); }); };
+      top.appendChild(bp);
+    }
     var bc = btn('', 'close', '', 'Close');
     bc.onclick = function () { close(); };
-    top.appendChild(bc);
+    if (opts.windowed) root.classList.add('dwv-windowed'); // its own window, which has its own buttons
+    else top.appendChild(bc);
     var stage = el('div', 'dwv-stage');
     var prev = btn('dwv-arrow dwv-l', 'prev', '', 'Previous');
     var next = btn('dwv-arrow dwv-r', 'next', '', 'Next');
@@ -1089,7 +1099,7 @@
     S = { items: items.slice(), index: 0, opts: opts, root: root, stage: stage, title: title, notebar: notebar, counter: counter, prev: prev, next: next,
           view: null, thumbs: null, pushed: false, prevOverflow: doc.body.style.overflow };
     doc.body.style.overflow = 'hidden';
-    try { history.pushState({ dwv: 1 }, ''); S.pushed = true; } catch (e) { /* ignore */ }
+    if (!opts.windowed) { try { history.pushState({ dwv: 1 }, ''); S.pushed = true; } catch (e) { /* ignore */ } }
     window.addEventListener('popstate', onPop);
     doc.addEventListener('keydown', onKey, true);
     show(index || 0);
@@ -1106,6 +1116,7 @@
     doc.body.style.overflow = st.prevOverflow || '';
     st.root.classList.remove('dwv-in');
     setTimeout(function () { st.root.remove(); }, 190);
+    if (st.opts.onClose && fromPop !== true) st.opts.onClose();
     if (st.pushed && fromPop !== true) { try { pendingBack++; history.back(); } catch (e) { pendingBack--; } }
   }
 

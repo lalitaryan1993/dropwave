@@ -87,6 +87,8 @@ const post = (p, cookie, body, raw = false) => fetch(base + p, {
   const pre = await fetch(`${base}/api/batch`, { method: 'OPTIONS', headers: { Origin: 'http://localhost', 'Access-Control-Request-Method': 'POST' } });
   assert.equal(pre.status, 204);
   assert.equal(pre.headers.get('access-control-allow-origin'), 'http://localhost');
+  assert.match(pre.headers.get('access-control-allow-headers'), /X-DW-SHA256/); // app uploads send it
+
   const evil = await fetch(`${base}/api/hello`, { headers: { Origin: 'http://evil.example' } });
   assert.equal(evil.headers.get('access-control-allow-origin'), null);
   console.log('ok  app key login + CORS limited to the app origin');
@@ -156,6 +158,50 @@ const post = (p, cookie, body, raw = false) => fetch(base + p, {
     assert.equal(fin.verified, true);
     assert.deepEqual(fin.sha256, [sha(big), sha(small)]);
     console.log('ok  chunked phone -> PC: checksummed pieces, pause from both sides, resume, verified');
+  }
+
+  // 3a2. PC -> phone: pausing on the PC stops the bytes, resuming finishes the same download; a download
+  //      that breaks off is not counted as delivered, and asking for the rest completes it.
+  {
+    const movie = path.join(root, 'movie.bin');
+    const bytes = crypto.randomBytes(48 * 1024 * 1024);
+    fs.writeFileSync(movie, bytes);
+    const get = (url, from, onData) => new Promise((resolve, reject) => {
+      const req = http.get(base + url, { headers: { cookie, ...(from ? { range: `bytes=${from}-` } : {}) } }, (res) => {
+        const got = []; let n = 0;
+        res.on('data', (d) => { got.push(d); n += d.length; onData?.(n, req); });
+        res.on('end', () => resolve(Buffer.concat(got))); res.on('close', () => resolve(Buffer.concat(got))); res.on('error', () => {});
+      });
+      req.on('error', () => {});
+    });
+    const st = (id) => pcEvents.filter((t) => t.id === id).at(-1);
+    const id = web.offer('phone1', [{ abs: movie, name: 'movie.bin', size: bytes.length }]);
+    const url = (await phone.next('offer')).files[0].url;
+    let held = false, atHold = 0, seen = 0;
+    const dl = get(url, 0, (n) => { seen = n; if (!held && n > 4 * 1024 * 1024) { held = true; web.hold(id, true); } });
+    await new Promise((r) => setTimeout(r, 700));
+    atHold = seen;
+    assert.equal(st(id).status, 'paused'); assert.equal(st(id).pausedBy, 'me'); assert.equal(st(id).canPause, true);
+    await new Promise((r) => setTimeout(r, 500));
+    assert.equal(seen, atHold, 'nothing arrives while paused');
+    assert.ok(seen < bytes.length);
+    assert.deepEqual(await phone.next('offer-hold'), { id, held: true });
+    web.hold(id, false);
+    assert.equal(sha(await dl), sha(bytes));
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(st(id).status, 'completed');
+
+    const id2 = web.offer('phone1', [{ abs: movie, name: 'movie.bin', size: bytes.length }]);
+    let o2; do { o2 = await phone.next('offer'); } while (o2.id !== id2);
+    const part = await get(o2.files[0].url, 0, (n, req) => { if (n > 4 * 1024 * 1024) req.destroy(); });
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(st(id2).status, 'reconnecting');
+    const rest = await get(o2.files[0].url, part.length);
+    assert.equal(sha(Buffer.concat([part, rest])), sha(bytes));
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(st(id2).status, 'completed');
+    await phone.next('offer-ready'); await phone.next('offer-ready'); // not needed by the next tests
+    console.log('ok  PC -> phone: pause on the PC, resume, and a broken download finishes from where it stopped');
   }
 
   // 3b. The PC user can decline files from a phone
@@ -239,6 +285,17 @@ const post = (p, cookie, body, raw = false) => fetch(base + p, {
     r = await fetch(base + o.files[1].url, { headers: { cookie, range: 'bytes=500000-' } });
     assert.equal(r.status, 206);
     assert.equal(Buffer.compare(Buffer.from(await r.arrayBuffer()), pics[1][1].subarray(500000)), 0);
+    // The app asks for the fast port and fetches the rest of the file there; only files are served on it, only to a paired phone.
+    assert.equal((await fetch(base + '/api/lane')).status, 401);
+    const { lane } = await (await fetch(base + '/api/lane', { headers: { cookie } })).json();
+    assert.ok(lane >= 28000 && lane < 47000, `lane ${lane}`);
+    const laneBase = `http://127.0.0.1:${lane}`;
+    r = await fetch(laneBase + o.files[1].url, { headers: { cookie, range: 'bytes=500000-' } });
+    assert.equal(r.status, 206);
+    assert.equal(Buffer.compare(Buffer.from(await r.arrayBuffer()), pics[1][1].subarray(500000)), 0);
+    assert.equal((await fetch(laneBase + o.files[1].url)).status, 401);
+    assert.equal((await fetch(laneBase + '/api/hello')).status, 404);
+    console.log('ok  PC -> app: files over the fast port, only to a paired phone');
     // The ZIP: a valid archive holding both files byte for byte.
     r = await fetch(base + ready.zip, { headers: { cookie } });
     assert.equal(r.status, 200);

@@ -19,7 +19,7 @@ const DROPS_DIR = 'DropWave drops';
 const HOUR = 60 * 60 * 1000;
 const IMG = /\.(jpe?g|png|gif|bmp)$/i;
 
-function setupPrintShop({ load, save, web, settings, saveSettings, push, notify, openDocs, iconPath, lan }) {
+function setupPrintShop({ load, save, web, settings, saveSettings, push, notify, openDocs, iconPath, lan, directWifi = () => false }) {
   let jobs = [];
   try { jobs = (load('printjobs.json', { jobs: [] }).jobs || []).filter((j) => j && j.id && Array.isArray(j.files)); } catch {}
   let counter = null;      // { token, url, name, qr } while the counter is open
@@ -195,7 +195,8 @@ function setupPrintShop({ load, save, web, settings, saveSettings, push, notify,
   // when the router gave this PC a new address, because the printed QR no longer reaches it.
   async function check() {
     sync();
-    if (counter && ownWifi() && !hsBusy) {
+    // (Not while DropWave makes its own Wi-Fi: the PC can only do one of the two, so this one waits its turn.)
+    if (counter && ownWifi() && !hsBusy && !directWifi()) {
       hs = await hotspot.status();
       if (hs.supported && !hs.on) await hotspotOn();
     }

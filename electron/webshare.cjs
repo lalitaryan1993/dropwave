@@ -72,6 +72,7 @@ const DROP_ACTIVE_MAX = 10;                                  // unfinished sends
 // piece at an offset, optionally with its SHA-256. A piece is all-or-nothing, so the file on disk is
 // always a verified prefix. An unfinished send waits this long for the phone to come back.
 const CHUNK_MAX = 16 * 1024 * 1024;
+const WINDOW = 4; // pieces a phone may have on the way at once (they are written in order)
 const CHUNK_IDLE_MS = 6 * 60 * 60 * 1000;
 const CHUNK_STALL_MS = 8000; // no piece for this long while running = the phone lost its connection
 
@@ -176,6 +177,42 @@ class WebShare extends EventEmitter {
     }
   }
 
+  // A port of its own for the pieces of a phone's files, new for every run of sends. Antivirus and download
+  // managers that watch traffic pick DropWave's usual port as a "web" port and read along on everything that
+  // comes in there: 7 MB/s instead of 45 on the same PC. Only /api/upload answers here; the app goes back to
+  // the usual port when it can't reach this one (a firewall). Closed when no send is left.
+  async #lane(secure) {
+    const k = secure ? 'tls' : 'plain';
+    this.lanes = this.lanes || {};
+    if (!this.lanes[k]) {
+      const all = this.#handler();
+      const only = (req, res) => { if (/^\/(api\/upload\?|dl\/)/.test(req.url || '')) return all(req, res); req.resume(); json(res, 404, { error: 'Not here' }); };
+      // Not one the system hands out (49152 and up): those are read along on just the same.
+      this.lanes[k] = (async () => {
+        for (let n = 0; n < 12; n++) {
+          const server = secure ? https.createServer({ key: this.o.tls.key, cert: this.o.tls.cert }, only) : http.createServer(only);
+          const s = await this.#listen(server, crypto.randomInt(28000, 47000)).catch(() => null);
+          if (s) { s.on('error', () => {}); return s; }
+        }
+        return null;
+      })();
+    }
+    const s = await this.lanes[k];
+    if (!s) { delete this.lanes[k]; return 0; }
+    return s.address()?.port || 0;
+  }
+  // A phone on this PC's own hotspot that knows the PC by its other address (on the router): Windows sends that
+  // the long way round, and it looks like it comes from the PC itself. The hotspot's address is ~3x faster.
+  #near(req) {
+    const from = String(req.socket.remoteAddress).replace(/^::ffff:/, ''), at = String(req.socket.localAddress).replace(/^::ffff:/, '');
+    if (from !== at || from.startsWith('127.')) return '';
+    return Object.values(os.networkInterfaces()).flat().find((a) => a.family === 'IPv4' && a.address === '192.168.137.1')?.address || '';
+  }
+  async #closeLanes() {
+    const open = Object.values(this.lanes || {}); this.lanes = {};
+    await Promise.all(open.map(async (p) => { const s = await p; if (s) { s.closeAllConnections?.(); s.close(); } }));
+  }
+
   #handler() {
     return (req, res) => this.#route(req, res).catch((e) => {
       if (!res.headersSent) json(res, 500, { error: e.message });
@@ -196,7 +233,7 @@ class WebShare extends EventEmitter {
     clearInterval(this.timer);
     for (const c of this.clients.values()) for (const s of c.streams) s.end();
     const close = (s) => s && new Promise((r) => { s.closeAllConnections?.(); s.close(() => r()); });
-    await Promise.all([close(this.server), close(this.tlsServer)]);
+    await Promise.all([close(this.server), close(this.tlsServer), this.#closeLanes()]);
     this.server = null;
     this.tlsServer = null;
     this.tlsInfo = null;
@@ -225,9 +262,15 @@ class WebShare extends EventEmitter {
     for (const b of [...this.uploads.values()]) {
       if (b.drop && now - b.lastActivity > DROP_IDLE_MS) { for (const r of b.reqs) r.destroy(); b.t.status = 'failed'; b.t.error = 'Timed out'; this.#finishBatch(b); }
       if (b.chunked && now - b.lastActivity > CHUNK_IDLE_MS) { b.t.status = 'failed'; b.t.error = 'The phone did not come back to finish'; this.#finishBatch(b); continue; }
+      if (b.chunked && b.flying) for (const p of [...b.flying.keys()]) if (!p.whole && now - p.moved > CHUNK_STALL_MS * 2) p.drop();
       if (b.chunked && b.t.status === 'active' && !b.reqs.size && now - b.lastActivity > CHUNK_STALL_MS) {
         b.t.status = 'reconnecting'; b.t.error = 'Connection lost — waiting for the phone…'; this.#emitBatch(b, true);
       }
+    }
+    if (Object.keys(this.lanes || {}).length) {
+      if ([...this.uploads.values()].some((b) => b.lane) || [...this.shares.values()].some((s) => s.open > 0)) this.laneIdle = 0;
+      else if (!this.laneIdle) this.laneIdle = now;
+      else if (now - this.laneIdle > 20000) { this.laneIdle = 0; this.#closeLanes(); }
     }
     for (const d of this.drops.values()) for (const [k, v] of d.starts) if (!v.some((t) => now - t < DROP_STARTS_WINDOW)) d.starts.delete(k);
     for (const [token, l] of this.streamLinks) if (now - l.created > STREAM_TTL_MS) this.streamLinks.delete(token);
@@ -289,10 +332,14 @@ class WebShare extends EventEmitter {
   #cookieValue() { return crypto.createHash('sha256').update(`dropwave:${this.o.pin()}:${this.o.me().id}`).digest('hex').slice(0, 32); }
   #setCookie() { return `${COOKIE}=${this.#cookieValue()}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`; }
 
-  #tryPin(req, pin) {
+  // wifi: the app joined this PC's own Wi-Fi by scanning its code, which is shown next to the PIN; knowing
+  // that password counts as the PIN, but only over that Wi-Fi.
+  #tryPin(req, pin, wifi) {
     const ip = req.socket.remoteAddress;
     const f = this.failedLogins.get(ip);
     if (f && f.until > Date.now()) return 'locked';
+    const own = wifi && this.o.ownWifi?.();
+    if (own?.pass && own.pass === String(wifi) && own.ip === String(req.socket.localAddress).replace(/^::ffff:/, '')) { this.failedLogins.delete(ip); return 'ok'; }
     if (String(pin).replace(/\D/g, '') === this.o.pin()) { this.failedLogins.delete(ip); return 'ok'; }
     const n = (f?.n || 0) + 1;
     this.failedLogins.set(ip, { n, until: n >= 5 ? Date.now() + 60000 : 0 });
@@ -312,7 +359,7 @@ class WebShare extends EventEmitter {
     if (origin && APP_ORIGINS.has(origin)) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-DropWave-Key');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-DropWave-Key, X-DW-SHA256');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       res.setHeader('Access-Control-Allow-Private-Network', 'true');
       res.setHeader('Access-Control-Max-Age', '600');
@@ -347,7 +394,7 @@ class WebShare extends EventEmitter {
     }
     if (p === '/api/login' && req.method === 'POST') {
       const body = await readJson(req, 1024);
-      const r = this.#tryPin(req, body.pin);
+      const r = this.#tryPin(req, body.pin, body.wifi);
       if (r === 'locked') return json(res, 429, { error: 'Too many wrong PINs. Wait a minute and try again.' });
       if (r === 'bad') return json(res, 401, { error: 'Wrong PIN' });
       // The key is what the cookie holds; the app stores it and sends it as X-DropWave-Key.
@@ -394,6 +441,14 @@ class WebShare extends EventEmitter {
       this.emit('phone', { from: { id: from.id, name: from.name, kind: from.kind }, type: b.type, data: b.data ?? null });
       return json(res, 200, { ok: true });
     }
+    // A phone asks about files it sent here earlier: where they are, open one, show it in its folder.
+    if (p === '/api/sent-action' && req.method === 'POST') {
+      const b = await readJson(req, 4096);
+      const from = this.#liveClient(b.from, ip);
+      if (!from) return json(res, 400, { error: 'Not connected' });
+      const r = this.o.sentAction ? await this.o.sentAction({ id: from.id, name: from.name }, { id: String(b.id), i: Number(b.i) || 0, what: String(b.what) }) : { ok: false, status: 404 };
+      return json(res, r.ok ? 200 : r.status || 400, r);
+    }
     // Touchpad, keyboard and Deck from a phone. The PC decides (asks its user the first time).
     if (p === '/api/remote' && req.method === 'POST') {
       const b = await readJson(req, 16 * 1024);
@@ -408,6 +463,8 @@ class WebShare extends EventEmitter {
     if (p === '/api/upload' && req.method === 'POST') return this.#upload(req, res, url);
     if (p === '/api/upload-status' && req.method === 'GET') {
       const b = this.uploads.get(String(url.searchParams.get('batch')));
+      const over = this.arrived?.get(String(url.searchParams.get('batch')));
+      if (over) return json(res, 200, { have: over.sizes, done: over.sizes.map(() => true), held: false, status: 'completed' });
       if (!b?.chunked) return json(res, 404, { error: 'This send has expired. Send again.' });
       return json(res, 200, { have: b.have, done: b.received, held: b.held, status: b.t.status });
     }
@@ -418,6 +475,31 @@ class WebShare extends EventEmitter {
       b.peerHeld = !!body.held;
       this.#holdStatus(b);
       return json(res, 200, { ok: true, held: b.held });
+    }
+    // The app (re)connected: these are the sends it still has. Any other one of its sends is over (the
+    // app was closed or reloaded and no longer has the files), so don't wait hours for it.
+    if (p === '/api/uploads-alive' && req.method === 'POST') {
+      const body = await readJson(req, 64 * 1024);
+      const alive = new Set((Array.isArray(body.ids) ? body.ids : []).map(String));
+      for (const b of [...this.uploads.values()]) {
+        if (!b.chunked || b.from.id !== String(body.from) || alive.has(b.id) || b.t.status === 'completed') continue;
+        b.t.status = 'failed'; b.t.error = `DropWave was closed on ${b.from.name} before this finished. Send it again.`;
+        delete b.t.pausedBy;
+        for (const r of b.reqs) r.destroy();
+        this.#finishBatch(b);
+      }
+      return json(res, 200, { ok: true });
+    }
+    // The app paused / resumed saving a file this PC sent it.
+    if (p === '/api/share-hold' && req.method === 'POST') {
+      const body = await readJson(req, 1024);
+      const s = this.shares.get(String(body.id));
+      if (!s || s.toId !== String(body.from)) return json(res, 404, { error: 'This file is no longer available' });
+      const f = s.files[Number(body.i)];
+      if (body.cancelled && f && !f.done) { f.skipped = true; s.peerHeld = false; this.#shareHold(s); this.#shareDone(s); this.#emitShare(s, true); return json(res, 200, { ok: true }); }
+      s.peerHeld = !!body.held;
+      this.#shareHold(s);
+      return json(res, 200, { ok: true, held: !!s.held });
     }
     if (p === '/api/cancel' && req.method === 'POST') {
       const b = await readJson(req, 1024);
@@ -437,6 +519,12 @@ class WebShare extends EventEmitter {
       return this.#downloadZip(req, res, s);
     }
     const dl = p.match(/^\/dl\/([\w-]+)\/(\d+)(?:\/.*)?$/);
+    // The app, before it saves a file: which port (and address) is the fast one right now.
+    if (p === '/api/lane' && req.method === 'GET') {
+      const lane = await this.#lane(!!req.socket.encrypted);
+      this.laneIdle = 0;
+      return json(res, 200, { lane, near: lane ? this.#near(req) : '' });
+    }
     if (dl && req.method === 'GET') return this.#download(req, res, dl[1], Number(dl[2]), url);
     return json(res, 404, { error: 'Not found' });
   }
@@ -465,7 +553,7 @@ class WebShare extends EventEmitter {
     const id = String(url.searchParams.get('id') || '').slice(0, 64) || crypto.randomUUID();
     const guess = deviceFromUA(req.headers['user-agent']);
     let c = this.clients.get(id);
-    const isNew = !c;
+    const isNew = !c, moved = !!c && c.ip !== ip; // moved: from the USB cable to a Wi-Fi, or to another Wi-Fi
     if (!c) {
       c = { id, name: String(url.searchParams.get('name') || '').slice(0, 40) || guess.name, kind: guess.kind, ip, streams: new Set(), lastSeen: Date.now() };
       this.clients.set(id, c);
@@ -480,7 +568,7 @@ class WebShare extends EventEmitter {
     this.#send(c, 'hello', { you: { id: c.id, name: c.name, kind: c.kind }, pc: this.o.me() });
     // Re-deliver offers that are still waiting for this browser (e.g. after a reload).
     for (const s of this.shares.values()) if (s.toId === c.id && ['waiting', 'active'].includes(s.status)) this.#send(c, 'offer', this.#offerPayload(s));
-    if (isNew) this.emit('clients', this.clientList());
+    if (isNew || moved) this.emit('clients', this.clientList());
     this.#broadcastPeers();
   }
 
@@ -569,9 +657,10 @@ class WebShare extends EventEmitter {
       },
       lastEmit: 0, reqs: new Set(),
     };
+    batch.lane = chunked && b.lane === true ? await this.#lane(!!req.socket.encrypted) : 0;
     this.uploads.set(id, batch);
     if (toPc) this.emit('transfer', this.#withSpeed(batch.t));
-    return json(res, 200, { id, ...(chunked ? { chunked: true, chunkMax: CHUNK_MAX } : {}) });
+    return json(res, 200, { id, ...(chunked ? { chunked: true, chunkMax: CHUNK_MAX, shaInUrl: true, window: WINDOW, lane: batch.lane, near: batch.lane ? this.#near(req) : '' } : {}) });
   }
 
   // ---------- chunked upload (pause / resume / checksums) ----------
@@ -582,20 +671,29 @@ class WebShare extends EventEmitter {
     const len = Number(req.headers['content-length']);
     if (!batch?.chunked || !f || batch.received[i]) { req.resume(); return json(res, 400, { error: 'Unknown upload' }); }
     if (batch.held || batch.peerHeld) { req.resume(); return json(res, 423, { error: 'Paused', have: batch.have[i], held: batch.held }); }
-    if (batch.busy?.[i]) { req.resume(); return json(res, 409, { error: 'Already sending this file', have: batch.have[i] }); }
-    if (offset !== batch.have[i]) { req.resume(); return json(res, 409, { error: 'Send from where it stopped', have: batch.have[i] }); }
+    // Several pieces may be on their way at once, each on its own connection, so a later one can get here
+    // first. Each is checked as it comes and then waits for its turn to be written.
+    batch.flying = batch.flying || new Map();
+    // The same piece again: the phone changed Wi-Fi (or lost it), and this end hasn't noticed that the old
+    // connection is dead. The new one counts. Also let go of pieces that stopped moving.
+    for (const p of [...batch.flying.keys()]) if (!p.whole && ((p.i === i && p.offset === offset) || Date.now() - p.moved > CHUNK_STALL_MS * 2)) p.drop();
+    const twice = [...batch.flying.keys()].some((p) => p.i === i && p.offset === offset); // (it is here, and waits to be written)
+    if (twice || offset < batch.have[i] || offset > batch.have[i] + WINDOW * 2 * CHUNK_MAX) { req.resume(); return json(res, 409, { error: 'Send from where it stopped', have: batch.have[i] }); }
+    if (batch.reqs.size >= WINDOW * 2) { req.resume(); return json(res, 409, { error: 'Too many pieces at once', have: batch.have[i] }); }
     if (!Number.isSafeInteger(len) || len < 0 || len > CHUNK_MAX || offset + len > f.size || (len === 0 && f.size !== 0)) {
       req.resume(); return json(res, 400, { error: 'Bad piece' });
     }
-    const want = String(req.headers['x-dw-sha256'] || '').toLowerCase();
-    batch.busy = batch.busy || [];
-    batch.busy[i] = true;
+    // The piece's checksum: in the address (the app; a header there needs the PC's permission first,
+    // which 1.17.0 didn't give) or in a header.
+    const want = String(new URL(req.url, 'http://x').searchParams.get('sha') || req.headers['x-dw-sha256'] || '').toLowerCase();
+    const me = { i, offset, moved: Date.now(), whole: false, drop: () => { fail(409, 'Sent again on a new connection'); req.destroy(); } };
+    batch.flying.set(me, 0);
     batch.reqs.add(req);
     batch.lastActivity = Date.now();
     if (batch.t.status === 'reconnecting') { batch.t.status = 'active'; delete batch.t.error; batch.t.startedAt = Date.now(); batch.t.speedBase = batch.t.done; }
     const parts = [];
     let got = 0, failed = false;
-    const done = () => { batch.busy[i] = false; batch.reqs.delete(req); };
+    const done = () => { batch.reqs.delete(req); batch.flying.delete(me); for (const go of (batch.turns || []).splice(0)) go(); };
     const fail = (code, msg) => {
       if (failed) return;
       failed = true; done();
@@ -606,8 +704,11 @@ class WebShare extends EventEmitter {
     req.on('data', (c) => {
       got += c.length;
       if (got > len) { req.destroy(); return fail(400, 'Piece is bigger than announced'); }
+      if (failed) return;
       parts.push(c);
-      batch.t.done = this.#chunkDone(batch) + got;
+      me.moved = Date.now();
+      batch.flying.set(me, got);
+      batch.t.done = this.#chunkDone(batch);
       batch.lastActivity = Date.now();
       this.#emitBatch(batch, false);
     });
@@ -616,13 +717,18 @@ class WebShare extends EventEmitter {
     req.on('end', async () => {
       if (failed) return;
       if (got !== len) return fail(400, 'Piece arrived incomplete');
+      me.whole = true;
       const buf = Buffer.concat(parts, got);
       if (want && crypto.createHash('sha256').update(buf).digest('hex') !== want) return fail(409, 'Checksum mismatch — sending that piece again');
+      if (batch.have[i] < offset) await this.#myTurn(batch, me);
+      if (failed) return;
+      if (batch.have[i] !== offset) return fail(409, 'Send from where it stopped'); // the piece before it didn't make it
       if (batch.t.status !== 'active' && batch.t.status !== 'paused' && batch.t.status !== 'reconnecting') return fail(410, batch.t.error || 'Stopped');
       const part = path.join(batch.dir, `.${batch.id.slice(0, 8)}-${i}.dwpart`);
       try {
         if (offset === 0) await fsp.writeFile(part, buf); else await fsp.appendFile(part, buf);
       } catch (e) { return fail(500, `Can't save file: ${e.message}`); }
+      batch.flying.set(me, 0);
       batch.hashes[i].update(buf);
       batch.have[i] = offset + got;
       if (want) batch.verifiedBytes = (batch.verifiedBytes || 0) + got;
@@ -635,9 +741,14 @@ class WebShare extends EventEmitter {
       // Complete: move it into place under its real name.
       let final;
       try {
-        final = await uniquePath(path.join(batch.dir, f.name));
-        await fsp.mkdir(path.dirname(final), { recursive: true });
-        await fsp.rename(part, final);
+        // One file at a time, so two with the same name can't pick the same free name.
+        const place = (batch.placing || Promise.resolve()).then(async () => {
+          final = await uniquePath(path.join(batch.dir, f.name));
+          await fsp.mkdir(path.dirname(final), { recursive: true });
+          await fsp.rename(part, final);
+        });
+        batch.placing = place.catch(() => {});
+        await place;
       } catch (e) { return fail(500, `Can't save file: ${e.message}`); }
       const sha256 = batch.hashes[i].digest('hex');
       batch.sums[i] = sha256;
@@ -658,10 +769,31 @@ class WebShare extends EventEmitter {
     });
   }
 
-  #chunkDone(b) { return b.files.reduce((a, x, k) => a + (b.received[k] ? x.size : b.have[k]), 0); }
+  // Until every byte before this piece is written; not for long if nothing is bringing those bytes.
+  async #myTurn(b, me) {
+    let alone = 0;
+    while (b.have[me.i] < me.offset && !b.held && !b.peerHeld && this.uploads.has(b.id) && alone < 8) {
+      await Promise.race([new Promise((r) => { (b.turns = b.turns || []).push(r); }), new Promise((r) => setTimeout(r, 250))]);
+      alone = [...b.flying.keys()].some((p) => p.i === me.i && p.offset < me.offset) ? 0 : alone + 1;
+    }
+  }
+
+  #chunkDone(b) {
+    let n = b.files.reduce((a, x, k) => a + (b.received[k] ? x.size : b.have[k]), 0);
+    if (b.flying) for (const got of b.flying.values()) n += got;
+    return Math.min(n, b.t.total);
+  }
 
   /** Pause (on) or resume a phone's upload from the PC. The phone is told over its live connection. */
   hold(id, on) {
+    const s = this.shares.get(id);
+    if (s && ['active', 'paused', 'reconnecting'].includes(s.status)) {
+      s.held = !!on;
+      this.#shareHold(s);
+      const c = this.clients.get(s.toId);
+      if (c) this.#send(c, 'offer-hold', { id, held: s.held });
+      return true;
+    }
     const b = this.uploads.get(id);
     if (!b?.chunked) return false;
     b.held = !!on;
@@ -680,9 +812,26 @@ class WebShare extends EventEmitter {
     this.#emitBatch(b, true);
   }
 
+  /** Files this PC sends to a phone: paused here (held) or on the phone (peerHeld). Open downloads stop reading. */
+  #shareHold(s) {
+    const on = !!(s.held || s.peerHeld);
+    if (on && ['active', 'reconnecting', 'waiting'].includes(s.status)) s.status = 'paused';
+    else if (!on && s.status === 'paused') { s.status = 'active'; s.t.startedAt = Date.now(); s.t.speedBase = s.t.done; }
+    if (s.status === 'paused') s.t.pausedBy = s.held ? 'me' : 'peer'; else delete s.t.pausedBy;
+    if (!on) for (const go of (s.gates || []).splice(0)) go();
+    this.#emitShare(s, true);
+  }
+  /** Resolves at once, or when a paused send goes on. */
+  #shareGate(s) { return s.held || s.peerHeld ? new Promise((r) => { (s.gates = s.gates || []).push(r); }) : null; }
+
   async #upload(req, res, url) {
     const batch = this.uploads.get(String(url.searchParams.get('batch')));
     const i = Number(url.searchParams.get('i'));
+    // All of it is here already, but the phone never got the answer (its Wi-Fi dropped, or it was paused
+    // right then): say so instead of "unknown".
+    const over = this.arrived?.get(String(url.searchParams.get('batch')));
+    if (over && i >= 0 && i < over.sizes.length) { req.resume(); return json(res, 200, { have: over.sizes[i], done: true, sha256: over.sums[i] }); }
+    if (batch?.chunked && batch.received[i]) { req.resume(); return json(res, 200, { have: batch.files[i].size, done: true, sha256: batch.sums[i] }); }
     if (batch?.chunked) {
       const off = Number(url.searchParams.get('offset') || 0);
       return this.#receiveChunk(req, res, batch, i, Number.isSafeInteger(off) && off >= 0 ? off : -1);
@@ -795,6 +944,11 @@ class WebShare extends EventEmitter {
   #finishBatch(batch) {
     this.uploads.delete(batch.id);
     batch.t.finishedAt = Date.now();
+    if (batch.chunked && batch.t.status === 'completed') {
+      this.arrived = this.arrived || new Map();
+      this.arrived.set(batch.id, { sizes: batch.files.map((f) => f.size), sums: batch.sums });
+      if (this.arrived.size > 100) this.arrived.delete(this.arrived.keys().next().value);
+    }
     if (batch.drop) {
       this.emit('drop-progress', this.#dropProgress(batch));
       if (batch.t.status !== 'completed') {
@@ -828,6 +982,7 @@ class WebShare extends EventEmitter {
     if (batch.toPc) {
       const tops = new Set(batch.paths.filter(Boolean).map((p) => path.join(batch.dir, path.relative(batch.dir, p).split(path.sep)[0])));
       batch.t.savedTo = [...tops];
+      if (batch.paths.length <= 500) batch.t.paths = batch.paths.slice();
       this.emit('transfer', this.#withSpeed(batch.t));
       return;
     }
@@ -1272,7 +1427,8 @@ class WebShare extends EventEmitter {
       await write(Buffer.concat([lh, name]));
       off += 30 + name.length;
       for await (const chunk of fs.createReadStream(f.abs, { highWaterMark: 1024 * 1024 })) {
-        if (aborted || res.destroyed) return;
+        await this.#shareGate(s); // paused
+        if (aborted || res.destroyed || s.status === 'cancelled') return res.destroy();
         f.sent += chunk.length;
         this.#emitShare(s, false);
         await write(chunk);
@@ -1339,25 +1495,42 @@ class WebShare extends EventEmitter {
     const rs = fs.createReadStream(f.abs, { start, end, highWaterMark: 1024 * 1024 });
     if (thumb) { rs.pipe(res); res.on('close', () => rs.destroy()); return; }
 
-    if (s.status === 'waiting') { s.status = 'active'; s.t.startedAt = Date.now(); }
-    const full = !range && !inline;
+    if (['waiting', 'reconnecting'].includes(s.status)) { s.status = 'active'; s.t.startedAt = Date.now(); s.t.speedBase = s.t.done; }
+    s.t.canPause = true;
+    // Saving the file: from the start, or (a resumed download) from where it stopped to the end.
+    const full = !inline && end === st.size - 1;
+    if (full) { s.open = (s.open || 0) + 1; f.skipped = false; }
     let sent = 0;
-    rs.on('data', (chunk) => {
-      sent += chunk.length;
-      if (full) f.sent = Math.max(f.sent, sent);
-      this.#emitShare(s, false);
-    });
-    rs.pipe(res);
     res.on('close', () => {
       rs.destroy();
       // A full download, or playing/viewing it in the browser, counts as delivered.
-      if ((full && sent === st.size) || !full) f.done = true;
-      if (s.files.every((x) => x.done) && s.status !== 'completed') {
-        s.status = 'completed';
-        s.t.finishedAt = Date.now();
-      }
+      // (A download that broke off doesn't: it comes back for the rest.)
+      if (!full || (start + sent === st.size && res.writableFinished)) f.done = true;
+      if (full) { s.open--; if (!f.done && !s.open && s.status === 'active') s.status = 'reconnecting'; }
+      this.#shareDone(s);
       this.#emitShare(s, true);
     });
+    const closed = new Promise((r) => res.once('close', r));
+    try {
+      for await (const chunk of rs) {
+        if (!inline) await Promise.race([this.#shareGate(s), closed]); // paused here or on the phone
+        if (res.destroyed) return;
+        if (s.status === 'cancelled') return res.destroy();
+        const more = res.write(chunk);
+        sent += chunk.length;
+        if (full) f.sent = start + sent;
+        this.#emitShare(s, false);
+        if (!more) await Promise.race([new Promise((r) => res.once('drain', r)), closed]);
+      }
+      res.end();
+    } catch { res.destroy(); } // the file could not be read any more, or the phone left
+  }
+
+  #shareDone(s) {
+    if (!s.files.every((x) => x.done || x.skipped) || ['completed', 'cancelled', 'rejected'].includes(s.status)) return;
+    s.status = s.files.some((x) => x.done) ? 'completed' : 'cancelled';
+    delete s.t.pausedBy;
+    s.t.finishedAt = Date.now();
   }
 
   cancel(id) {
@@ -1372,9 +1545,11 @@ class WebShare extends EventEmitter {
       return true;
     }
     const s = this.shares.get(id);
-    if (s && ['waiting', 'active'].includes(s.status)) {
+    if (s && ['waiting', 'active', 'paused', 'reconnecting'].includes(s.status)) {
       s.status = 'cancelled';
       s.t.error = 'Cancelled';
+      delete s.t.pausedBy;
+      for (const go of (s.gates || []).splice(0)) go();
       s.t.finishedAt = Date.now();
       const c = this.clients.get(s.toId);
       if (c) this.#send(c, 'offer-closed', { id });

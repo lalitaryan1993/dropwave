@@ -267,6 +267,8 @@ class Engine extends EventEmitter {
     return { app: 'dropwave', v: PROTOCOL, id: this.id, name: this.name, port: this.port, platform: process.platform, idKey: this.idKey, web: this.webPort || null };
   }
 
+  socks = new Set(); // open connections from other PCs
+
   async start() {
     await this.#startServer();
     this.#startDiscovery();
@@ -283,7 +285,9 @@ class Engine extends EventEmitter {
       try { this.udp.close(); } catch {}
       this.udp = null;
     }
-    if (this.server) await new Promise((r) => this.server.close(() => r()));
+    // close() waits for every open connection, so another PC that stays connected would keep DropWave from
+    // quitting (and an update from installing): end them.
+    if (this.server) await new Promise((r) => { this.server.close(() => r()); for (const s of this.socks) s.destroy(); });
     this.server = null;
   }
 
@@ -549,6 +553,8 @@ class Engine extends EventEmitter {
       const server = net.createServer((raw) => {
         raw.setNoDelay(true);
         raw.on('error', () => {});
+        this.socks.add(raw);
+        raw.on('close', () => this.socks.delete(raw));
         this.#handshake(raw, false)
           .then(({ ch, peerId }) => this.#serve(ch, peerId))
           .catch((e) => this.emit('log', `Handshake failed: ${e.message}`));

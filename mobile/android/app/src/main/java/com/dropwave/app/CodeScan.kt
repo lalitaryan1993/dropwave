@@ -16,29 +16,18 @@ import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
 
-/** QR / barcode scanner: camera (Google's scanner), a picked photo, and acting on what was read. */
+/** QR / barcode scanner: camera (ScanActivity), a picked photo, and acting on what was read. */
 object CodeScan {
     private val SCHEMES = setOf("http", "https", "tel", "smsto", "sms", "mailto", "geo", "upi", "market")
 
-    /** Google's scanner with every format (no camera permission needed). */
-    fun scan(activity: Activity, done: (JSObject?, String?) -> Unit) {
-        val opts = GmsBarcodeScannerOptions.Builder()
-            .setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS)
-            .enableAutoZoom()
-            .allowManualInput()
-            .build()
-        GmsBarcodeScanning.getClient(activity, opts).startScan()
-            .addOnSuccessListener { done(toJson(it), null) }
-            .addOnCanceledListener { done(null, "cancelled") }
-            .addOnFailureListener { done(null, it.message ?: "Couldn’t open the scanner") }
-    }
+    /** The camera, with every format. */
+    fun scan(activity: Activity, hindi: Boolean, done: (JSObject?, String?) -> Unit) =
+        ScanActivity.scan(activity, false, hindi) { b, err -> done(b?.let { toJson(it) }, err) }
 
     /** Every code found in a picked image. */
     fun scanImage(context: Context, uri: Uri, done: (JSArray?, String?) -> Unit) {

@@ -37,7 +37,7 @@ async function runChecks(ctx) {
       psJson(`Get-NetFirewallApplicationFilter -Program ${q(ctx.exe)} -ErrorAction SilentlyContinue | Get-NetFirewallRule -ErrorAction SilentlyContinue | Select-Object DisplayName, @{n="Dir";e={[string]$_.Direction}}, @{n="Act";e={[string]$_.Action}}, @{n="On";e={[string]$_.Enabled}}`),
     ]);
 
-    const realNames = new Set(nets.map((n) => n.ifname));
+    const realNames = new Set(nets.filter((n) => n.address !== '192.168.137.1').map((n) => n.ifname));
     const publicNets = profiles.filter((p) => realNames.has(p.InterfaceAlias) && p.Category === 'Public');
     checks.push(publicNets.length
       ? { id: 'profile', ok: false, title: `"${publicNets.map((p) => p.InterfaceAlias).join(', ')}" is set to Public`,

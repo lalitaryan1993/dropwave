@@ -77,6 +77,23 @@
   .bicon { width:44px; height:44px; margin:-4px -8px -4px 0; border-radius:50%; display:grid; place-items:center; color:#ffffffcc; }
   .bicon svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   .tagline { margin:10px 2px 0; font-size:13px; color:#ffffffa6; }
+  .bicon.set { position:relative; margin-right:0; } .bicon.set i { position:absolute; top:9px; right:9px; width:9px; height:9px; border-radius:50%; background:var(--mint); box-shadow:0 0 0 2px var(--ink); }
+  /* a new version: one line on this screen, with or without a PC */
+  .upd-note { display:flex; align-items:center; gap:12px; width:100%; margin:12px 0 0; padding:12px 14px 12px 12px; border-radius:18px; color:#fff; text-align:left; background:linear-gradient(120deg,var(--accent),var(--accent2)); box-shadow:0 14px 30px -18px var(--glow); }
+  .upd-note .ui { width:40px; height:40px; border-radius:13px; flex:none; display:grid; place-items:center; background:rgba(255,255,255,.2); }
+  .upd-note svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .upd-note b { display:block; font-size:14.5px; font-weight:720; } .upd-note small { display:block; font-size:12.5px; opacity:.9; margin-top:1px; }
+  .upd-note .ut { flex:1; min-width:0; }
+  /* Settings, over this screen (the same page as with a PC: settings.js, and phone.js for what the PC can see) */
+  .set-page { position:fixed; inset:0; z-index:15; overflow:auto; overscroll-behavior:contain; background:var(--bg); padding:max(18px, calc(env(safe-area-inset-top) + 8px)) 18px calc(28px + env(safe-area-inset-bottom)); animation:setIn .22s cubic-bezier(.2,.8,.2,1); }
+  .set-page > div { max-width:560px; margin:0 auto; }
+  @keyframes setIn { from { opacity:0; transform:translateY(14px); } }
+  @media (prefers-reduced-motion: reduce) { .set-page { animation:none; } }
+  .set-page .sec-h { font-size:11.5px; font-weight:760; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); margin:24px 6px 10px; }
+  .set-page .ellipsis { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .set-page svg.i { flex:none; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; width:20px; height:20px; }
+  .set-page .group { padding:14px; border-radius:22px; background:var(--panel); border:1px solid var(--line); }
+  .set-page .btn { background:var(--raised); border:1px solid var(--line2); height:46px; font-size:14.5px; padding:0 12px; } .set-page .btn.primary { background:linear-gradient(120deg,var(--accent),var(--accent2)); border:0; }
   .qrow { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin-top:16px; }
   .qa { display:flex; flex-direction:column; align-items:center; gap:7px; min-height:44px; padding:0; color:#fff; font-size:11.5px; font-weight:650; line-height:1.2; text-align:center; }
   .qa:active { transform:scale(.94); }
@@ -116,6 +133,7 @@
       <img src="icon-192.png" alt="" />
       <b class="bt">DropWave Hub</b>
       <button class="bicon" onclick="DWLook.open()" aria-label="Appearance" title="Appearance"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2v-.5a2 2 0 0 1 2-2h1.5A4.5 4.5 0 0 0 22 13 10 10 0 0 0 12 2z"/></svg></button>
+      <button class="bicon set" id="setBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><i id="setDot" class="hidden"></i></button>
     </div>
     <div class="tagline">Your phone and PC, working as one</div>
     <div class="qrow">
@@ -125,6 +143,8 @@
       <button class="qa" onclick="window.DWCodes && DWCodes.open()"><i><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg></i><span>Scan</span></button>
     </div>
   </div>
+
+  <button class="upd-note hidden" id="updNote"><span class="ui"><svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg></span><span class="ut"><b id="updNoteT"></b><small id="updNoteS"></small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
 
   <div class="np-card" id="npCard"><button class="na" id="npCardArt" aria-label="Open Music"></button><button class="nt" id="npCardOpen"><small id="npCardKind">Now playing</small><b id="npCardTitle"></b><span id="npCardArtist"></span></button><button class="npp" id="npCardPlay" aria-label="Play or pause"></button></div>
 
@@ -137,7 +157,7 @@
       <button class="tile" style="--tone:#7a4dff" onclick="location.href='cast.html'"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M10 8.5v5l4-2.5z" fill="currentColor"/></svg><span>Show on TV</span></button>
       <button class="tile" id="codesCard" style="--tone:#d4930b" onclick="window.DWCodes && DWCodes.open()"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg><span>Scan codes</span></button>
       <button class="tile" id="examTile" style="--tone:#d4930b"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 16.5 1.4-3.6 4.1-4.1a1.2 1.2 0 0 1 1.7 1.7l-4.1 4.1z"/></svg><span>Exam forms</span></button>
-      <button class="tile" id="wedTile" style="--tone:#d35400"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>Wedding photos</span></button>
+      <button class="tile" id="wedTile" style="--tone:#d35400"><svg viewBox="0 0 24 24"><path d="M5.8 11.3 2 22l10.7-3.8M4 3h.01M22 8h.01M15 2h.01M22 20h.01M22 2l-2.2.8a2.9 2.9 0 0 0-2 3.1c.1.9-.5 1.6-1.4 1.6h-.4c-.9 0-1.6.6-1.8 1.4L14 10M22 13l-.8-.3c-.9-.4-1.8.2-2 1-.1.8-.7 1.3-1.5 1.3H17M11 2l.3.8c.4.9-.2 1.8-1 2C9.500 4.900 9 5.600 9 6.300V7"/><path d="M11 13c1.900 1.900 2.800 4.200 2 5-.8.8-3.100-.1-5-2s-2.800-4.200-2-5c.8-.8 3.100.1 5 2z"/></svg><span>Event photos</span></button>
       <button class="tile hidden" id="vaultTile" style="--tone:#0ea37a"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M12 9V7M7 20v1M17 20v1"/></svg><span>Keep for PC</span></button>
     </div>
   </section>
@@ -171,19 +191,26 @@
   <div id="scanhint" class="hint">Open DropWave on your PC first. Your phone and PC must be on the same Wi-Fi.</div>
   <div id="found"></div>
 
+  <h2>No Wi-Fi here?</h2>
+  <button id="noWifi" class="btn soft"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg><span>Scan the PC’s code</span></button>
+  <div id="noWifiHint" class="hint" role="status">The phone joins the PC directly, without internet. On the PC: Connect a phone › No Wi-Fi here.</div>
+
   <h2>Or add by address</h2>
   <form id="addForm" class="row">
     <input id="addr" inputmode="url" placeholder="192.168.1.8:47823" autocomplete="off" />
     <button class="btn soft" style="width:auto" type="submit">Add</button>
   </form>
-  <div class="hint">The address and PIN are shown on the PC under <b>Phone or TV</b>. Different network? With Tailscale, type the PC’s address from there (for example 100.101.102.103). With a USB cable, turn on <b>USB</b> in the PC’s Settings › Phones &amp; TVs, then Scan.</div>
+  <div class="hint">The address and PIN are shown on the PC under Phone or TV.</div>
+  <div class="hint">Different network? With Tailscale, type the PC’s address from there (for example 100.101.102.103). With a USB cable, turn on USB in the PC’s Settings › Phones &amp; TVs, then Scan.</div>
 </div>
 
+<div id="setPage" class="tab set-page hidden" role="dialog" aria-label="Settings"><div id="settingsRoot"></div></div>
+
 <div id="wedSheet" class="sheet hidden"><div>
-  <div style="font-weight:700;font-size:18px;text-align:center">Wedding &amp; function photos</div>
+  <div style="font-weight:700;font-size:18px;text-align:center">Event photos</div>
   <div class="hint" style="text-align:center;margin-top:6px">Guests send their photos and videos in full quality to the host’s PC. No app, no internet.</div>
   <ol class="hint" style="margin:12px 0 0;padding-left:20px;line-height:1.6">
-    <li><b>Hosting?</b> On your PC open DropWave › <b>Wedding photos</b>, name the event and print the table card.</li>
+    <li><b>Hosting?</b> On your PC open DropWave › <b>Event photos</b>, name the event and print the table card.</li>
     <li><b>A guest?</b> Just scan the event’s QR with your camera. Pick photos and videos, tap Send.</li>
   </ol>
   <div class="row" style="margin-top:14px"><button type="button" id="wedClose" class="btn soft">Close</button><button type="button" id="wedScan" class="btn primary">Scan the QR</button></div>
@@ -199,11 +226,16 @@
   </form>
 </div></div>
 
+<script src="flavor.js"></script>
 <script src="translate.js"></script>
 <script src="vault.js"></script>
 <script src="codes.js"></script>
+<script src="guide.js"></script>
+<script src="news.js"></script>
 <script src="exam.js"></script>
 <script src="examui.js"></script>
+<script src="phone.js"></script>
+<script src="settings.js"></script>
 <script>
 (() => {
   const $ = (s) => document.querySelector(s);
@@ -226,7 +258,9 @@
   const PORT = 47823;
   const USB = `http://127.0.0.1:${PORT}`; // a PC with USB on forwards the phone's 127.0.0.1 to itself (adb reverse)
   let pcs = []; try { pcs = JSON.parse(localStorage.getItem('dw_pcs') || '[]'); } catch {}
-  const savePcs = () => localStorage.setItem('dw_pcs', JSON.stringify(pcs));
+  // "ok" (answered just now) is never kept: an old one made the app open a PC that isn't there, come back, and open it again.
+  pcs.forEach((p) => { delete p.ok; });
+  const savePcs = () => localStorage.setItem('dw_pcs', JSON.stringify(pcs, (k, v) => (k === 'ok' ? undefined : v)));
   // Every address a PC answered on (home Wi-Fi, office, Tailscale), newest first, so it is found again anywhere.
   const remember = (pc, base) => { if (base === USB) return; pc.addrs = [base, ...(pc.addrs || []).filter((a) => a !== base)].slice(0, 6); };
   const toast = (t) => { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 3000); };
@@ -263,7 +297,37 @@
     $('#npCardOpen').addEventListener('click', open);
     $('#npCardPlay').addEventListener('click', () => M.control({ action: 'toggle' }).then(show).catch(() => open()));
   })();
-  AppP?.addListener('backButton', () => { if (!$('#pinSheet').classList.contains('hidden')) return closePin(); DW?.minimize(); });
+  // ---------- Settings (no PC needed) ----------
+  const APP = DW && {
+    appInfo: () => (AppP?.getInfo ? AppP.getInfo() : Promise.resolve({})),
+    updateCheck: () => DW.updateCheck(), updateStart: (now) => DW.updateStart({ immediate: !!now }), updateComplete: () => DW.updateComplete(),
+    downloadPublic: (url, name, sha) => DW.download({ url, name, sha: sha || '', public: true }).then((r) => r.id),
+    cancelDownload: (id) => DW.cancelDownload({ id }).catch(() => {}),
+    listSaved: async () => (await DW.listSaved()).files || [],
+    openSaved: (uri) => DW.openSaved({ uri }),
+  };
+  const setOpen = () => !$('#setPage').classList.contains('hidden');
+  const reading = () => setOpen() || !!window.DWNews?.isOpen(); // Settings or "What's new" is open: don't jump to a PC
+  function closeSettings() { $('#setPage').classList.add('hidden'); }
+  function openSettings(page) { $('#setPage').classList.remove('hidden'); ST?.render(page); $('#setPage').scrollTop = 0; }
+  const ST = window.DWSettings?.({
+    APP, toast, offline: true, close: closeSettings, guide: () => showGuide(),
+    name: () => { try { return localStorage.getItem('ld_name') || 'This phone'; } catch { return 'This phone'; } },
+    rename: () => { const n = prompt('Name this device', localStorage.getItem('ld_name') || ''); if (n?.trim()) localStorage.setItem('ld_name', n.trim().slice(0, 40)); },
+    connect: () => { closeSettings(); $('#scan').scrollIntoView({ block: 'center' }); if (!$('#scan').disabled) $('#scan').click(); },
+    onUpdate: (u, hot) => {
+      $('#updNote').classList.toggle('hidden', !hot); $('#setDot').classList.toggle('hidden', !hot);
+      if (!hot) return;
+      $('#updNoteT').textContent = u.status === 'downloaded' ? 'Update downloaded' : `Version ${u.latest} is ready`;
+      $('#updNoteS').textContent = u.status === 'downloaded' ? 'Tap to install' : 'Tap to update DropWave';
+    },
+  });
+  DW?.addListener('download', (e) => window.dwDownload?.(e));
+  DW?.addListener('appUpdate', (e) => window.dwAppUpdate?.(e));
+  $('#setBtn').addEventListener('click', () => openSettings('main'));
+  $('#updNote').addEventListener('click', () => openSettings('updates'));
+
+  AppP?.addListener('backButton', () => { if (document.querySelector('.dwl-sheet.on, .dwl-sheet.open')) return window.DWLook?.close?.(); if (window.DWNews?.isOpen()) return DWNews.close(); if (setOpen() && $('#pinSheet').classList.contains('hidden')) return ST?.back() || closeSettings(); if (!$('#pinSheet').classList.contains('hidden')) return closePin(); DW?.minimize(); });
 
   // GET /api/hello with a timeout; resolves null if nothing answers.
   async function hello(base, key, ms = 1500) {
@@ -437,6 +501,39 @@
     btn.disabled = false; btn.textContent = 'Scan again';
   });
 
+  // No router around: the PC makes its own Wi-Fi and shows a code. Scan it, join, and connect; no PIN to type,
+  // because the code already proves this phone is in front of the PC.
+  const NW = { text: 'Scan the PC’s code', hint: 'The phone joins the PC directly, without internet. On the PC: Connect a phone › No Wi-Fi here.' };
+  let onPcWifi = false; // already joined: the button leaves instead
+  const nwOn = (on) => { onPcWifi = on; nwShow(); if (on) { $('#noWifi span').textContent = 'Leave the PC’s Wi-Fi'; $('#noWifiHint').textContent = 'This app is using the PC’s own Wi-Fi, without internet.'; } };
+  function nwShow(text, hint) { $('#noWifi').disabled = !!text; $('#noWifi span').textContent = text || NW.text; $('#noWifiHint').textContent = hint || NW.hint; }
+  async function directHello(host) {
+    for (let i = 0; i < 8; i++) { const h = await hello(`http://${host}:${PORT}`, null, 2000); if (h) return h; await new Promise((r) => setTimeout(r, 700)); }
+    return null;
+  }
+  $('#noWifi').addEventListener('click', async () => {
+    if (!DW?.pcWifiJoin) return toast('This works in the DropWave app on Android');
+    if (onPcWifi) { await DW.pcWifiLeave().catch(() => {}); return nwOn(false); }
+    let w;
+    nwShow('Connecting…', 'Android may ask to join the PC’s Wi-Fi. Tap Connect.');
+    try { w = await DW.pcWifiJoin({ lang: localStorage.getItem('dw_lang') || 'en' }); } catch (e) { return nwShow('', e?.message === 'cancelled' ? '' : e?.message); }
+    nwShow('Connecting…', 'Joined. Looking for DropWave on the PC…');
+    const base = `http://${w.host}:${PORT}`, h = await directHello(w.host);
+    if (!h) { await DW.pcWifiLeave().catch(() => {}); return nwShow('', 'The phone joined, but DropWave on the PC didn’t answer. Keep DropWave open on the PC and scan again.'); }
+    let pc = pcs.find((p) => p.id === h.pc.id);
+    if (!pc) { pc = { id: h.pc.id, name: h.pc.name, base }; pcs.push(pc); }
+    pc.name = h.pc.name; pc.base = base; remember(pc, base);
+    if (!(await secure(pc, h))) { savePcs(); return nwShow(); }
+    const s = await hello(apiBase(pc), pc.key, 4000);
+    if (!s?.authed) {
+      const r = await fetch(`${apiBase(pc)}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wifi: w.pass }) }).catch(() => null);
+      const j = r?.ok ? await r.json().catch(() => ({})) : {};
+      if (!j.key) { savePcs(); nwShow(); return askPin(pc); }
+      pc.key = j.key;
+    }
+    savePcs(); open(pc);
+  });
+
   // ---------- Vault ----------
   const V = window.DWVault;
   if (V) {
@@ -464,11 +561,28 @@
     catch (e) { toast(e.message || 'Couldn’t save it'); }
   }
 
+  const showGuide = () => window.DWGuide?.open({
+    connect: () => { closeSettings(); $('#scan').scrollIntoView({ block: 'center' }); $('#scan').click(); },
+    goals: [
+      ['phones', '#0ea37a', 'Send files to another phone', 'Phone to phone, without internet', () => { location.href = 'p2p.html'; }],
+      ['tv', '#7a4dff', 'Control the TV', 'TV remote', () => { location.href = 'tv.html'; }],
+      ['cast', '#7a4dff', 'Show photos and videos on the TV', 'Show on TV', () => { location.href = 'cast.html'; }],
+      ['photo', '#d4930b', 'Make a photo fit a form', 'Photo studio', () => $('#examTile').click()],
+      ['scan', '#d4930b', 'Scan a QR or barcode', 'Scan codes', () => window.DWCodes?.open()],
+      ['music', '#6d5dfc', 'Play my music', 'Music', () => { location.href = 'music.html'; }],
+    ],
+  });
+
   // Start: go straight to the last PC if it's reachable and still unlocked.
   (async () => {
     // On an Android TV this app is DropWave TV: ready to show a PC's or phone's screen.
     if ((await DW?.isTv().catch(() => null))?.tv) return location.replace('tvhome.html');
+    // New on this phone: the guide. (Not for someone who already uses it with a PC, or came here to share something.)
+    const fresh = !pcs.length && !window.DWGuide?.seen();
+    if (fresh) ST?.news(true);
+    if (fresh && !scanning) showGuide();
     renderMine();
+    nwOn(!!(await DW?.pcWifiState?.().catch(() => null))?.on); // on a PC's own Wi-Fi: use it, though it has no internet
     const pick = new URLSearchParams(location.search).has('pick');
     await Promise.all(pcs.map(async (pc) => {
       const h = await hello(pc.base);
@@ -511,17 +625,19 @@
     // Open the most recently used PC that answers (the last one may be off while another is on).
     const recent = (a, b) => (b.lastUsed || 0) - (a.lastUsed || 0);
     const ready = pcs.filter((p) => p.ok).sort(recent)[0];
-    if (!pick && !scanning && ready) return open(ready);
+    if (!pick && !scanning && ready && !reading()) return open(ready);
+    if (!fresh && !scanning && !setOpen()) ST?.news();
     // No PC to open: an item shared into the app now goes in the Vault instead of getting lost.
     keepShared();
-    DW?.addListener('shared', keepShared);
+    // (Choosing a PC by hand: something shared now goes to the PC that answers.)
+    DW?.addListener('shared', () => (ready && pick ? open(ready) : keepShared()));
     if (!pcs.length) $('#scan').click();
     // Saved PCs but none reachable (PC restarting, asleep, DropWave closed, or a new IP): keep looking,
     // also while the phone is locked in a pocket, and connect by itself as soon as one is back.
     else if (!pick) watchForPcs();
   })();
 
-  // Looks for the saved PCs every 10 s while this screen is in front, and every 15–60 s in the
+  // Looks for the saved PCs every 3 s while this screen is in front, and every 15–60 s in the
   // background (the background service keeps the app running). Reloads to connect when one answers.
   let watching = false;
   function watchForPcs() {
@@ -530,19 +646,37 @@
     const back = new URLSearchParams(location.search).has('back');
     if (back) DW?.keepAlive({ on: true, text: 'Reconnecting to your PC…' }).catch(() => {});
     let tries = 0;
+    // The PC, if it answers here AND still knows this phone. One that only answers (its PIN was changed, or its
+    // key) gets its green dot and waits for a tap: opening it would only lead straight back to this screen.
+    const ready = async (pc, base) => {
+      const h = await hello(base, null, 1500);
+      if (!h || h.pc.id !== pc.id) { if (base === pc.base && online.delete(pc.id)) renderMine(); return null; }
+      if (!online.has(pc.id)) { online.add(pc.id); renderMine(); }
+      if ((h.tls && pc.fp && pc.fp !== h.tls.fp) || (!h.tls && pc.fp)) return null;
+      const was = { base: pc.base, sbase: pc.sbase };
+      pc.base = base;
+      if (await secure(pc, h)) { const s = await hello(apiBase(pc), pc.key, 3000); if (s?.authed) { if (s.wake) pc.wake = s.wake; return pc; } }
+      Object.assign(pc, was);
+      return null;
+    };
     const tick = async () => {
       const visible = document.visibilityState === 'visible';
-      const busy = !$('#pinSheet').classList.contains('hidden') || $('#scan').disabled || $('#addr') === document.activeElement;
+      const busy = !$('#pinSheet').classList.contains('hidden') || $('#scan').disabled || reading() || $('#addr') === document.activeElement;
       if (!(visible && busy)) {
         tries++;
-        let found = (await Promise.all(pcs.map((pc) => hello(pc.base, null, 1500).then((h) => h?.pc.id === pc.id)))).some(Boolean);
+        let found = (await Promise.all(pcs.map((pc) => ready(pc, pc.base)))).find(Boolean);
         // The PC may have come back with a new address: listen for it on the Wi-Fi too.
-        if (!found && tries % 2 === 0) found = (await discover(2000)).some((f) => pcs.some((p) => p.id === f.id));
-        if (found) return location.reload();
+        if (!found && tries % 2 === 0) for (const f of await discover(2000)) {
+          const pc = pcs.find((p) => p.id === f.id);
+          if (pc && (found = await ready(pc, f.base))) break;
+        }
+        if (found && !(visible && reading())) return open(found); // (reading Settings: after it is closed)
       }
-      setTimeout(tick, visible ? 10000 : Math.min(60000, 15000 * Math.ceil(tries / 4) || 15000));
+      setTimeout(tick, visible ? 3000 : Math.min(60000, 15000 * Math.ceil(tries / 4) || 15000));
     };
-    setTimeout(tick, document.visibilityState === 'visible' ? 10000 : 15000);
+    setTimeout(tick, document.visibilityState === 'visible' ? 2000 : 15000);
+    // The phone was just picked up: look at once instead of at the next slow turn.
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') for (const pc of pcs) ready(pc, pc.base).then((p) => { if (p && !reading()) open(p); }); });
   }
 })();
 </script>

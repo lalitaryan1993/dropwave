@@ -1,4 +1,4 @@
-// Small helpers shared by the QR tools (Print shop, Wedding photos): QR pictures, HTML escaping, a
+// Small helpers shared by the QR tools (Print shop, Event photos): QR pictures, HTML escaping, a
 // Wi-Fi password, and turning an HTML page into a PNG (posters) off screen.
 const { BrowserWindow } = require('electron');
 const crypto = require('node:crypto');

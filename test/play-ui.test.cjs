@@ -39,7 +39,8 @@ if (process.versions.electron) {
           const js = (code) => { step(code.slice(0, 60)); return win.webContents.executeJavaScript(code, true); };
           const shot = async (name) => {
             if (!shots) return;
-            const img = await win.webContents.capturePage();
+            let img; for (let i = 0; !img && i < 5; i++) { img = await win.webContents.capturePage().catch(() => null); if (!img) await wait(500); }
+            if (!img) return step('no picture of ' + name);
             fs.writeFileSync(path.join(shots, `${flavor}-${name}-${scheme}.png`), img.toPNG());
           };
           nativeTheme.themeSource = scheme; // prefers-color-scheme for the page
@@ -91,6 +92,8 @@ if (process.versions.electron) {
 
           // Privacy tab.
           await js('document.querySelector(\'#tabbar button[data-go="privacy"]\').click(); 0');
+          await wait(400);
+          await js('document.querySelector(\'.st-row[data-row="privacy"]\').click(); 0');
           await wait(600);
           r.privacyRows = await js('[...document.querySelectorAll("#slotPrivacy .prow-h b")].map((b) => b.textContent.trim())');
           r.shareSms = await js('!!document.querySelector(\'#slotPrivacy [data-share="sms"]\')');
@@ -109,6 +112,65 @@ if (process.versions.electron) {
           r.giveApp = await js('(() => { const t = document.querySelector(\'.tile[data-add="dropwave"]\'); return !!t && getComputedStyle(t).display !== "none"; })()');
           r.tiles = await js('[...document.querySelectorAll(".tile")].filter((t) => getComputedStyle(t).display !== "none").length');
           await shot('p2p');
+
+          // The start screen, no PC connected: Settings is there too, and says when a new version is out.
+          await win.loadURL(`${base}/index.html?flavor=${flavor}&newver=1`);
+          await wait(1500);
+          const see = (sel) => js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); return !!e && e.getClientRects().length > 0; })()`);
+          const s = (r.start = {});
+          s.note = await js('document.querySelector("#updNote").innerText'); s.dot = await see('#setDot');
+          await shot('start');
+          await js('document.querySelector("#setBtn").click(); 0'); await wait(1000);
+          s.rows = await js('[...document.querySelectorAll("#settingsRoot .st-row")].map((b) => b.dataset.row)');
+          s.who = await js('document.querySelector(".st-me").innerText');
+          for (let i = 0; i < 20 && s.solid !== '1 0'; i++) { // the opening animation ends (slower on a busy PC)
+            s.solid = await js('getComputedStyle(document.querySelector("#setPage")).opacity + " " + document.querySelector("#setPage").getAnimations().length'); await wait(250);
+          }
+          if (shots) { await win.webContents.capturePage().catch(() => {}); await wait(600); } // the first picture of a hidden window is an old frame
+          await shot('start-settings');
+          await js('document.querySelector(\'[data-row="privacy"]\').click(); 0'); await wait(600);
+          s.privacy = await js('document.querySelectorAll("#slotPrivacy [data-share]").length');
+          s.wide = await js('(() => { const p = document.querySelector("#setPage"); return p.scrollWidth > p.clientWidth + 1; })()');
+          await shot('start-privacy');
+          await js('document.querySelector(\'#slotPrivacy [data-share="clip"]\').click(); 0'); await wait(300);
+          s.saved = await js('JSON.parse(localStorage.getItem("dw_share")).clip');
+          await js('document.querySelector(\'[data-act="back"]\').click(); document.querySelector(\'[data-row="files"]\').click(); 0'); await wait(400);
+          s.files = await js('[...document.querySelectorAll("[data-file] b")].map((b) => b.textContent)');
+          await shot('start-files');
+          await js('document.querySelector(\'[data-act="back"]\').click(); document.querySelector(\'[data-row="lang"]\').click(); document.querySelector(\'[data-lang="hi"]\').click(); document.querySelector(\'[data-act="back"]\').click(); 0'); await wait(700);
+          s.hindi = await js('document.querySelector("#settingsRoot").innerText');
+          await shot('start-settings-hindi');
+          await js('document.querySelector(\'[data-act="back"]\').click(); 0'); await wait(300);
+          s.closed = !(await see('#setPage')); s.noteHindi = await js('document.querySelector(".wrap").innerText');
+          await shot('start-hindi');
+          await js('document.querySelector("#updNote").click(); 0'); await wait(400);
+          s.updates = await see('[data-act="go"]');
+
+          // "What's new": once after an update, again from Settings, and never on a new phone.
+          const n = (r.news = {});
+          const card = () => js('(document.querySelector(".dwn-c") || {}).innerText || ""');
+          for (const [k, page] of [['start', 'index.html'], ['pc', 'client.html']]) {
+            await js('localStorage.removeItem("dw_news"); localStorage.setItem("dw_lang", "en"); 0');
+            await win.loadURL(`${base}/${page}?flavor=${flavor}&news=1`); await wait(1500);
+            for (let i = 0; i < 24 && !(await card()); i++) await wait(250);
+            n[k] = await card(); await wait(700);
+            if (shots) { await win.webContents.capturePage().catch(() => {}); await wait(600); }
+            n[k + 'Fits'] = await js('(() => { const c = document.querySelector(".dwn-c").getBoundingClientRect(); return c.top > 0 && c.right <= innerWidth + 1 && [...document.querySelectorAll(".dwn small")].every((e) => e.scrollWidth <= e.clientWidth + 1); })()');
+            await shot(k + '-news');
+            await js('window.DWTranslate.set("hi"); 0'); await wait(300);
+            n[k + 'Hindi'] = await card(); await shot(k + '-news-hindi');
+            await js('window.DWTranslate.set("en"); document.querySelector(".dwn button").click(); 0'); await wait(200);
+            await win.loadURL(`${base}/${page}?flavor=${flavor}&news=1`); await wait(4500);
+            n[k + 'Again'] = await card();
+          }
+          await win.loadURL(`${base}/index.html?flavor=${flavor}&news=1`); await wait(1500);
+          await js('document.querySelector("#setBtn").click(); 0'); await wait(500);
+          await js('document.querySelector(\'[data-row="news"]\').click(); 0'); await wait(400);
+          n.fromSettings = await card();
+          await js('localStorage.clear(); 0');
+          await win.loadURL(`${base}/index.html?flavor=${flavor}&news=1&fresh=1`); await wait(3000);
+          n.fresh = [await card(), await js('!!document.querySelector(".dwgd")'), await js('localStorage.getItem("dw_news")')];
+          await js('localStorage.clear(); 0');
           win.destroy();
         }
       }
@@ -126,21 +188,24 @@ if (process.versions.electron) {
   // A stand-in for the native plugin (Capacitor.Plugins.DropWave): every call answers with demo data.
   const STUB = `(() => {
     const flavor = new URLSearchParams(location.search).get('flavor') || 'full';
-    localStorage.setItem('dw_pcs', JSON.stringify([{ id: 'pc1', name: 'Living room PC', base: location.origin + '/no-pc' }]));
+    const q = new URLSearchParams(location.search);
+    if (!q.has('news')) localStorage.setItem('dw_news', '99.0.0'); // "What's new" has its own part below
+    if (!q.has('fresh')) localStorage.setItem('dw_pcs', JSON.stringify([{ id: 'pc1', name: 'Living room PC', base: location.origin + '/no-pc' }]));
     localStorage.setItem('dw_current', 'pc1');
     localStorage.setItem('dw_oem_ok', '1');
     const access = { notifPost: 'all', notifAccess: true, photos: 'all', calls: 'none', sms: 'none', contacts: 'all', mic: 'all', camera: 'none',
       files: 'none', control: false, battery: 'all', usage: 'none', canRevoke: true, controlBankingOff: true, controlAutoOff: false, edition: flavor };
     const status = { battery: 82, charging: false, model: 'Demo Phone 5G', android: '14', volume: 7, volumeMax: 15, muted: false, notifAccess: true,
       photosAccess: 'all', callsAccess: 'none', smsAccess: 'none', filesAccess: 'none', controlAccess: false, unrestricted: true, maker: 'other', edition: flavor };
-    const known = { accessState: access, phoneStatus: status, p2pCheck: { missing: null, photos: 'all', contacts: true, name: 'Demo Phone' },
+    if (new URLSearchParams(location.search).has('newver')) localStorage.setItem('dw_upd', JSON.stringify({ at: Date.now(), latest: '9.9.0', available: true, url: 'http://x/y.apk' }));
+    const known = { listSaved: { files: [{ uri: 'content://1', name: 'Bill March.pdf', size: 248000, type: 'application/pdf', at: 1760000000000 }, { uri: 'content://2', name: 'Trip video.mp4', size: 98000000, type: 'video/mp4', at: 1759000000000 }] }, accessState: access, phoneStatus: status, p2pCheck: { missing: null, photos: 'all', contacts: true, name: 'Demo Phone' },
       p2pInfo: { items: [], running: false }, isTv: { tv: false }, takeShared: { files: [], text: '' }, localIps: { ips: [] } };
     const DropWave = new Proxy({}, { get: (_t, k) => {
       if (k === 'addListener') return () => Promise.resolve({ remove() {} });
       if (k === 'then') return undefined;
       return () => Promise.resolve(known[k] || {});
     } });
-    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { DropWave, App: { addListener: () => Promise.resolve({ remove() {} }) } } };
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { DropWave, App: { getInfo: () => Promise.resolve({ version: '1.17.1', build: '11701' }), addListener: () => Promise.resolve({ remove() {} }) } } };
   })();`;
 
   const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -167,7 +232,7 @@ if (process.versions.electron) {
     delete env.ELECTRON_RUN_AS_NODE;
     const child = spawn(electron, [__filename], { env, stdio: ['ignore', 'pipe', 'pipe'] });
     let o = '', err = '';
-    const timer = setTimeout(() => { child.kill(); reject(new Error('play UI test timed out at ' + (o.match(/STEP:.*/g) || []).slice(-2).join(' / '))); }, 120000);
+    const timer = setTimeout(() => { child.kill(); reject(new Error('play UI test timed out at ' + (o.match(/STEP:.*/g) || []).slice(-2).join(' / '))); }, 570000);
     child.stdout.on('data', (d) => { o += d; });
     child.stderr.on('data', (d) => { err += d; });
     child.on('close', (code) => {
@@ -215,12 +280,23 @@ if (process.versions.electron) {
       check(!p.overflow, 'nothing overflows sideways on a 412px phone');
       check(!p.giveApp && p.tiles === 5, 'phone to phone has no "Give the app" tile');
       for (const [b, x] of [['GitHub', f], ['Play', p]]) {
+        const s = x.start, no = s.hindi.split('\n').filter((t) => /[A-Za-z]{4}/.test(t.replace(/DropWave|Download|GitHub|Google Play|English|Wi-Fi|Aurora/g, '')));
+        const no2 = s.noteHindi.split('\n').filter((t) => /[A-Za-z]{4}/.test(t.replace(/DropWave|Wi-Fi|Living room PC|127.0.0.1.*|Tailscale/g, '')));
+        check(/9\.9\.0/.test(s.note) && s.dot && s.updates, `${b} build, no PC: the start screen says a new version is out and leads to it`);
+        check(['updates', 'privacy', 'look', 'lang', 'pc', 'files', 'guide', 'about'].every((k) => s.rows.includes(k)) && /Not connected/.test(s.who), `${b} build, no PC: Settings has every row`);
+        check(s.privacy > 8 && s.saved === false && !s.wide && s.solid === '1 0' && s.files.length === 2 && s.closed, `${b} build, no PC: sharing switches work, received files are listed, nothing overflows, it closes (${[s.privacy, s.saved, s.wide, s.solid, s.files.length, s.closed]})`);
+        const w = x.news, left = (w.startHindi + '\n' + w.pcHindi).split('\n').filter((t) => /[A-Za-z]{4}/.test(t.replace(/Wi-Fi/g, '')));
+        check(/What’s new/.test(w.start) && /1\.17\.1/.test(w.start) && w.start === w.pc && w.startFits && w.pcFits, `${b} build: "What's new" opens after an update, with a PC and without`);
+        check(!w.startAgain && !w.pcAgain && w.fromSettings === w.start, `${b} build: "What's new" shows once, and again from Settings`);
+        check(!w.fresh[0] && w.fresh[1] && w.fresh[2] === '1.17.1', `${b} build: a new phone gets the guide, not "What's new" (${w.fresh})`);
+        check(!left.length, `${b} build: "What's new" is all in Hindi${left.length ? ': ' + left.join(' | ') : ''}`);
+        check(!no.length && !no2.length, `${b} build, no PC: Settings and the start screen are all in Hindi${no.length + no2.length ? ': ' + [...no, ...no2].join(' | ') : ''}`);
         check(x.gharTiles && x.gharPhrases === 12 && x.gharLists === 3 && !x.gharOverflow && x.gharClosed, `${b} build: Family intercom (12 phrases) and family board (3 lists) open and close, nothing overflows`);
         check(x.hisabOpen && !x.hisabOverflow, `${b} build: Daily register opens (no services yet: the start cards), nothing overflows`);
         check(x.billsTile && x.billsOpen && !x.billsOverflow && x.billsClosed, `${b} build: Bills and recharges opens (no bills yet: the start cards), nothing overflows, and closes`);
       }
     }
-    const errs = res.consoleErrors.filter((e) => !/no-pc|Failed to load resource|net::/.test(e));
+    const errs = res.consoleErrors.filter((e) => !/no-pc|Failed to load resource|net::|127\.0\.0\.1:47823/.test(e));
     check(errs.length === 0, `no page errors${errs.length ? ': ' + errs.join(' | ') : ''}`);
     console.log('\nAll Play build UI checks passed');
   })().catch((e) => {

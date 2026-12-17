@@ -38,6 +38,7 @@ jobs:
         run: |
           npm run vcam
           npm run kvm
+          npm run splash
 
       - run: npm test
 
@@ -77,7 +78,9 @@ jobs:
           Move-Item release/win-unpacked-signed release/win-unpacked
 
       - name: Build the installer
-        run: npx electron-builder --win nsis --prepackaged release/win-unpacked --publish never
+        run: |
+          npx electron-builder --win nsis --prepackaged release/win-unpacked --publish never
+          node scripts/build-setup.cjs
 
       - name: Upload the installer for signing
         if: env.SIGN == 'true'

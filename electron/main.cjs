@@ -11,6 +11,9 @@ const { spawn } = require('node:child_process');
 const QRCode = require('qrcode');
 const { Engine, localIPv4s, collectFiles, DEFAULT_TCP_PORT } = require('./engine.cjs');
 const { WebShare, DEFAULT_WEB_PORT } = require('./webshare.cjs');
+const { createOwnWifi, newWifi, PREFIX: OWN_PREFIX } = require('./ownwifi.cjs');
+const { wifiQrText, stop: stopHotspot } = require('./hotspot.cjs');
+const { createMonitor, clean: cleanMonitor } = require('./monitor.cjs');
 const { loadOrCreate: loadOrCreateTls } = require('./tls.cjs');
 const { RemoteInput } = require('./input.cjs');
 const { PhoneHub } = require('./phone.cjs');
@@ -45,6 +48,24 @@ if (!PROFILE && !app.requestSingleInstanceLock()) {
   app.quit();
   process.exit(0);
 }
+// ---- start screen (native/splash) ----
+// Up at once; DropWave's own window needs Chromium's helper processes first, and where an antivirus checks
+// each of them that takes many seconds with nothing to see.
+let splash = null;
+function endSplash() { try { splash?.stdin.end(); } catch { /* gone already */ } splash = null; }
+if (process.platform === 'win32' && !START_HIDDEN) {
+  const exe = app.isPackaged ? path.join(process.resourcesPath, 'splash', 'DropWaveStart.exe') : path.join(__dirname, '..', 'build', 'splash', 'DropWaveStart.exe');
+  if (fs.existsSync(exe)) {
+    let dark = nativeTheme.shouldUseDarkColors;
+    try { const t = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'settings.json'), 'utf8')).theme; if (t === 'dark' || t === 'light') dark = t === 'dark'; } catch { /* first start */ }
+    try {
+      splash = spawn(exe, [dark ? 'dark' : 'light'], { stdio: ['pipe', 'ignore', 'ignore'] });
+      splash.on('error', () => { splash = null; });
+      splash.stdin.on('error', () => {});
+    } catch { splash = null; }
+  }
+}
+
 // Only the installed app has a Start-menu shortcut with this ID. Setting it in dev makes the
 // taskbar fall back to electron.exe's icon instead of the DropWave window icon.
 if (app.isPackaged) app.setAppUserModelId('com.dropwave.app');
@@ -97,6 +118,8 @@ function defaultSettings() {
     accent: 'wave', // colour theme: wave, ocean, sunset, forest, graphite
     style: 'aurora', // look: aurora, frost (Windows Mica), petal, ink, dots
     language: 'en', // en | hi
+    newsSeen: '', // the version whose "What's new" was shown last
+    guideDone: false, // the first-time guide was shown (or DropWave was already in use before there was one)
     usb: false, // connect the phone over a USB cable too (needs adb + USB debugging)
     otpAutoCopy: true, // a new one-time code from the phone is copied here, and cleared after a minute
     clipSync: true, // copy on the phone, paste on the PC (and back) with the Android app
@@ -111,8 +134,8 @@ function defaultSettings() {
     printWifiMode: 'router', // Print shop: 'router' (the shop's Wi-Fi) or 'own' (this PC's Mobile hotspot)
     printWifiSsid: '', printWifiPass: '', // Print shop: this PC's own Wi-Fi name and password
     printPosterHost: '', // Print shop: the address printed on the last saved poster
-    collectWifiMode: 'router', // Wedding photos: 'router' (the venue's Wi-Fi) or 'own' (this PC's Mobile hotspot)
-    collectWifiSsid: '', collectWifiPass: '', // Wedding photos: this PC's own Wi-Fi name and password
+    collectWifiMode: 'router', // Event photos: 'router' (the venue's Wi-Fi) or 'own' (this PC's Mobile hotspot)
+    collectWifiSsid: '', collectWifiPass: '', // Event photos: this PC's own Wi-Fi name and password
   };
 }
 
@@ -127,9 +150,50 @@ function webInfo() {
   return { enabled: settings.webEnabled && !!web, error: webError, port, pin: settings.webPin, urls, primary: urls[0] || null };
 }
 
+// ---- this PC's own Wi-Fi: phone and PC with no router ----
+const ownWifi = createOwnWifi({
+  exe: app.isPackaged ? path.join(process.resourcesPath, 'ownwifi', 'DropWaveWifi.exe') : path.join(__dirname, '..', 'build', 'ownwifi', 'DropWaveWifi.exe'),
+  // The same name and password every time, so a phone that joined once knows it.
+  wifi: () => { if (!settings.ownWifi?.pass) { settings.ownWifi = newWifi(); save('settings.json', settings); } return settings.ownWifi; },
+  clients: () => (web ? web.clientList().filter((c) => String(c.ip || c.address || '').replace('::ffff:', '').startsWith(OWN_PREFIX)).length : 0),
+  onChange: async () => push('ownwifi', await ownWifiState()),
+});
+let ownQr = { key: '' };
+async function ownWifiState() {
+  const s = ownWifi.state();
+  if (!s.on) return s;
+  const link = `http://${s.ip}:${webInfo().port}/?k=${settings.webPin}`, key = s.ssid + s.pass + link;
+  if (ownQr.key !== key) {
+    const qr = (t) => QRCode.toDataURL(t, { margin: 1, width: 360, errorCorrectionLevel: 'M', color: { dark: '#0b0d14', light: '#ffffff' } });
+    ownQr = { key, qrWifi: await qr(wifiQrText(s.ssid, s.pass)), qrLink: await qr(link) };
+  }
+  return { ...s, qrWifi: ownQr.qrWifi, qrLink: ownQr.qrLink };
+}
+
+// The floating PC monitor (RAM, network speed, which app uses what).
+const appDark = () => settings.theme === 'dark' || (settings.theme === 'system' && nativeTheme.shouldUseDarkColors);
+let monitor = null;
+function setupMonitor() {
+  monitor = createMonitor({
+    electron: require('electron'),
+    exe: app.isPackaged ? path.join(process.resourcesPath, 'monitor', 'DropWaveMonitor.exe') : path.join(__dirname, '..', 'build', 'monitor', 'DropWaveMonitor.exe'),
+    get: () => settings.monitor,
+    set: (c) => { settings.monitor = c; save('settings.json', settings); },
+    language: () => settings.language || 'en', dark: appDark,
+    openSettings: () => { showWindow(); push('open-view', 'monitor'); },
+  });
+  monitor.register();
+  ipcMain.handle('monitor:set', (_e, patch) => {
+    const c = monitor.apply(patch && typeof patch === 'object' ? patch : {});
+    push('state', publicState());
+    trayMenu();
+    return c;
+  });
+}
+
 const publicState = () => ({
   // Never hand the private identity key (or the key store) to the UI.
-  settings: (({ identityKey: _k, knownKeys: _kk, ...rest }) => rest)(settings),
+  settings: (({ identityKey: _k, knownKeys: _kk, ownWifi: _w, ...rest }) => ({ ...rest, monitor: cleanMonitor(rest.monitor) }))(settings),
   me: {
     id: settings.deviceId, name: settings.deviceName, ips: localIPv4s().map((i) => i.address), port: engine?.port,
     platform: process.platform, fingerprint: engine?.fingerprint, mica: canMica(),
@@ -215,7 +279,8 @@ function createWindow() {
   else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
 
   if (c.mica) { try { win.setBackgroundMaterial('mica'); } catch {} }
-  win.once('ready-to-show', () => { if (!START_HIDDEN || pendingSend) win.show(); });
+  win.once('ready-to-show', () => { if (!START_HIDDEN || pendingSend) win.show(); endSplash(); });
+  win.webContents.once('did-fail-load', endSplash);
 
   // Dev-only: save window screenshots for visual checks.
   if (process.env.DROPWAVE_SHOT_DIR) {
@@ -246,6 +311,27 @@ function openPlayer(src, name, local) {
   p.loadFile(path.join(__dirname, 'player.html'), { query: { src, name, local: local ? '1' : '0' } });
   p.webContents.on('will-navigate', (e) => e.preventDefault());
   p.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+}
+
+// ---- received files: one floating window, beside DropWave and not over all of it ----
+let viewerWin = null, viewerNow = null;
+function openViewerWindow(v) {
+  viewerNow = v;
+  if (viewerWin && !viewerWin.isDestroyed()) { viewerWin.webContents.send('viewer', v); if (viewerWin.isMinimized()) viewerWin.restore(); viewerWin.show(); viewerWin.focus(); return; }
+  const { screen } = require('electron');
+  const a = (win && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay()).workArea;
+  const width = Math.min(settings.viewerSize?.width || 760, a.width - 40), height = Math.min(settings.viewerSize?.height || 560, a.height - 40);
+  const w = viewerWin = new BrowserWindow({
+    width, height, x: a.x + a.width - width - 28, y: a.y + a.height - height - 28, minWidth: 420, minHeight: 320,
+    backgroundColor: '#0b0d14', title: 'DropWave Hub', icon: iconPath(), autoHideMenuBar: true,
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#0b0d14', symbolColor: '#e6e8f0', height: 44 },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: false },
+  });
+  if (DEV_URL) w.loadURL(`${DEV_URL}#viewer=1`); else w.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { hash: 'viewer=1' });
+  w.webContents.on('will-navigate', (e) => e.preventDefault());
+  w.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  w.on('close', () => { if (!w.isMaximized() && !w.isFullScreen()) { const b = w.getNormalBounds(); settings.viewerSize = { width: b.width, height: b.height }; save('settings.json', settings); } });
+  w.on('closed', () => { if (viewerWin === w) viewerWin = null; });
 }
 
 // ---- phone screen windows (one per phone) ----
@@ -502,13 +588,18 @@ function createTray() {
   const img = p ? nativeImage.createFromPath(p).resize({ width: 16, height: 16, quality: 'best' }) : nativeImage.createEmpty();
   tray = new Tray(img);
   tray.setToolTip('DropWave Hub');
-  tray.setContextMenu(Menu.buildFromTemplate([
+  trayMenu();
+  tray.on('click', showWindow);
+}
+
+function trayMenu() {
+  tray?.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open DropWave Hub', click: showWindow },
     { label: 'Open received files', click: () => { fs.mkdirSync(settings.saveDir, { recursive: true }); shell.openPath(settings.saveDir); } },
+    { label: 'PC monitor', type: 'checkbox', checked: !!monitor?.config().on, click: () => { monitor.apply({ on: !monitor.config().on }); push('state', publicState()); trayMenu(); } },
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } },
   ]));
-  tray.on('click', showWindow);
 }
 
 function notify(title, body, onClick) {
@@ -596,6 +687,23 @@ function handleRtc({ from, msg }) {
   push('rtc', { from, msg });
 }
 
+// The phone's Transfers list: files it sent here. Only its own, only ones this PC remembers. It can open
+// pictures, music, documents and the like; never programs or scripts.
+const PHONE_OPENS = /\.(jpe?g|png|gif|webp|bmp|heic|heif|avif|tiff?|mp4|m4v|mov|mkv|webm|avi|3gp|mp3|m4a|aac|wav|flac|ogg|opus|pdf|txt|csv|docx|xlsx|pptx|odt|ods|odp|epub)$/i;
+async function sentAction(from, { id, i, what }) {
+  const t = history.items.find((h) => h.id === id && h.direction === 'in' && h.status === 'completed' && h.from?.id === from.id);
+  if (!t) return { ok: false, status: 404, error: 'The PC no longer remembers this transfer.' };
+  const p = t.paths?.[i] || t.savedTo?.[i];
+  if (!p || !fs.existsSync(p)) return { ok: false, status: 404, error: 'This file was moved or deleted on the PC.' };
+  const canOpen = PHONE_OPENS.test(p) && fs.statSync(p).isFile();
+  if (what === 'where') return { ok: true, path: t.paths?.length > 1 ? path.dirname(p) : p, canOpen };
+  if (what === 'folder') { shell.showItemInFolder(p); return { ok: true }; }
+  if (what !== 'open') return { ok: false, error: 'Unknown action' };
+  if (!canOpen) return { ok: false, error: 'This kind of file can only be opened on the PC itself.' };
+  const err = await shell.openPath(p);
+  return err ? { ok: false, error: err } : { ok: true };
+}
+
 function handleTransfer(t) {
   const finished = ['completed', 'failed', 'rejected', 'cancelled'].includes(t.status);
   if (t.direction === 'out' && resend.has(t.id)) t = { ...t, canRetry: true };
@@ -662,13 +770,15 @@ async function startWeb() {
     tls: webTls(),
     decide: askUser,
     lanIp: () => localIPv4s()[0]?.address,
+    ownWifi: () => ownWifi.state(),
     remote: (from, ev) => phoneHub.remote(from, ev),
+    sentAction,
     dropInbox: (token, cid) => printShop?.inbox(token, cid) || [],
     dropGot: (token, cid, id) => printShop?.got(token, cid, id),
     dropPrepare: (token, o) => collector ? collector.prepare(token, o) : Promise.reject(Object.assign(new Error('Not ready'), { status: 503 })),
     dropFile: (token, f) => collector?.onFile(token, f) || { dup: false },
   });
-  w.on('clients', (list) => { push('peers', allPeers()); phoneHub.sync(list); vaultSoon(); });
+  w.on('clients', (list) => { push('peers', allPeers()); if (ownWifi.state().on) ownWifi.changed(); phoneHub.sync(list); vaultSoon(); });
   w.on('phone', (m) => (m.type === 'sign' ? exam?.gotSign(m) : m.type === 'ghar' ? ghar?.onPhone(m) : m.type === 'hisab' ? hisab?.onPhone(m) : m.type === 'bills' ? bills?.onPhone(m) : phoneHub.handle(m)));
   w.on('transfer', handleTransfer);
   w.on('text', handleText);
@@ -784,7 +894,7 @@ function registerIpc() {
   ipcMain.handle('state', () => publicState());
 
   ipcMain.handle('settings:update', async (_e, patch) => {
-    const allowed = ['deviceName', 'theme', 'autoStart', 'closeToTray', 'notifications', 'autoAcceptTrusted', 'trusted', 'webEnabled', 'clipSync', 'phoneNotifs', 'accent', 'style', 'language', 'usb', 'otpAutoCopy', 'batteryFull', 'batteryLow', 'printKeepDays'];
+    const allowed = ['deviceName', 'theme', 'autoStart', 'closeToTray', 'notifications', 'autoAcceptTrusted', 'trusted', 'webEnabled', 'clipSync', 'phoneNotifs', 'accent', 'style', 'language', 'usb', 'otpAutoCopy', 'batteryFull', 'batteryLow', 'printKeepDays', 'guideDone', 'newsSeen'];
     if ('trusted' in patch) {
       // Removing a trusted device also forgets its pinned identity (e.g. after a reinstall).
       const keep = new Set((patch.trusted || []).map((d) => d.id));
@@ -804,6 +914,7 @@ function registerIpc() {
     if ('webEnabled' in patch) { if (settings.webEnabled) await startWeb(); else await stopWeb(); }
     if ('usb' in patch) { if (settings.usb) usb.start(); else await usb.stop(); }
     save('settings.json', settings);
+    if ('language' in patch || 'theme' in patch) monitor?.refresh();
     push('state', publicState());
     return publicState();
   });
@@ -1233,9 +1344,16 @@ function registerIpc() {
     return newId;
   });
 
+  ipcMain.handle('ownwifi', async (_e, what) => {
+    if (what === 'start' || what === 'replace') {
+      if (!settings.webEnabled || !web) return { ...ownWifi.state(), error: webError || 'Phone & TV access is turned off. Turn it on in Settings first.' };
+      await (what === 'replace' ? ownWifi.replace(stopHotspot) : ownWifi.start());
+    } else if (what === 'stop') ownWifi.stop();
+    return ownWifiState();
+  });
   ipcMain.handle('web:qr', async () => {
-    const info = webInfo();
-    if (!info.primary) return { ...info, qr: null };
+    const info = { ...webInfo(), offline: !localIPv4s().some((i) => !i.virtual && !i.address.startsWith(OWN_PREFIX)) };
+    if (!info.primary || info.offline) return { ...info, primary: null, urls: [], qr: null }; // only WSL / virtual addresses: a phone can't open those
     const qr = await QRCode.toDataURL(`${info.primary}/?k=${settings.webPin}`, { margin: 1, width: 360, errorCorrectionLevel: 'M', color: { dark: '#0b0d14', light: '#ffffff' } });
     return { ...info, qr };
   });
@@ -1267,6 +1385,9 @@ function registerIpc() {
 
   // Received files still on disk (newest first), with a dwfile:// url the viewer can read.
   ipcMain.handle('received:list', () => received.listReceived(history.items).map((r) => ({ ...r, url: received.fileUrl(r.path) })));
+  ipcMain.handle('viewer:open', (_e, v) => { if (Array.isArray(v?.items) && v.items.length) openViewerWindow({ items: v.items, index: Number(v.index) || 0 }); });
+  ipcMain.handle('viewer:get', () => viewerNow);
+  ipcMain.handle('viewer:pin', (e, on) => { const w = BrowserWindow.fromWebContents(e.sender); if (w !== viewerWin) return false; w.setAlwaysOnTop(!!on); return w.isAlwaysOnTop(); });
   ipcMain.handle('history:clear', () => { history.items = []; save('history.json', history); return []; });
 
   ipcMain.handle('shell:open', (_e, p) => {
@@ -1376,6 +1497,8 @@ app.whenReady().then(async () => {
   });
   const firstRun = !fs.existsSync(dataFile('settings.json'));
   settings = load('settings.json', defaultSettings());
+  if (!firstRun && !Object.hasOwn(load('settings.json', {}), 'guideDone')) settings.guideDone = true;
+  if (firstRun) settings.newsSeen = app.getVersion(); // a new install: nothing is "new" yet
   // Test profiles get a distinguishable default name, but never override a name the user chose.
   if (firstRun && PROFILE) settings.deviceName = `${os.hostname()} (${PROFILE})`;
   // Always write back, so settings added in a newer version (e.g. the identity key) persist.
@@ -1387,7 +1510,7 @@ app.whenReady().then(async () => {
   try { vault = JSON.parse(fs.readFileSync(dataFile('vault.json'), 'utf8')); } catch { vault = []; }
   vault = (Array.isArray(vault) ? vault : Object.values(vault)).filter((x) => x && x.peer?.id && Date.now() - x.at < VAULT_KEEP);
   nativeTheme.themeSource = settings.theme;
-  nativeTheme.on('updated', () => { applyTheme(); push('state', publicState()); });
+  nativeTheme.on('updated', () => { applyTheme(); monitor?.refresh(); push('state', publicState()); });
 
   if (!settings.webPin) { settings.webPin = newPin(); save('settings.json', settings); }
   phoneHub = new PhoneHub({
@@ -1413,16 +1536,17 @@ app.whenReady().then(async () => {
     battery: pcBattery,
   });
   phoneHub.start();
+  const directWifi = () => { const s = ownWifi.state(); return s.on || s.busy; };
   printShop = setupPrintShop({
     load, save, web: () => web, settings: () => settings,
     saveSettings: (patch) => { Object.assign(settings, patch); save('settings.json', settings); },
-    push, notify, openDocs, iconPath, lan: localIPv4s,
+    push, notify, openDocs, iconPath, lan: localIPv4s, directWifi,
   });
   printShop.register();
   collector = setupCollector({
     load, save, web: () => web, settings: () => settings,
     saveSettings: (patch) => { Object.assign(settings, patch); save('settings.json', settings); },
-    push, notify, iconPath, lan: localIPv4s,
+    push, notify, iconPath, lan: localIPv4s, directWifi,
   });
   collector.register();
   exam = setupExam({ web: () => web, push, settings: () => settings });
@@ -1450,16 +1574,19 @@ app.whenReady().then(async () => {
   if (startupSend.length) pendingSend = startupSend; // picked up by the UI via send:pending
   createWindow();
   initUpdater();
+  setupMonitor();
   createTray();
+  monitor.begin();
 });
 
-app.on('before-quit', () => { quitting = true; vcamStop(); controlOn = false; remoteInput.stop(); phoneHub?.stop(); usb?.stop(); ghar?.stop(); });
+app.on('before-quit', () => { quitting = true; ownWifi.stop(); monitor?.stop(); vcamStop(); controlOn = false; remoteInput.stop(); phoneHub?.stop(); usb?.stop(); ghar?.stop(); });
 app.on('will-quit', (e) => {
   if (engine || web) {
     e.preventDefault();
     const eng = engine, w = web;
     engine = null; web = null;
-    Promise.allSettled([eng?.stop(), w?.stop()]).finally(() => app.exit(0));
+    // Never wait long: an update can only install once DropWave is gone.
+    Promise.race([Promise.allSettled([eng?.stop(), w?.stop()]), new Promise((r) => setTimeout(r, 2500))]).finally(() => app.exit(0));
   }
 });
 app.on('window-all-closed', () => { /* keep running in tray */ });

@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>DropWave feature graphic</title>
+<style>
+@font-face { font-family:'Jakarta'; src:url('/fonts/jakarta.woff2') format('woff2'); font-weight:200 800; }
+* { box-sizing:border-box; margin:0; }
+html, body { width:1024px; height:500px; overflow:hidden; background:#0b0f1f; }
+body { position:relative; font-family:'Jakarta', system-ui, sans-serif; color:#fff;
+  background:radial-gradient(520px 380px at 82% 38%, rgba(109,93,252,.42), transparent 70%), radial-gradient(420px 320px at 8% 100%, rgba(25,181,216,.22), transparent 70%), linear-gradient(135deg,#0d1226,#0a0d1b); }
+body::before { content:""; position:absolute; inset:0; background-image:linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size:32px 32px; }
+.brand { position:absolute; left:104px; top:62px; display:flex; align-items:center; gap:16px; }
+.brand img { width:64px; height:64px; border-radius:19px; box-shadow:0 14px 34px -8px rgba(109,93,252,.7); }
+.brand b { font-size:42px; font-weight:800; letter-spacing:-.03em; }
+h1 { position:absolute; left:104px; top:158px; font-size:39px; line-height:1.14; font-weight:800; letter-spacing:-.035em; }
+h1 span { background:linear-gradient(90deg,#8b7dff,#2cc8ea 70%,#7ff0d2); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.chips { position:absolute; left:104px; top:318px; display:flex; flex-wrap:wrap; gap:10px; width:470px; }
+.chips i { font-style:normal; font-size:16.5px; font-weight:700; padding:9px 16px; border-radius:999px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); color:#e6e9f7; }
+.chips i.g { background:#7ff0d2; color:#06281f; border-color:transparent; }
+.phone { position:absolute; width:232px; height:512px; border-radius:34px; padding:7px; background:#05060c; border:2px solid #2a3050; box-shadow:0 30px 60px -12px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.04); }
+.phone div { width:100%; height:100%; border-radius:27px; overflow:hidden; background:#000; }
+.phone img { width:100%; height:100%; display:block; object-fit:cover; object-position:top; }
+.p1 { left:590px; top:78px; transform:rotate(-4deg); }
+.p2 { left:752px; top:60px; transform:rotate(3deg); z-index:2; }
+</style></head><body>
+<div class="brand"><img src="/icon-512.png" alt=""><b>DropWave</b></div>
+<h1>Your phone, PC and TV.<br><span>One Wi-Fi. No cloud.</span></h1>
+<div class="chips"><i class="g">Phone to phone</i><i>TV remote</i><i>Music player</i></div>
+<div class="phone p1"><div><img src="/out/2-music-library.png" alt=""></div></div>
+<div class="phone p2"><div><img src="/out/3-music-now-playing.png" alt=""></div></div>
+</body></html>

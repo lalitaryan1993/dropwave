@@ -827,7 +827,44 @@ class DropWavePlugin : Plugin() {
 
     private fun isShare(intent: Intent?) = intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_SEND_MULTIPLE
 
-    // Copy shared content:// files into the app cache so the web layer can read them.
+    // Big shared files are kept open and read where they are; small ones (and ones that can't be read from
+    // the middle) are copied into the app cache for the web layer.
+    private val sharedOpen = java.util.concurrent.ConcurrentHashMap<String, android.os.ParcelFileDescriptor>()
+
+    private fun openShared(cr: ContentResolver, u: Uri, min: Long = 8L * 1024 * 1024): Long {
+        val fd = runCatching { cr.openFileDescriptor(u, "r") }.getOrNull() ?: return -1
+        val size = fd.statSize
+        val ok = size > min && runCatching { android.system.Os.pread(fd.fileDescriptor, ByteArray(1), 0, 1, size - 1) == 1 }.getOrDefault(false)
+        if (!ok) { runCatching { fd.close() }; return -1 }
+        sharedOpen.put(u.toString(), fd)?.let { runCatching { it.close() } }
+        return size
+    }
+
+    /** A piece of a shared file: { path, off, len } -> { data } (base64). */
+    @PluginMethod
+    fun readShared(call: PluginCall) {
+        val path = call.getString("path", "")!!
+        val off = (call.data.opt("off") as? Number)?.toLong() ?: -1
+        val len = call.getInt("len", 0)!!
+        if (off < 0 || len < 0 || len > 16 * 1024 * 1024) return call.reject("Bad range")
+        scope.launch {
+            try {
+                val buf = ByteArray(len)
+                var got = 0
+                val fd = sharedOpen[path]
+                if (fd != null) {
+                    while (got < len) { val n = android.system.Os.pread(fd.fileDescriptor, buf, got, len - got, off + got); if (n <= 0) break; got += n }
+                } else {
+                    val f = File(path).canonicalFile
+                    if (!f.path.startsWith(File(context.cacheDir, "shared").canonicalPath + File.separator)) return@launch call.reject("Not a shared file")
+                    java.io.RandomAccessFile(f, "r").use { r -> r.seek(off); while (got < len) { val n = r.read(buf, got, len - got); if (n <= 0) break; got += n } }
+                }
+                if (got != len) return@launch call.reject("The file is shorter than it was")
+                call.resolve(JSObject().put("data", android.util.Base64.encodeToString(buf, android.util.Base64.NO_WRAP)))
+            } catch (e: Exception) { call.reject(e.message ?: "Couldn’t read the file") }
+        }
+    }
+
     private fun collectShare(intent: Intent, notify: Boolean) {
         Log.i(TAG, "share intent: ${intent.action} type=${intent.type} notify=$notify")
         scope.launch {
@@ -840,9 +877,15 @@ class DropWavePlugin : Plugin() {
             }
             val dir = File(context.cacheDir, "shared/${System.currentTimeMillis()}").apply { mkdirs() }
             val cr = context.contentResolver
+            if (notify && uris.isNotEmpty()) notifyListeners("sharing", JSObject().put("count", uris.size))
             for (u in uris) {
                 try {
                     val name = displayName(cr, u)
+                    val big = openShared(cr, u)
+                    if (big > 0) {
+                        files.put(JSObject().put("path", u.toString()).put("name", name).put("type", cr.getType(u) ?: "application/octet-stream").put("size", big))
+                        continue
+                    }
                     val out = File(dir, name)
                     (cr.openInputStream(u) ?: continue).use { input -> out.outputStream().use { input.copyTo(it, 1 shl 16) } }
                     files.put(JSObject()
@@ -916,6 +959,61 @@ class DropWavePlugin : Plugin() {
                     call.resolve(info)
                 }
             }
+        }
+    }
+
+    /**
+     * One piece of a picked or shared file, sent by SendPiece: { id, url, key, path, off, len }
+     * -> { status, body }; rejects when the connection went ("gone": the file can't be read any more).
+     */
+    @PluginMethod
+    fun sendPiece(call: PluginCall) {
+        val id = call.getString("id", "")!!
+        val url = call.getString("url", "")!!
+        val path = call.getString("path", "")!!
+        val off = (call.data.opt("off") as? Number)?.toLong() ?: -1
+        val len = call.getInt("len", 0)!!
+        if (off < 0 || len < 0 || len > 16 * 1024 * 1024 || !url.startsWith("http")) return call.reject("Bad piece")
+        scope.launch {
+            try {
+                val fd = sharedOpen[path] ?: return@launch call.reject("This file is no longer open", "gone")
+                call.resolve(SendPiece.run(context, id, url, call.getString("key", "")!!, fd.fileDescriptor, off, len))
+            } catch (e: SendPiece.Unreadable) { call.reject(e.message, "gone") }
+            catch (e: Throwable) { call.reject(e.message ?: "Connection lost", "lost") }
+        }
+    }
+
+    @PluginMethod
+    fun dropPiece(call: PluginCall) { val id = call.getString("id", "")!!; scope.launch { SendPiece.drop(id) }; call.resolve() }
+
+    /** "Send files": Android's own picker. The files stay where they are and are read while they are sent. */
+    @PluginMethod
+    fun pickToSend(call: PluginCall) {
+        startActivityForResult(call, Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), "toSendPicked")
+    }
+
+    @com.getcapacitor.annotation.ActivityCallback
+    private fun toSendPicked(call: PluginCall?, result: androidx.activity.result.ActivityResult) {
+        val uris = pickedUris(result)
+        scope.launch {
+            val files = JSArray()
+            val cr = context.contentResolver
+            val dir = File(context.cacheDir, "shared/${System.currentTimeMillis()}")
+            var missed = 0
+            for (u in uris) {
+                try {
+                    val name = displayName(cr, u)
+                    val type = cr.getType(u) ?: "application/octet-stream"
+                    val size = openShared(cr, u, 0)
+                    if (size > 0) { files.put(JSObject().put("path", u.toString()).put("name", name).put("type", type).put("size", size).put("open", true)); continue }
+                    // Can't be read from the middle (a file in the cloud): a copy first.
+                    val out = File(dir.apply { mkdirs() }, "${files.length()}-$name")
+                    (cr.openInputStream(u) ?: throw java.io.IOException("Couldn’t open it")).use { input -> out.outputStream().use { input.copyTo(it, 1 shl 16) } }
+                    files.put(JSObject().put("path", out.absolutePath).put("name", name).put("type", type).put("size", out.length()))
+                } catch (e: Exception) { missed++; Log.w(TAG, "could not read picked file $u", e) }
+            }
+            call?.resolve(JSObject().put("files", files).put("missed", missed))
         }
     }
 
@@ -994,7 +1092,10 @@ class DropWavePlugin : Plugin() {
     @PluginMethod
     fun p2pAddPaths(call: PluginCall) {
         val a = call.getArray("paths") ?: JSArray()
-        P2P.addPaths((0 until a.length()).map { a.getString(it) })
+        val all = (0 until a.length()).map { a.getString(it) }
+        val (uris, paths) = all.partition { it.startsWith("content://") }
+        P2P.addPaths(paths)
+        if (uris.isNotEmpty()) P2P.addUris(context, uris.map { Uri.parse(it) })
         call.resolve(P2P.info())
     }
 
@@ -1024,11 +1125,29 @@ class DropWavePlugin : Plugin() {
         call.resolve()
     }
 
+    // ---------- the PC's own Wi-Fi (no router) ----------
+
+    /** Scan the code on the PC and join its Wi-Fi. */
+    @PluginMethod
+    fun pcWifiJoin(call: PluginCall) {
+        P2PReceive.scan(activity, call.getString("lang") == "hi") { raw, err ->
+            if (raw == null) return@scan call.reject(err ?: "Couldn’t open the scanner", if (err == "cancelled") "cancelled" else null)
+            PcWifi.join(context, raw) { st, e -> if (st == null) call.reject(e ?: "Couldn’t join the Wi-Fi") else call.resolve(st) }
+        }
+    }
+
+    /** Is this phone on a PC's own Wi-Fi? (Also when it was joined with the camera.) */
+    @PluginMethod
+    fun pcWifiState(call: PluginCall) { PcWifi.attach(context); call.resolve(PcWifi.state()) }
+
+    @PluginMethod
+    fun pcWifiLeave(call: PluginCall) { PcWifi.leave(context); call.resolve() }
+
     // receiving with DropWave
 
     @PluginMethod
     fun p2pScan(call: PluginCall) {
-        P2PReceive.scan(activity) { raw, err ->
+        P2PReceive.scan(activity, call.getString("lang") == "hi") { raw, err ->
             if (raw == null) return@scan call.reject(err ?: "cancelled", if (err == "cancelled") "cancelled" else null)
             P2PReceive.connect(context, raw) { info, e ->
                 if (info == null) call.reject(e ?: "Couldn’t connect")
@@ -1188,7 +1307,7 @@ class DropWavePlugin : Plugin() {
 
     @PluginMethod
     fun scanCode(call: PluginCall) {
-        CodeScan.scan(activity) { code, err ->
+        CodeScan.scan(activity, call.getString("lang") == "hi") { code, err ->
             if (code != null) call.resolve(JSObject().put("code", code))
             else if (err == "cancelled") call.reject("cancelled", "cancelled")
             else call.reject(err ?: "Couldn’t open the scanner")
@@ -1469,6 +1588,12 @@ class DropWavePlugin : Plugin() {
     @PluginMethod
     fun cancelDownload(call: PluginCall) { PinnedDownload.cancel(call.getInt("id") ?: -1); call.resolve() }
 
+    @PluginMethod
+    fun pauseDownload(call: PluginCall) { PinnedDownload.pause(call.getInt("id") ?: -1); call.resolve() }
+
+    @PluginMethod
+    fun resumeDownload(call: PluginCall) { PinnedDownload.resume(call.getInt("id") ?: -1); call.resolve() }
+
     /** Received files this app saved in Download/DropWave. */
     @PluginMethod
     fun listSaved(call: PluginCall) {
@@ -1492,6 +1617,44 @@ class DropWavePlugin : Plugin() {
         val i = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         runCatching { activity.startActivity(Intent.createChooser(i, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             .onSuccess { call.resolve() }.onFailure { call.reject(it.message) }
+    }
+
+    /** Download/DropWave in the phone's Files app. */
+    @PluginMethod
+    fun openSavedFolder(call: PluginCall) {
+        val dir = Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload%2FDropWave")
+        val tries = listOf(
+            Intent(Intent.ACTION_VIEW).setDataAndType(dir, "vnd.android.document/directory").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+            Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+        for (i in tries) if (runCatching { activity.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return call.resolve()
+        call.reject("No Files app")
+    }
+
+    @PluginMethod
+    fun deleteSaved(call: PluginCall) {
+        val uri = savedUri(call) ?: return call.reject("Not a DropWave download")
+        scope.launch {
+            val n = runCatching { context.contentResolver.delete(uri, null, null) }.getOrDefault(0)
+            if (n > 0) call.resolve() else call.reject("Couldn’t delete it. Delete it in the Files app.")
+        }
+    }
+
+    /** A small picture of a saved or just shared photo / video: { data } (base64 JPEG, "" when there is none). */
+    @PluginMethod
+    fun fileThumb(call: PluginCall) {
+        val s = call.getString("uri", "")!!
+        val uri = savedUri(call) ?: s.takeIf { sharedOpen.containsKey(it) }?.let { Uri.parse(it) } ?: return call.resolve(JSObject().put("data", ""))
+        scope.launch {
+            val data = runCatching {
+                val b = if (Build.VERSION.SDK_INT >= 29) context.contentResolver.loadThumbnail(uri, android.util.Size(160, 160), null) else throw IllegalStateException()
+                val side = minOf(b.width, b.height)
+                val sq = android.graphics.Bitmap.createBitmap(b, (b.width - side) / 2, (b.height - side) / 2, side, side)
+                val out = java.io.ByteArrayOutputStream()
+                android.graphics.Bitmap.createScaledBitmap(sq, 120, 120, true).compress(android.graphics.Bitmap.CompressFormat.JPEG, 72, out)
+                android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+            }.getOrDefault("")
+            call.resolve(JSObject().put("data", data))
+        }
     }
 
     // Only items in the Downloads collection (what listSaved returns), never any other content uri.

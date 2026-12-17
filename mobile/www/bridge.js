@@ -22,6 +22,7 @@
         .then((r) => { window.dwDownload?.({ id: r.id, name, state: 'active', done: 0, total: 0 }); return r.id; })
         .catch((e) => window.dwToast?.(`Download failed: ${e.message || e}`));
     },
+    holdDownload(id, on) { return (on ? DW.pauseDownload({ id }) : DW.resumeDownload({ id })).catch(() => {}); },
     cancelDownload(id) { return DW.cancelDownload({ id }).catch(() => {}); },
     // A file from a normal web server (the GitHub update APK): no pinned PC certificate.
     downloadPublic(url, name, sha) {
@@ -40,6 +41,26 @@
     },
     openSaved(uri) { return DW.openSaved({ uri }).catch((e) => window.dwToast?.(e.message || 'Couldn’t open it')); },
     shareSaved(uri) { return DW.shareSaved({ uri }).catch(() => {}); },
+    openFolder() { return DW.openSavedFolder().catch(() => window.dwToast?.('Open the Files app › Download › DropWave')); },
+    deleteSaved(uri) { return DW.deleteSaved({ uri }).then(() => true, (e) => { window.dwToast?.(e.message || 'Couldn’t delete it'); return false; }); },
+    thumb(uri) { return DW.fileThumb({ uri }).then((r) => (r.data ? `data:image/jpeg;base64,${r.data}` : ''), () => ''); },
+    // "Send files": Android's picker. Answers files that are read (and sent) where they are.
+    async pickFiles() {
+      const r = await DW.pickToSend();
+      if (r.missed) say(`Couldn’t open ${r.missed} of the files`);
+      return toFiles(r.files);
+    },
+    // One piece of such a file, sent by the app itself: the bytes don't pass through this page.
+    // Answers { over: Promise of { status, json }, abort() }.
+    sendPiece(url, f, off, len, onSent) {
+      const id = `${Date.now().toString(36)}-${++pieces}`;
+      sending.set(id, onSent);
+      const over = DW.sendPiece({ id, url, key: this.key, path: f.path, off, len }).then((r) => {
+        let json = {}; try { json = JSON.parse(r.body || '{}'); } catch {}
+        return { status: r.status, json };
+      }).finally(() => sending.delete(id));
+      return { over, abort: () => DW.dropPiece({ id }).catch(() => {}) };
+    },
     switchPC() { DW?.keepAlive({ on: false }).catch(() => {}); location.href = 'index.html?pick=1'; },
     minimize() { DW.minimize(); },
     // System notification for a file offer / message. The native side only shows it while the
@@ -58,18 +79,40 @@
 
   // Files shared into the app arrive as paths in the app cache; turn them into File objects.
   const say = (t) => { const go = () => (window.dwToast ? window.dwToast(t) : setTimeout(go, 150)); go(); };
-  async function deliver(d) {
-    if (!d) return;
-    if ((d.errors || []).length && !(d.files || []).length) say('Couldn’t read the shared item — try sharing it again');
-    if (!(d.files || []).length && !d.text) return;
+  // A big one stays where it is and is read piece by piece while it is sent (transfer.js), so a 4 GB video
+  // is ready at once and needs no memory. load(): the whole file, for what can't do pieces.
+  const LAZY = 8 * 1024 * 1024;
+  const sending = new Map(); let pieces = 0;
+  DW?.addListener('piece', (e) => sending.get(e.id)?.(e.sent));
+  const lazyFile = (f) => {
+    const read = async (a, b) => {
+      const r = await DW.readShared({ path: f.path, off: a, len: b - a });
+      return (await fetch('data:application/octet-stream;base64,' + r.data)).arrayBuffer();
+    };
+    return {
+      lazy: true, open: !!f.open || /^content:/.test(f.path), path: f.path, name: f.name, size: f.size, type: f.type,
+      slice: (a, b) => ({ size: b - a, arrayBuffer: () => read(a, b) }),
+      async load() { const parts = []; for (let at = 0; at < f.size; at += 4 << 20) parts.push(new Blob([await read(at, Math.min(f.size, at + (4 << 20)))])); return new File(parts, f.name, { type: f.type }); },
+    };
+  };
+  window.__lazy = lazyFile; // (test/app-transfer.test.cjs)
+  async function toFiles(list) {
     const files = [];
-    for (const f of d.files || []) {
+    for (const f of list || []) {
       try {
+        if (f.open || f.size > LAZY) { files.push(lazyFile(f)); continue; }
         const r = await fetch(Cap.convertFileSrc(f.path));
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         files.push(new File([await r.blob()], f.name, { type: f.type }));
       } catch (e) { console.error('DropWave share: could not load', f.path, e); say(`Couldn’t open ${f.name}`); }
     }
+    return files;
+  }
+  async function deliver(d) {
+    if (!d) return;
+    if ((d.errors || []).length && !(d.files || []).length) say('Couldn’t read the shared item — try sharing it again');
+    if (!(d.files || []).length && !d.text) return;
+    const files = await toFiles(d.files);
     // Kept until it is sent or saved: if the PC can't be reached, the page puts it in the Vault.
     window.DW_APP.pendingShare = { files, text: d.text || '' };
     window.DW_APP.sharedPaths = (d.files || []).map((f) => f.path);
@@ -79,6 +122,7 @@
   DW?.takeShared().then(deliver);
   DW?.addListener('download', (e) => window.dwDownload?.(e));
   DW?.addListener('appUpdate', (e) => window.dwAppUpdate?.(e));
+  DW?.addListener('sharing', () => say('Getting the files ready…'));
   DW?.addListener('shared', () => DW.takeShared().then(deliver));
 
   // Download / Decline tapped on a notification (the app may still be in the background).

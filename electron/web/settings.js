@@ -2,6 +2,8 @@
  * device, about) and the dashboard cards on Home.
  *   window.DWSettings(ctx) -> { render, back, dash, checkUpdate }
  *   ctx = { APP, toast, showTab, pcName, rename, xf }
+ * The app's start screen (mobile/www/index.html) shows the same page while no PC is connected:
+ *   ctx = { APP, toast, offline: true, name, rename, connect, guide, close, onUpdate(state, isNew) }
  * Updates: the Google Play build uses Play's in-app update (downloads in the background, then a
  * restart); the GitHub build checks GitHub Releases and downloads the new APK, which Android
  * then offers to install. In a browser there is nothing to update (the page comes from the PC). */
@@ -21,9 +23,11 @@
   const ago = (t) => { if (!t) return ''; const s = (Date.now() - t) / 1000; if (s < 60) return 'just now'; if (s < 3600) return `${Math.round(s / 60)} min ago`; if (s < 86400) return `${Math.round(s / 3600)} h ago`; return new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' }); };
   const vnum = (v) => String(v || '').replace(/^v/i, '').split('.').map((x) => parseInt(x, 10) || 0);
   const newer = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
-  const codeToVersion = (c) => (c > 0 ? `${Math.floor(c / 10000)}.${Math.floor((c % 10000) / 100)}.${c % 100}` : '');
+  const codeToVersion = (c) => (c > 0 ? (c %= 1000000, `${Math.floor(c / 10000)}.${Math.floor((c % 10000) / 100)}.${c % 100}`) : ''); // TV builds add 1,000,000
 
   const P = {
+    news: '<path d="M12 3l1.9 5.6L19.500 10.500l-5.600 1.900L12 18l-1.900-5.600L4.500 10.500l5.600-1.900z"/><path d="M19 17v4M17 19h4"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.3 9.2a2.8 2.8 0 1 1 4 2.6c-.9.5-1.3 1-1.3 2M12 17h.01"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     upd: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M12 8v5l3 2"/>',
     down: '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
@@ -143,10 +147,11 @@
           U.name = asset?.name || '';
           U.notes = String(rel.body || '').replace(/\r/g, '').slice(0, 1800);
           U.available = !!U.url && newer(U.latest, U.current);
-          U.sha = '';
-          // SHA256SUMS.txt next to the APK: the download is checked against it.
+          // The download is checked against GitHub's own SHA-256 of the file. (SHA256SUMS.txt is only for older
+          // releases: GitHub doesn't let a page read release files, so there it usually stays empty.)
+          U.sha = (/^sha256:([0-9a-f]{64})$/i.exec(asset?.digest || '')?.[1] || '').toLowerCase();
           const sums = (rel.assets || []).find((a) => /^SHA256SUMS\.txt$/i.test(a.name));
-          if (U.available && sums) {
+          if (U.available && !U.sha && sums) {
             const txt = await fetch(sums.browser_download_url).then((x) => (x.ok ? x.text() : '')).catch(() => '');
             const m = txt.split('\n').map((l) => l.trim().split(/\s+\*?/)).find(([h, n]) => n === U.name && /^[0-9a-f]{64}$/i.test(h));
             U.sha = m ? m[0].toLowerCase() : '';
@@ -203,7 +208,8 @@
     const shareInfo = () => window.dwPhone?.summary?.() || null;
     const look = () => window.DWLook?.get?.() || {};
     const lang = () => { try { return localStorage.getItem('dw_lang') || 'en'; } catch { return 'en'; } };
-    const meName = () => document.getElementById('meName')?.textContent || 'This device';
+    const OFF = !!ctx.offline; // no PC connected: what needs one is left out or leads to connecting
+    const meName = () => (ctx.name ? ctx.name() : '') || document.getElementById('meName')?.textContent || 'This device';
     const initials = (n) => (String(n).replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('') || '?').toUpperCase();
     const cap = (s) => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
 
@@ -225,8 +231,8 @@
       const l = look();
       const pc = ctx.pcName?.() || 'your PC';
       return `
-        <div class="sec-h" style="margin-top:4px">Settings</div>
-        <div class="st-me"><span class="av">${esc(initials(meName()))}</span><span style="min-width:0;position:relative;z-index:1"><b class="ellipsis">${esc(meName())}</b><small class="ellipsis">Connected to ${esc(pc)}</small></span>
+        ${OFF ? sub('Settings') : '<div class="sec-h" style="margin-top:4px">Settings</div>'}
+        <div class="st-me"><span class="av">${esc(initials(meName()))}</span><span style="min-width:0;position:relative;z-index:1"><b class="ellipsis">${esc(meName())}</b><small class="ellipsis">${OFF ? 'Not connected' : `Connected to ${esc(pc)}`}</small></span>
           <button data-act="rename">${I('pen')}Rename</button></div>
         ${APP ? `<div class="sec-h">App</div><div class="st-list">
           ${row('updates', '#6d5dfc', 'upd', 'App updates', esc(updLine()), updHot() ? '<span class="st-pill">New</span>' : '')}
@@ -239,10 +245,12 @@
           ${row('lang', '#0ea5e9', 'lang', 'Language', lang() === 'hi' ? 'हिन्दी' : 'English')}
         </div>
         <div class="sec-h">Connection &amp; files</div><div class="st-list">
-          ${row('pc', '#7a4dff', 'pc', 'Connected PC', `${esc(pc)}${APP ? ' · tap to switch' : ''}`)}
+          ${OFF ? row('pc', '#7a4dff', 'pc', 'Connect a PC', 'Find it on this Wi-Fi, or scan its code') : row('pc', '#7a4dff', 'pc', 'Connected PC', `${esc(pc)}${APP ? ' · tap to switch' : ''}`)}
           ${row('files', '#d4930b', 'folder', 'Received files', APP ? 'Download/DropWave on this phone' : 'Files the PC sent to this browser')}
         </div>
         <div class="sec-h">About</div><div class="st-list">
+          ${APP && window.DWNews?.entry('phone', U.current) ? row('news', '#6d5dfc', 'news', 'What’s new', `Version ${esc(U.current)}`) : ''}
+          ${row('guide', '#0ea37a', 'help', 'Show the guide', 'What DropWave can do, in a minute')}
           ${row('about', '#64748b', 'info', 'About DropWave Hub', U.current ? `Version ${esc(U.current)}${APP ? (PLAY ? ' · Google Play' : ' · GitHub build') : ''}` : 'Version, build and links')}
         </div>
         <div class="st-foot">DropWave Hub · files, phone and PC on your own Wi-Fi</div>`;
@@ -282,7 +290,7 @@
         <div class="st-list">
           ${kv('Version', esc(U.current || '—'))}${U.build ? kv('Build', esc(U.build)) : ''}
           ${kv('Edition', APP ? (PLAY ? 'Google Play' : 'GitHub (full)') : 'Browser page')}
-          ${kv('Connected PC', esc(ctx.pcName?.() || '—'))}
+          ${OFF ? '' : kv('Connected PC', esc(ctx.pcName?.() || '—'))}
           ${kv('Encryption', 'TLS with the PC’s own certificate')}
         </div>
         <div class="sec-h">Links</div><div class="st-list">
@@ -297,6 +305,20 @@
         <div class="st-foot" style="text-align:left;margin:12px 6px">Changes the words on this phone only. The PC keeps its own language.</div>`;
     }
 
+    // Received files without a PC (connected, the Transfers tab shows them with its own viewer).
+    let saved = null;
+    async function loadFiles() {
+      saved = (await APP?.listSaved?.().catch(() => [])) || [];
+      if (page === 'files') render();
+    }
+    function filesHtml() {
+      const day = (t) => { try { return new Date(t).toLocaleDateString(lang() === 'hi' ? 'hi-IN' : undefined, { day: 'numeric', month: 'short' }); } catch { return ''; } };
+      const list = (saved || []).slice(0, 100);
+      return `${sub('Received files')}${!saved ? '' : list.length
+        ? `<div class="st-list" data-no-translate>${list.map((f, i) => `<button class="st-row" data-file="${i}" style="--tone:#d4930b"><span class="ic">${I('folder')}</span><span class="tx"><b class="ellipsis">${esc(f.name)}</b><small>${[fmt(f.size), f.date || f.at ? day(f.date || f.at) : ''].filter(Boolean).join(' · ')}</small></span><span class="end">${I('chev')}</span></button>`).join('')}</div>`
+        : `<div class="st-upd"><div class="big">${I('inbox')}</div><h3>No received files yet</h3><p>Files from your PC are saved in Download/DropWave on this phone.</p></div>`}`;
+    }
+
     // ---------- render ----------
     function render(to) {
       if (!root) return;
@@ -304,19 +326,20 @@
       if (page === 'privacy') {
         root.innerHTML = `${sub(APP ? 'What the PC can see' : 'Privacy')}<div id="slotPrivacy" data-no-look="1"></div>`;
         window.dwPhone?.privacy?.();
-      } else root.innerHTML = page === 'updates' ? updatesHtml() : page === 'about' ? aboutHtml() : page === 'lang' ? langHtml() : mainHtml();
+      } else root.innerHTML = page === 'updates' ? updatesHtml() : page === 'about' ? aboutHtml() : page === 'lang' ? langHtml() : page === 'files' ? filesHtml() : mainHtml();
       bind();
     }
     function paint() {
       if (root && !root.closest('.tab')?.classList.contains('hidden') && (page === 'main' || page === 'updates')) render();
       dash();
     }
-    function go(p) { render(p); window.scrollTo({ top: 0 }); }
+    function go(p) { render(p); window.scrollTo({ top: 0 }); if (OFF) root?.parentElement?.scrollTo({ top: 0 }); }
 
     function bind() {
       root.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
         const a = b.dataset.act;
-        if (a === 'back') go('main');
+        if (a === 'back') { if (OFF && page === 'main') ctx.close(); else go('main'); }
+        else if (a === 'rename' && ctx.rename) { ctx.rename(); render(); }
         else if (a === 'rename') document.getElementById('meBtn')?.click();
         else if (a === 'check') checkUpdate(true);
         else if (a === 'go') startUpdate();
@@ -326,12 +349,17 @@
       root.querySelectorAll('[data-row]').forEach((b) => b.addEventListener('click', () => {
         const r = b.dataset.row;
         if (r === 'updates') { go('updates'); if (!U.at || Date.now() - U.at > 60e3) checkUpdate(false); }
+        else if (r === 'guide') ctx.guide?.();
+        else if (r === 'news') window.DWNews.open(U.current);
         else if (r === 'privacy' || r === 'about' || r === 'lang') { if (r === 'about') appVersion().then(() => page === 'about' && render()); go(r); }
         else if (r === 'look') window.DWLook?.open();
+        else if (r === 'pc' && OFF) ctx.connect();
+        else if (r === 'files' && OFF) { saved = null; go('files'); loadFiles(); }
         else if (r === 'pc') { if (APP) APP.switchPC(); else showTab('home'); }
         else if (r === 'files') { showTab('activity'); ctx.xf?.show('recv'); }
         else if (r === 'web') window.open(`https://github.com/${REPO}/releases`, '_blank', 'noopener');
       }));
+      root.querySelectorAll('[data-file]').forEach((b) => b.addEventListener('click', () => { const f = saved?.[Number(b.dataset.file)]; if (f) APP.openSaved(f.uri)?.catch?.((e) => toast(e?.message || 'No app can open this file')); }));
       root.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
         try { localStorage.setItem('dw_lang', b.dataset.lang); } catch {}
         window.DWTranslate?.set(b.dataset.lang); render();
@@ -343,6 +371,7 @@
     let xs = ctx.xf?.stats?.() || null;
     window.addEventListener('dw-xfer', (e) => { xs = e.detail; dash(); });
     function dash() {
+      if (U.current) ctx.onUpdate?.(U, updHot());
       const box = document.getElementById('dash');
       if (!box) return;
       const s = xs || { active: 0, received: 0, verified: 0, sent: 0 };
@@ -374,15 +403,20 @@
       }));
     }
 
+    // "What's new", once after an update. fresh: the first time on this phone.
+    const news = async (fresh = false) => { if (!APP) return false; await appVersion(); return !!window.DWNews?.auto({ version: U.current, fresh }); };
+
     // Startup: version for the cards, and an update check twice a day (if allowed).
     if (APP) {
       appVersion().then(() => {
         if (U.latest && !newer(U.latest, U.current)) U.available = false; // already updated
-        dash();
+        dash(); paint();
+        // With a PC: after its page has settled, and never on top of something shared into the app.
+        if (!OFF) setTimeout(() => { if (!APP.pendingShare && !document.getElementById('share-card') && !window.DWViewer?.isOpen() && !document.getElementById('app')?.classList.contains('hidden')) news(); }, 1800);
         if (auto() && (!U.at || Date.now() - U.at > CHECK_EVERY)) setTimeout(() => checkUpdate(false), 4000);
       });
     }
     dash();
-    return { render: (p) => render(p || 'main'), back, dash, checkUpdate, state: U };
+    return { render: (p) => render(p || 'main'), back, dash, checkUpdate, news, state: U };
   };
 })();

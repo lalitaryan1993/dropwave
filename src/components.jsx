@@ -5,10 +5,11 @@ import {
   FolderOpen, File as FileIcon, ShieldCheck, AlertCircle, Ban, Clock, Plus, Loader2, Wifi,
   Smartphone, Tablet, Tv, QrCode, RefreshCw, Copy,
 } from 'lucide-react';
+import { WifiSwitch, DirectWifi } from './ownwifi.jsx';
 import { api, fmtSize, fmtSpeed, fmtEta, timeAgo, hueFor, initials, label, peerOf, isPlayable, playStream } from './lib.js';
 import { Play, MessageCircle, Phone, Video, MonitorUp, Pause, RotateCcw, ChevronDown, Eye } from 'lucide-react';
 
-import { Globe } from './orbit.jsx';
+import { Globe, useAwake } from './orbit.jsx';
 
 const spring = { type: 'spring', stiffness: 420, damping: 32 };
 
@@ -145,13 +146,14 @@ export function DeviceCard({ peer, dragging, busy, onDropPaths, onPick, onText, 
 // ---------- empty state ----------
 
 export function Radar({ me, onAdd, onPhone, onCheck }) {
+  const awake = useAwake(false);
   return (
     <div className="flex h-full flex-col items-center justify-center text-center">
       <div className="relative grid h-64 w-64 place-items-center">
         {[0, 1, 2].map((i) => (
-          <span key={i} className="radar-ring absolute inset-0 rounded-full border border-accent/40" style={{ animationDelay: `${i * 1.05}s` }} />
+          <span key={i} className="radar-ring absolute inset-0 rounded-full border border-accent/40" style={{ animationDelay: `${i * 1.05}s`, animationPlayState: awake ? 'running' : 'paused' }} />
         ))}
-        <Globe size={112} />
+        <Globe size={112} awake={awake} />
       </div>
       <h2 className="mt-2 font-display text-[22px] font-semibold">Looking for nearby devices…</h2>
       <p className="mt-2 max-w-md text-[13.5px] leading-relaxed text-muted">
@@ -210,7 +212,7 @@ export function TransferRow({ t, compact = false, onView }) {
   const playIdx = t.direction === 'in' ? t.files.findIndex((f) => isPlayable(f.name)) : -1;
   const canStream = live && t.stream && playIdx >= 0;
   const canPlayLocal = openable && t.count === 1 && isPlayable(t.files[0].name);
-  const canHold = t.canPause && (t.status === 'active' || (paused && t.pausedBy === 'me'));
+  const canHold = t.canPause && (['active', 'reconnecting'].includes(t.status) || (paused && t.pausedBy === 'me'));
   const canRetry = !live && t.direction === 'out' && t.retry && (t.status === 'failed' || t.status === 'cancelled');
   const many = t.count > 1 && !compact;
   const per = open ? fileProgress(t) : null;
@@ -227,7 +229,7 @@ export function TransferRow({ t, compact = false, onView }) {
   let line;
   if (t.status === 'waiting') line = `Waiting for ${p.name} to accept…`;
   else if (paused) line = `${t.pausedBy === 'me' ? 'Paused' : `Paused by ${p.name}`} · ${pct.toFixed(0)}% ${t.direction === 'in' ? 'received' : 'sent'}`;
-  else if (stalled) line = `Reconnecting · ${pct.toFixed(0)}% saved, it carries on from there`;
+  else if (stalled) line = t.web ? `Waiting for ${p.name} · keep DropWave open there · ${pct.toFixed(0)}% saved` : `Reconnecting · ${pct.toFixed(0)}% saved, it carries on from there`;
   else line = `${fmtSize(t.done)} of ${fmtSize(t.total)} · ${pct.toFixed(0)}%${t.resumed ? ' · resumed' : ''}`;
 
   return (
@@ -476,7 +478,9 @@ export function AddDeviceModal({ onClose, onAdded }) {
 export function PhoneModal({ onClose, onOpenSettings }) {
   const [info, setInfo] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [direct, setDirect] = useState(null); // null: whichever fits (no network: straight to this PC)
   const load = () => api.webQr().then(setInfo);
+  useEffect(() => { api.ownWifi('state').then((w) => w.on && setDirect(true)).catch(() => {}); }, []);
   useEffect(() => { load(); }, []);
   const resetPin = async () => { await api.resetPin(); load(); };
   const copy = async () => { await navigator.clipboard.writeText(info.primary); setCopied(true); setTimeout(() => setCopied(false), 1500); };
@@ -500,6 +504,8 @@ export function PhoneModal({ onClose, onOpenSettings }) {
         </div>
       ) : (
         <>
+          <div className="mt-5"><WifiSwitch direct={direct ?? info.offline} onChange={(v) => { setDirect(v); load(); }} /></div>
+          {(direct ?? info.offline) ? <div className="mt-5"><DirectWifi /></div> : <>
           <div className="mt-5 flex items-center gap-5">
             <div className="shrink-0 rounded-2xl bg-white p-2.5 shadow-[0_12px_40px_-14px_var(--glow)]">
               {info.qr ? <img src={info.qr} alt="QR code" className="h-40 w-40" /> : <div className="grid h-40 w-40 place-items-center text-[12px] text-black/50">No network</div>}
@@ -527,6 +533,7 @@ export function PhoneModal({ onClose, onOpenSettings }) {
             <button onClick={resetPin} className="flex items-center gap-1.5 text-[12.5px] text-muted hover:text-fg"><RefreshCw className="h-3.5 w-3.5" /> New PIN (disconnects everyone)</button>
             <Button variant="primary" onClick={onClose}>Done</Button>
           </div>
+          </>}
         </>
       )}
     </Modal>

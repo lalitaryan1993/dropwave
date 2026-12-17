@@ -317,7 +317,7 @@
   @keyframes dwFlow { from { left:-12% } to { left:100% } }
   header.top { margin:4px 0 18px; }
   header.top img { width:36px; height:36px; border-radius:12px; box-shadow:0 10px 24px -12px var(--glow); }
-  header.top .t { font-size:21px; font-weight:820; letter-spacing:-.03em; }
+  header.top .t { flex:1 0 auto; font-size:17.5px; font-weight:820; letter-spacing:-.035em; overflow:visible; } header.top .me { flex:0 1 auto; min-width:0; }
   .chip { transition:transform .18s var(--ease), background .2s; }
   .chip:active { transform:scale(.94); }
   .chip.icon { width:38px; padding:0; justify-content:center; }
@@ -392,10 +392,10 @@
   .band::after { content:""; position:absolute; right:30px; top:70px; width:70px; height:70px; border-radius:50%; border:12px solid rgba(255,255,255,.035); pointer-events:none; }
   #app.on-home .band { display:block; } #app.on-home header.top { display:none; }
   .band > * { position:relative; z-index:1; }
-  .band-top { display:flex; align-items:center; gap:10px; }
+  .band-top { display:flex; align-items:center; gap:9px; }
   .band-top img { width:34px; height:34px; border-radius:11px; flex:none; }
-  .band-top .bt { flex:1; min-width:0; font-size:19px; font-weight:800; letter-spacing:-.025em; }
-  .bchip { display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 12px; max-width:46%; border-radius:999px; background:rgba(255,255,255,.1); font-size:12.5px; font-weight:650; color:#ffffffe6; }
+  .band-top .bt { flex:none; font-size:18px; font-weight:800; letter-spacing:-.03em; white-space:nowrap; margin-right:auto; }
+  .bchip { display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 11px; min-width:0; flex:0 1 auto; border-radius:999px; background:rgba(255,255,255,.1); font-size:12.5px; font-weight:650; color:#ffffffe6; }
   .bchip svg { width:14px; height:14px; flex:none; }
   .bicon { width:44px; height:44px; margin:-5px -8px -5px -4px; border-radius:50%; display:grid; place-items:center; color:#ffffffcc; flex:none; }
   .bicon svg { width:19px; height:19px; } .bicon:active { background:rgba(255,255,255,.1); }
@@ -577,7 +577,7 @@
         <div class="cat-h"><i></i><span>Music &amp; photos</span></div>
         <div class="tiles">
           <button class="pbtn" id="musicCard" data-k="songs player playlist equaliser"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span></button>
-          <button class="pbtn" id="wedCard" data-k="wedding function event guest qr"><svg class="i" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>Wedding photos</span></button>
+          <button class="pbtn" id="wedCard" data-k="wedding shaadi birthday school office trip function event guest qr"><svg class="i" viewBox="0 0 24 24"><path d="M5.8 11.3 2 22l10.7-3.8M4 3h.01M22 8h.01M15 2h.01M22 20h.01M22 2l-2.2.8a2.9 2.9 0 0 0-2 3.1c.1.9-.5 1.6-1.4 1.6h-.4c-.9 0-1.6.6-1.8 1.4L14 10M22 13l-.8-.3c-.9-.4-1.8.2-2 1-.1.8-.7 1.3-1.5 1.3H17M11 2l.3.8c.4.9-.2 1.8-1 2C9.500 4.900 9 5.600 9 6.300V7"/><path d="M11 13c1.900 1.900 2.800 4.200 2 5-.8.8-3.100-.1-5-2s-2.800-4.200-2-5c.8-.8 3.100.1 5 2z"/></svg><span>Event photos</span></button>
         </div>
       </section>
 
@@ -679,8 +679,10 @@
 <script src="ring.js?v=1.12"></script>
 <script src="vault.js?v=1.10.0"></script>
 <script src="viewer.js?v=1.17.0"></script>
-<script src="transfer.js?v=1.17.0"></script>
-<script src="settings.js?v=1.17.0"></script>
+<script src="transfer.js?v=1.17.1"></script>
+<script src="settings.js?v=1.17.1"></script>
+<script src="guide.js?v=1.17.1"></script>
+<script src="news.js?v=1.17.1"></script>
 <script>
 (() => {
   // Inside the DropWave Android app, window.DW_APP = { base, key, download(url, name), saveKey(key),
@@ -732,9 +734,9 @@
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
     const r = await api('/api/hello', { signal: ctl.signal }).then((x) => x.json()).catch(() => null);
     clearTimeout(t);
-    if (!r && APP) { // the app: back to the list of PCs (shows which are online)
+    if (!r && APP) { // the app: back to the start screen, which keeps looking for the PC and connects by itself
       await vaultShared();
-      APP.switchPC(); return;
+      location.href = 'index.html?back=1'; return;
     }
     if (!r) { $('#lock').classList.remove('hidden'); $('#pinErr').textContent = 'Can’t reach the PC. Is DropWave open?'; return; }
     pc = r.pc;
@@ -769,12 +771,22 @@
     const sh = APP?.pendingShare;
     if (!VAULT || !sh || (!sh.files?.length && !sh.text)) return;
     APP.pendingShare = null;
-    try { await VAULT.add({ ...sh, pc: localStorage.getItem('dw_current') }); store.set('dw_vault_note', '1'); } catch (e) { console.warn(e); }
+    try { await VAULT.add({ ...sh, files: await Promise.all((sh.files || []).map((f) => (f.lazy ? f.load() : f))), pc: localStorage.getItem('dw_current') }); store.set('dw_vault_note', '1'); } catch (e) { console.warn(e); }
+  }
+  // The link dropped a moment ago (the phone changed Wi-Fi, or the page just opened): it is back in a second or
+  // two, so wait for it rather than put a big file in the Vault. True when there is a link.
+  async function relinked(ms = 8000) {
+    if (linked || (lostSince && Date.now() - lostSince > 15000)) return linked;
+    for (const end = Date.now() + ms; !linked && Date.now() < end;) await new Promise((r) => setTimeout(r, 100));
+    if (linked) await new Promise((r) => setTimeout(r, 150)); // (the list of devices comes right after)
+    return linked;
   }
   async function toVault(item, why) {
     if (!VAULT) return false;
     try {
+      if (item.files) item = { ...item, files: await Promise.all(item.files.map((f) => (f.lazy ? f.load() : f))) };
       await VAULT.add({ ...item, pc: pc?.id || null });
+      if (linked) { setTimeout(flushVault, 0); return true; } // the PC came back while it was being written
       toast(why || `Saved in the Vault. It goes to ${pc?.name || 'the PC'} when it’s back.`);
       return true;
     } catch (e) { toast(e.message || 'Couldn’t save it'); return false; }
@@ -809,7 +821,9 @@
       $('#meName').textContent = d.you.name;
       setConn(true);
       linked = true;
+      XF.alive();
       APP?.connected?.(d.pc?.name || pc.name);
+      if (!APP && !window.DWGuide?.seen()) showGuide(); // in the app, the start screen has shown it
       window.dwPhone?.connected();
       window.DWBillsUI?.sync(); // fresh reminders on this phone without opening the page
     });
@@ -818,6 +832,7 @@
     es.addEventListener('offer', (m) => addOffer(JSON.parse(m.data)));
     es.addEventListener('offer-ready', (m) => XF.offerReady(JSON.parse(m.data)));
     es.addEventListener('upload-hold', (m) => XF.hold(JSON.parse(m.data)));
+    es.addEventListener('offer-hold', (m) => XF.offerHold(JSON.parse(m.data)));
     es.addEventListener('upload-closed', (m) => XF.closed(JSON.parse(m.data)));
     es.addEventListener('text', (m) => addText(JSON.parse(m.data)));
     es.addEventListener('rtc', (m) => onRtc(JSON.parse(m.data)));
@@ -828,7 +843,8 @@
       // In the Android app: still unreachable after 20 s? The PC may have a new address: go back to
       // the start screen, which finds it again on the Wi-Fi and reconnects.
       if (!lostSince) lostSince = Date.now();
-      else if (APP && Date.now() - lostSince > 20000 && /client\.html/.test(location.pathname)) { es.close(); vaultShared().finally(() => { location.href = 'index.html?back=1'; }); return; }
+      // (Not in the middle of a send: leaving this page would lose the files. It keeps trying here.)
+      else if (APP && !XF.sending() && Date.now() - lostSince > 20000 && /client\.html/.test(location.pathname)) { es.close(); vaultShared().finally(() => { location.href = 'index.html?back=1'; }); return; }
       window.dwPhone?.disconnected();
       // A locked response (PIN changed) also lands here: re-check.
       api('/api/hello').then((x) => x.json()).then((r) => { if (!r.authed) { es.close(); boot(); } }).catch(() => {});
@@ -881,7 +897,7 @@
   if (APP) {
     $('#mediaCat').classList.remove('hidden');
     $('#musicCard').addEventListener('click', () => { location.href = 'music.html'; });
-    // A guest sends photos by scanning the event's QR; the host runs Wedding photos on the PC.
+    // A guest sends photos by scanning the event's QR; the host runs Event photos on the PC.
     $('#wedCard').addEventListener('click', () => { toast('Scan the event’s QR to send your photos'); window.DWCodes?.open(); });
   }
   if (APP) { $('#codesCard').classList.remove('hidden'); $('#codesCard').addEventListener('click', () => window.DWCodes?.open()); $('#tabScan').classList.remove('hidden'); $('#tabScan').addEventListener('click', () => window.DWCodes?.open()); }
@@ -980,6 +996,8 @@
 
   // ---------- sending ----------
   const drop = $('#drop');
+  // In the app: Android's own picker, so the files go straight from storage to the Wi-Fi (several times faster).
+  if (APP?.pickFiles) $('#file').addEventListener('click', (e) => { e.preventDefault(); APP.pickFiles().then((f) => { if (f.length) send(f); }, (x) => toast(x?.message || 'Couldn’t open the files')); });
   $('#file').addEventListener('change', (e) => { if (e.target.files.length) send([...e.target.files]); e.target.value = ''; });
   drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
   ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
@@ -989,6 +1007,7 @@
   // purpose: 'print' | 'scan' opens the pages in a window on the PC (Print / Save as PDF) instead of saving them.
   // The upload itself (pieces, pause / resume, checksums, the Transfers list) lives in transfer.js.
   async function send(files, purpose = '', toPeer = null) {
+    await relinked();
     const to = toPeer || (purpose ? peers.find((p) => p.pc) : (peers.find((p) => p.id === target) || peers[0]));
     if (!to || !linked) {
       if (!purpose && (!to || to.pc)) return toVault({ files }), false; // PC away: keep it for later
@@ -1006,7 +1025,20 @@
     onReady: (d) => { const b = document.querySelector(`#o-${d.id} [data-all]`); if (b && XF.ios && !APP && d.zip) b.querySelector('span').textContent = 'Save all as one ZIP'; },
   });
   // Settings tab and the Home dashboard cards.
-  var ST = window.DWSettings?.({ APP, toast, showTab, pcName: () => pc?.name || 'your PC', xf: XF }) || null;
+  var ST = window.DWSettings?.({ APP, toast, showTab, pcName: () => pc?.name || 'your PC', xf: XF, guide: () => showGuide() }) || null;
+  // The first-time guide (guide.js). Tapping a goal presses the same button the Home tab has.
+  function showGuide() {
+    const tap = (id) => () => { showTab('home'); document.getElementById(id)?.click(); };
+    window.DWGuide?.open({ goals: [
+      ['send', '#0ea37a', 'Send photos and files to the PC', 'Send files', tap('file')],
+      ['print', '#d4930b', 'Print from this phone', 'Print on PC', tap('printFile')],
+      ['photo', '#d4930b', 'Make a photo fit a form', 'Photo studio', tap('examCard')],
+      ['home', '#c4562f', 'Call everyone at home', 'Intercom', tap('gharCard')],
+      ['bill', '#c4562f', 'Remember bills and recharges', 'Bills and recharges', tap('billsCard')],
+      ['music', '#6d5dfc', 'Play my music', 'Music', tap('musicCard')],
+      ...(APP ? [['tv', '#7a4dff', 'Control the TV', 'TV remote', tap('tvCard')], ['scan', '#d4930b', 'Scan a QR or barcode', 'Scan codes', tap('codesCard')]] : []),
+    ] });
+  }
 
   // ---------- chat ----------
   // Conversations live on this phone (localStorage), one thread per device.
@@ -1168,7 +1200,11 @@
       body: `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` +${names.length - 3} more` : ''} · ${fmt(o.total)}`,
     });
   }
-  function markDone(row) { const a = row.querySelector('[data-dl]'); a.innerHTML = svg('check', 'style="width:16px;height:16px"'); a.classList.add('ok'); }
+  function markDone(row) { const a = row.querySelector('[data-dl]'); a.innerHTML = svg('check', 'style="width:16px;height:16px"'); a.classList.add('ok');
+    // Everything is being saved: there is nothing left to decline, only the card to put away.
+    const card = row.closest('.offer'), b = card?.querySelector('[data-decline]');
+    if (b && !card.querySelector('[data-dl]:not(.ok)')) { b.textContent = 'Close'; b.onclick = () => card.remove(); }
+  }
 
   function view(f) {
     const body = $('#vBody');
@@ -1502,6 +1538,7 @@
   // Keep an extra history entry: Back first closes the viewer, then asks for a second press.
   // In the app, the hardware Back button is handled natively (it sends the app to the background).
   window.dwBack = () => {
+    if (window.DWNews?.isOpen()) { window.DWNews.close(); return true; }
     if (window.DWViewer?.isOpen()) { window.DWViewer.close(); return true; }
     if (ST?.back()) return true; // a Settings page: back to the Settings list
     if (!$('#viewer').classList.contains('hidden')) { closeViewer(); return true; }
@@ -1551,7 +1588,7 @@
     card.querySelector('[data-go]').onclick = async () => {
       const s = shared; shared = null; card.remove();
       if (APP) APP.pendingShare = null;
-      if (!linked) return toVault({ text: s.text, files: s.files });
+      if (!(await relinked())) return toVault({ text: s.text, files: s.files });
       if (s.text) { textIn.value = s.text; $('#textForm').requestSubmit(); }
       if (s.files.length) await send(s.files);
     };

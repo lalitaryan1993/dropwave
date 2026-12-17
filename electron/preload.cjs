@@ -24,11 +24,18 @@ contextBridge.exposeInMainWorld('dropwave', {
   clearHistory: () => ipcRenderer.invoke('history:clear'),
   receivedList: () => ipcRenderer.invoke('received:list'),
   webQr: () => ipcRenderer.invoke('web:qr'),
+  ownWifi: (what) => ipcRenderer.invoke('ownwifi', what),
+  monitorSet: (patch) => ipcRenderer.invoke('monitor:set', patch), // the floating PC monitor
   resetPin: () => ipcRenderer.invoke('web:resetPin'),
 
   openPath: (p) => ipcRenderer.invoke('shell:open', p),
   showInFolder: (p) => ipcRenderer.invoke('shell:show', p),
   openSaveDir: () => ipcRenderer.invoke('shell:openSaveDir'),
+  // Received files in a window of their own
+  viewerOpen: (v) => ipcRenderer.invoke('viewer:open', v),
+  viewerGet: () => ipcRenderer.invoke('viewer:get'),
+  viewerPin: (on) => ipcRenderer.invoke('viewer:pin', on),
+  onViewer: on('viewer'),
   play: (opts) => ipcRenderer.invoke('player:open', opts),
   readClipboard: () => ipcRenderer.invoke('clipboard:read'),
   writeClipboard: (text) => ipcRenderer.invoke('clipboard:write', text),
@@ -256,4 +263,5 @@ contextBridge.exposeInMainWorld('dropwave', {
   onIncoming: on('incoming'),
   onRequestClosed: on('request-closed'),
   onState: on('state'),
+  onOwnWifi: on('ownwifi'),
 });

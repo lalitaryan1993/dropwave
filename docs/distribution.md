@@ -88,6 +88,16 @@ Private by design: no server, no account, no tracking. Free and open source (MIT
 Phone Link, Android, AirDrop or Nearby Share; certification failed on 30 Nov 2026 for "Phone link" and "Android")
 file transfer, share files, phone to pc, sms, notifications, tv remote, webcam
 
+**For the next Store submission (search ranking, 18 Dec 2026):** on 18 Dec the Store's own search (India) showed
+DropWave first for "dropwave", but not in the top 100 for "file transfer", "phone to pc", "send files" or
+"file sharing". Store search weighs the product name heavily, so:
+- Reserve the name **DropWave Hub: Phone to PC File Transfer** in Partner Center › Manage app names, and use it as
+  the package display name (this also does the planned "DropWave Hub" rename). If the Store refuses the long name,
+  use **DropWave Hub**.
+- Keywords (7): `file transfer, phone to pc, send files, wifi file transfer, offline file sharing, tv remote, notifications`
+  (drops "sms" and "webcam", which few people search for in the Store).
+- Ask early users for an honest Store rating; ratings and installs move Store ranking more than text.
+
 **What's new** (fill per release from the GitHub release notes)
 
 1.17.1:

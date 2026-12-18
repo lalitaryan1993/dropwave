@@ -22,6 +22,8 @@
 
 🌐 **[dropwave.lalitaryan.com](https://dropwave.lalitaryan.com)** · [हिंदी में देखें](https://dropwave.lalitaryan.com/hi/)
 
+<sub>Guides: [Phone to PC without internet](https://dropwave.lalitaryan.com/phone-to-pc-file-transfer/) · [Phone Link alternative](https://dropwave.lalitaryan.com/phone-link-alternative/) · [ShareIt / Xender alternative](https://dropwave.lalitaryan.com/shareit-alternative/) · [बिना इंटरनेट फ़ाइल भेजें](https://dropwave.lalitaryan.com/bina-internet-file-bheje/)</sub>
+
 [![Release](https://img.shields.io/github/v/release/lalitaryan1993/dropwave?color=19b5d8&label=release)](https://github.com/lalitaryan1993/dropwave/releases)
 [![Downloads](https://img.shields.io/github/downloads/lalitaryan1993/dropwave/total?color=6d5dfc)](https://github.com/lalitaryan1993/dropwave/releases)
 [![Stars](https://img.shields.io/github/stars/lalitaryan1993/dropwave?style=flat&color=ffb02e)](https://github.com/lalitaryan1993/dropwave/stargazers)

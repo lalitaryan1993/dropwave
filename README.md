@@ -2,7 +2,9 @@
 
 <img src="docs/hero.png" alt="DropWave Hub: your Android phone on your Windows PC. Calls, messages, OTPs, webcam and files. Free, open source, no cloud." width="100%" />
 
-<br />
+<h1>DropWave Hub</h1>
+
+**Free phone to PC file transfer, even without internet or a router. A free Phone Link, ShareIt and Xender alternative for Android, Windows and Android TV.**
 
 ### Stop picking up your phone. 📵
 
@@ -11,6 +13,8 @@
 <br />
 
 <a href="https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="52" /></a>
+
+**Windows, one command:** `winget install dropwave`
 
 [![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-v1.17.1-6d5dfc?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
 &nbsp;
@@ -213,7 +217,7 @@ DropWave Hub started as the fastest way to move files around the house, and it d
 ## 🚀 Install in 2 minutes
 
 ### 💻 On the Windows PC
-1. **Easiest:** get DropWave Hub from the [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct). No install warning, and the Store keeps it updated.<br />Or open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.17.1.exe`**.
+1. **Easiest:** get DropWave Hub from the [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct). No install warning, and the Store keeps it updated.<br />Or in Terminal / PowerShell: `winget install dropwave` (installs the Store version).<br />Or open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.17.1.exe`**.
 2. With the installer, Windows may show a blue box, **“Windows protected your PC”**: click **More info → Run anyway**. *(Why? See below.)* The Store version never shows it.
 3. Click **Next → Install**. DropWave Hub opens and shows a QR code. It updates itself from then on.
 
@@ -371,9 +375,24 @@ Dropped links are the most common complaint about phone-to-PC apps, so DropWave 
 | Phone Wi-Fi off for a minute, then on | Yes | ✅ | 43 s after Wi-Fi was back |
 | Last-used PC is off, another saved PC is on | – | ✅ | Opens the PC that is on |
 
-<sub>Tested 28 Nov 2026 on a Realme RMX3392 (Android 14) and Windows 11, with the reconnect fix that ships in the next release. A full Windows restart, sleep and a Windows update go through the same path (the PC app comes back); results for those will be added here after testing them on a real PC restart.</sub>
+<sub>Tested 28 Nov 2026 on a Realme RMX3392 (Android 14) and Windows 11. A full Windows restart, sleep and a Windows update go through the same path (the PC app comes back); results for those will be added here after testing them on a real PC restart.</sub>
 
 ## ❓ FAQ
+
+<details>
+<summary><b>How do I transfer files from an Android phone to a Windows PC without a USB cable or internet?</b></summary>
+Install DropWave Hub on the PC and the phone, and scan the PC's QR code once. Then pick files on the phone and pick the PC (or drag files onto the phone on the PC). Photos and videos go at full quality with no size limit, and a big file can be paused and go on from the same place. The phone and PC only need the same Wi-Fi, with or without internet. No router at all? On the PC choose <i>Connect a phone › No Wi-Fi here</i>: the PC makes its own Wi-Fi and the phone joins by scanning its code.
+</details>
+
+<details>
+<summary><b>Is DropWave Hub an alternative to Phone Link, ShareIt, Xender, AirDroid or LocalSend?</b></summary>
+Yes. It does file transfer (like ShareIt, Xender and LocalSend), phone notifications, OTPs and calls on the PC (like Phone Link and AirDroid) and phone to phone without internet, in one free app. It has no ads, needs no Microsoft or Google account, works with any Android brand, and keeps everything on your own network. See <a href="#-one-app-instead-of-seven">One app instead of seven</a>.
+</details>
+
+<details>
+<summary><b>Can I install it with winget?</b></summary>
+Yes: <code>winget install dropwave</code> in Terminal or PowerShell. It installs DropWave Hub from the Microsoft Store, which keeps it updated.
+</details>
 
 <details>
 <summary><b>Is it really free? What's the catch?</b></summary>
@@ -422,7 +441,7 @@ Every device needs your PIN once, and every file asks <b>Accept</b> first. PC-to
 
 <details>
 <summary><b>Do I need internet? Is there a file-size limit?</b></summary>
-No internet needed: it works on a router with no internet or on a phone hotspot. No size limit either: files stream straight to disk, so 50 GB works like 2 KB.
+No internet needed: it works on a router with no internet, on a phone hotspot, or with no router at all (the PC makes its own Wi-Fi). No size limit either: files stream straight to disk, so 50 GB works like 2 KB.
 </details>
 
 <details>
@@ -434,6 +453,18 @@ Check both are on the same Wi-Fi (guest networks often keep devices apart) and t
 <summary><b>Where do received files go? Mac or Linux?</b></summary>
 <code>Downloads\DropWave Hub</code>, changeable in Settings. The desktop app is Windows-only today; Macs and Linux PCs can join as a browser device. Native builds are on the roadmap.
 </details>
+
+## 🇮🇳 हिन्दी में
+
+**DropWave Hub** एक मुफ़्त, ओपन-सोर्स ऐप है जो आपके Android फ़ोन, Windows PC और TV को आपके अपने Wi-Fi पर जोड़ती है.
+
+- **बिना इंटरनेट फ़ोन से PC में फ़ाइल भेजें**: फ़ोटो, वीडियो, PDF, कुछ भी, पूरी क्वालिटी में, बिना USB केबल. राउटर नहीं है तो PC अपना Wi-Fi बना लेता है.
+- **फ़ोन से फ़ोन बिना इंटरनेट**: ShareIt और Xender जैसा, लेकिन बिना विज्ञापन.
+- **PC पर फ़ोन**: नोटिफ़िकेशन, OTP एक क्लिक में कॉपी, कॉल उठाएँ या काटें.
+- **फ़ोन बने TV का रिमोट** (Android TV / Google TV), और फ़ोन का कैमरा बने वेबकैम.
+- न अकाउंट, न विज्ञापन, न कोई डेटा बाहर. पूरी ऐप हिन्दी में.
+
+इंस्टॉल: PC पर [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct) या `winget install dropwave`, फ़ोन पर [APK](https://github.com/lalitaryan1993/dropwave/releases/latest). पूरी जानकारी हिन्दी में: **[dropwave.lalitaryan.com/hi](https://dropwave.lalitaryan.com/hi/)**
 
 ## 🛠️ How it works
 

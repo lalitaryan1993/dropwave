@@ -26,12 +26,12 @@ if (n < 100) throw new Error(`Only ${n} Hindi texts found; the pattern no longer
 
 // 2. Head: language, title, description, canonical, social tags.
 once('<html lang="en">', '<html lang="hi" data-page="hi">');
-html = html.replace(/<title>[^<]*<\/title>/, '<title>DropWave: PC पर आपका फ़ोन, किसी भी फ़ोन या TV पर फ़ाइलें. मुफ़्त, बिना क्लाउड.</title>');
+html = html.replace(/<title>[^<]*<\/title>/, '<title>DropWave Hub: बिना इंटरनेट फ़ोन से PC में फ़ाइल भेजें. मुफ़्त, बिना विज्ञापन</title>');
 html = html.replace(/<meta name="description" content="[^"]*" \/>/,
-  '<meta name="description" content="Windows और Android के लिए मुफ़्त, ओपन-सोर्स ऐप. PC पर फ़ोन के नोटिफ़िकेशन, SMS, OTP और कॉल; PC, फ़ोन और TV के बीच फ़ाइलें; बिना इंटरनेट फ़ोन से फ़ोन; और फ़ोन बने TV का रिमोट. सब आपके अपने Wi-Fi पर: न क्लाउड, न अकाउंट, न विज्ञापन." />');
+  '<meta name="description" content="DropWave Hub: Windows, Android और TV के लिए मुफ़्त, ओपन-सोर्स ऐप. बिना इंटरनेट, बिना राउटर फ़ोन से PC में पूरी क्वालिटी में फ़ाइलें भेजें. PC पर फ़ोन के नोटिफ़िकेशन, SMS, OTP और कॉल; PC, फ़ोन और TV के बीच फ़ाइलें; बिना इंटरनेट फ़ोन से फ़ोन; और फ़ोन बने TV का रिमोट. सब आपके अपने Wi-Fi पर: न क्लाउड, न अकाउंट, न विज्ञापन." />');
 once(`<link rel="canonical" href="${SITE}/" />`, `<link rel="canonical" href="${SITE}/hi/" />`);
 once(`<meta property="og:url" content="${SITE}/" />`, `<meta property="og:url" content="${SITE}/hi/" />\n<meta property="og:locale" content="hi_IN" />`);
-html = html.replace(/<meta property="og:title" content="[^"]*" \/>/, '<meta property="og:title" content="DropWave: फ़ोन, PC और TV, एक Wi-Fi पर" />');
+html = html.replace(/<meta property="og:title" content="[^"]*" \/>/, '<meta property="og:title" content="DropWave Hub: फ़ोन, PC और TV, एक Wi-Fi पर" />');
 html = html.replace(/<meta property="og:description" content="[^"]*" \/>/,
   '<meta property="og:description" content="PC पर फ़ोन, किसी भी फ़ोन या TV पर फ़ाइलें, बिना इंटरनेट फ़ोन से फ़ोन, TV का रिमोट. मुफ़्त और ओपन सोर्स. न क्लाउड, न अकाउंट, न विज्ञापन." />');
 

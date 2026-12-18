@@ -485,4 +485,4 @@ Ideas and bug reports are welcome: [open an issue](https://github.com/lalitaryan
 
 ## License
 
-[MIT](LICENSE) © LALIT ARYAN. App icon and installer artwork were generated with ChatGPT. The app font is Plus Jakarta Sans (SIL Open Font License).
+[MIT](LICENSE) © [Lalit Aryan](https://lalitaryan.com). App icon and installer artwork were generated with ChatGPT. The app font is Plus Jakarta Sans (SIL Open Font License).

@@ -20,7 +20,7 @@ const T = {
     apk: 'Android app (APK)', apkSmall: 'Google Play coming soon',
     cmd: 'Or in a terminal:', faq: 'Questions people ask', more: 'More guides',
     endH: 'Try it in two minutes', endP: 'Free and open source. No account, no ads, no cloud.',
-    made: 'Made by Lalit Aryan · MIT license', privacy: 'Privacy', help: 'Help', source: 'Source code',
+    made: 'Made by <a href="https://lalitaryan.com">Lalit Aryan</a> · MIT license', privacy: 'Privacy', help: 'Help', source: 'Source code',
   },
   hi: {
     home: 'होम', guides: 'गाइड', get: 'डाउनलोड', features: 'फ़ीचर', install: 'इंस्टॉल',
@@ -28,7 +28,7 @@ const T = {
     apk: 'Android ऐप (APK)', apkSmall: 'Google Play जल्द आ रहा है',
     cmd: 'या Terminal में:', faq: 'अक्सर पूछे जाने वाले सवाल', more: 'और गाइड',
     endH: 'दो मिनट में आज़माएँ', endP: 'मुफ़्त और ओपन-सोर्स. न अकाउंट, न विज्ञापन, न क्लाउड.',
-    made: 'Lalit Aryan ने बनाया · MIT लाइसेंस', privacy: 'प्राइवेसी', help: 'मदद', source: 'सोर्स कोड',
+    made: '<a href="https://lalitaryan.com">Lalit Aryan</a> ने बनाया · MIT लाइसेंस', privacy: 'प्राइवेसी', help: 'मदद', source: 'सोर्स कोड',
   },
 };
 
@@ -286,7 +286,7 @@ function render(p) {
       { '@type': 'ListItem', position: 1, name: 'DropWave Hub', item: `${SITE}/` },
       { '@type': 'ListItem', position: 2, name: p.crumb, item: url } ] },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: strip(q), acceptedAnswer: { '@type': 'Answer', text: strip(a) } })) },
-    { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'DropWave Hub', applicationCategory: 'UtilitiesApplication', operatingSystem: 'Windows 10, Windows 11, Android 10+', offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' }, url: `${SITE}/`, installUrl: STORE, author: { '@type': 'Person', name: 'Lalit Aryan' } },
+    { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'DropWave Hub', applicationCategory: 'UtilitiesApplication', operatingSystem: 'Windows 10, Windows 11, Android 10+', offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' }, url: `${SITE}/`, installUrl: STORE, author: { '@type': 'Person', name: 'Lalit Aryan', url: 'https://lalitaryan.com' } },
   ];
   if (p.howto) ld.push({ '@context': 'https://schema.org', '@type': 'HowTo', name: p.howto.name, inLanguage: p.lang, step: p.howto.steps.map(([n, x], i) => ({ '@type': 'HowToStep', position: i + 1, name: strip(n), text: strip(x) })) });
 

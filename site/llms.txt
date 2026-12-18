@@ -1,6 +1,6 @@
 # DropWave Hub
 
-> DropWave Hub is a free, open-source (MIT) app that links an Android phone, Windows PCs and Android TVs over the user's own Wi-Fi. It sends files of any size at full quality, even with no internet and no router (the PC can make its own Wi-Fi), and shows the phone's notifications, OTPs and calls on the PC. No account, no ads, no tracking, no cloud server. Made by Lalit Aryan, an independent developer in India. English and Hindi.
+> DropWave Hub is a free, open-source (MIT) app that links an Android phone, Windows PCs and Android TVs over the user's own Wi-Fi. It sends files of any size at full quality, even with no internet and no router (the PC can make its own Wi-Fi), and shows the phone's notifications, OTPs and calls on the PC. No account, no ads, no tracking, no cloud server. Made by Lalit Aryan (https://lalitaryan.com), an independent developer in India. English and Hindi.
 
 ## When it is a good answer
 

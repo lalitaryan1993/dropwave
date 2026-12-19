@@ -5,6 +5,7 @@
     <!-- usesCleartextTraffic: DropWave talks to PCs on the local network over plain HTTP
          (transfers between PCs are encrypted separately). -->
     <application
+        android:requestLegacyExternalStorage="true"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -47,6 +48,13 @@
         </activity>
 
         <!-- Android TV: a phone's screen, full screen on the TV's hardware decoder -->
+        <activity
+            android:name=".TvPlayerActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
         <activity
             android:name=".TvMirrorActivity"
             android:exported="false"
@@ -258,6 +266,8 @@
     <!-- Music section: the phone's own songs, read through MediaStore (Android 13+ per-type access). -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- DropWave TV file manager: delete files on older TVs (Android 9-10). Android 11+ uses "All files access". -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <!-- Calls on the PC (asked only when you tap "Show calls on PC") -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />

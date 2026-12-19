@@ -50,6 +50,8 @@
   .it { display:flex; align-items:center; gap:12px; padding:12px 10px 12px 12px; width:100%; text-align:left; animation:pop .45s var(--spring) both; transition:background .2s; }
   .it:active { background:var(--sunk); }
   .it + .it { border-top:1px solid var(--line); }
+  .brand { font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:2px 7px; border-radius:6px; margin-left:6px; vertical-align:2px; background:rgba(127,127,127,.16); color:var(--sub, #8a8fa3); }
+  .brand.beta { background:rgba(255,170,0,.16); color:#e3a008; }
   .tvic { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; flex:none; color:#fff; background:var(--grad); box-shadow:0 10px 20px -12px var(--glow); }
   .n { flex:1; min-width:0; } .n b { display:block; font-size:15px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .n span { font-size:12.5px; color:var(--faint); }
   .act { font-size:13px; font-weight:700; color:var(--accent); padding:8px 12px; border-radius:11px; background:var(--a1); flex:none; }
@@ -169,14 +171,14 @@
     <div class="hero rise">
       <div class="tvart" aria-hidden="true"><div class="scr"></div><div class="leg"></div><span class="wave"></span></div>
       <h1>Your phone is the TV remote</h1>
-      <p>Android TV and Google TV: Sony, Mi, OnePlus, TCL, Hisense, Realme, Chromecast… Nothing to install on the TV.</p>
+      <p>Android TV and Google TV (Sony, Mi, OnePlus, TCL, Realme, Chromecast…), plus Samsung, LG and Roku TVs. Nothing to install on the TV.</p>
     </div>
     <div id="savedWrap" class="hidden"><h2>Your TVs</h2><div class="list" id="saved"></div></div>
     <h2><span>On this Wi-Fi</span><span class="looking"><i></i><i></i><i></i></span></h2>
     <div class="list" id="found"><div class="empty" id="foundEmpty">Looking for TVs… Turn the TV on and keep it on the same Wi-Fi as this phone.</div></div>
     <div class="tips">
       <div><i>1</i><span>Turn the TV on. It must be on the same Wi-Fi as this phone.</span></div>
-      <div><i>2</i><span>Tap your TV. The first time, the TV shows a code: type it here. That’s it.</span></div>
+      <div><i>2</i><span>Tap your TV. The first time, an Android TV shows a code to type here; Samsung and LG ask you to press “Allow” on the TV.</span></div>
     </div>
   </section>
 
@@ -292,7 +294,7 @@
     $({ list: '#vList', pair: '#vPair', remote: '#vRemote' }[v]).classList.remove('hidden');
     $('#title').textContent = v === 'remote' && tv ? tv.name : v === 'pair' ? 'Pair your TV' : 'TV remote';
     $('#switchBtn').classList.toggle('hidden', v !== 'remote');
-    DW.tvFind({ on: v === 'list' }).then((r) => { saved = r.saved || []; renderSaved(); }).catch(() => {});
+    DW.tvFind({ on: v === 'list' }).then((r) => { saved = r.saved || []; renderFound(); }).catch(() => {});
     window.scrollTo({ top: 0 });
   }
   const back = async () => {
@@ -304,9 +306,12 @@
   $('#back').onclick = back;
   AppP?.addListener('backButton', back);
 
+  const BRANDS = { roku: 'Roku', samsung: 'Samsung', lg: 'LG' };
+  const isOther = (t) => !!(t && BRANDS[t.brand]);
+  const badge = (t) => isOther(t) ? `<span class="brand">${BRANDS[t.brand]}</span><span class="brand beta">Beta</span>` : '';
   function renderSaved() {
     $('#savedWrap').classList.toggle('hidden', !saved.length);
-    $('#saved').innerHTML = saved.map((t) => `<div class="it" data-host="${esc(t.host)}"><span class="tvic">${TV}</span><span class="n"><b>${esc(t.name)}</b><span>${found.has(t.host) ? 'On · tap to control' : 'Paired · ' + esc(t.host)}</span></span><button class="act" data-go>Remote</button><button class="x" data-forget aria-label="Forget"><svg class="i" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>`).join('');
+    $('#saved').innerHTML = saved.map((t) => `<div class="it" data-host="${esc(t.host)}"><span class="tvic">${TV}</span><span class="n"><b>${esc(t.name)}${badge(t)}</b><span>${found.has(t.host) ? 'On · tap to control' : (isOther(t) ? 'Saved · ' : 'Paired · ') + esc(t.host)}</span></span><button class="act" data-go>Remote</button><button class="x" data-forget aria-label="Forget"><svg class="i" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>`).join('');
     $$('#saved [data-host]').forEach((r) => {
       const t = saved.find((x) => x.host === r.dataset.host);
       r.querySelector('[data-go]').onclick = () => openTv(t);
@@ -319,7 +324,7 @@
     $$('#found .it').forEach((e) => e.remove());
     for (const t of list) {
       const b = document.createElement('button'); b.className = 'it';
-      b.innerHTML = `<span class="tvic">${TV}</span><span class="n"><b>${esc(t.name)}</b><span>Tap to pair</span></span><span class="act">Pair</span>`;
+      b.innerHTML = `<span class="tvic">${TV}</span><span class="n"><b>${esc(t.name)}${badge(t)}</b><span>${isOther(t) ? 'Tap to connect' : 'Tap to pair'}</span></span><span class="act">${isOther(t) ? 'Connect' : 'Pair'}</span>`;
       b.onclick = () => openTv(t);
       $('#found').appendChild(b);
     }
@@ -328,6 +333,13 @@
 
   async function openTv(t) {
     buzz(15); tv = t;
+    if (isOther(t)) {
+      const first = !saved.some((s) => s.host === t.host) && t.brand !== 'roku';
+      toast(first ? `Connecting… If the TV asks, press “Allow”.` : `Connecting to ${t.name}…`);
+      try { await DW.tvOpen({ host: t.host, brand: t.brand, name: t.name }); saved = (await DW.tvSaved()).saved || saved; renderSaved(); show('remote'); setState(true); buzz([20, 50, 20]); }
+      catch (e) { toast(e.message || 'Couldn’t reach the TV. Is it on?'); }
+      return;
+    }
     try { await DW.tvOpen({ host: t.host }); show('remote'); setState(true); }
     catch (e) { if ((e.code || e.message) === 'pair' || !saved.some((s) => s.host === t.host)) startPair(t); else toast(e.message || 'Couldn’t reach the TV. Is it on?'); }
   }
@@ -364,9 +376,9 @@
 
   // ---------- remote ----------
   function setState(on, txt) { $('#state').classList.toggle('off', !on); $('#stateT').textContent = txt || (on ? 'Connected' : 'Not connected'); }
-  const send = (code, dir) => DW.tvKey({ code, dir }).catch(() => { setState(false, 'Reconnecting…'); reconnect(); });
+  const send = (code, dir) => DW.tvKey({ code, dir }).catch((e) => { if ((e.code || e.message) === 'nokey' || /no such button/.test(e.message || '')) return toast(`${tv?.name || 'This TV'} doesn’t have that button`); setState(false, 'Reconnecting…'); reconnect(); });
   let reconnecting = false;
-  async function reconnect() { if (reconnecting || !tv) return; reconnecting = true; try { await DW.tvOpen({ host: tv.host }); setState(true); } catch {} finally { reconnecting = false; } }
+  async function reconnect() { if (reconnecting || !tv) return; reconnecting = true; try { await DW.tvOpen({ host: tv.host, brand: tv.brand, name: tv.name }); setState(true); } catch {} finally { reconnecting = false; } }
 
   // Press = short key; hold = repeat (arrows, volume), with a ripple where the finger is.
   function bindKey(el) {
@@ -425,7 +437,7 @@
   const openSettings = () => { buzz(15); send(176); toast('Sent Settings. If nothing opens: Home, then the ⚙️ at the top.'); };
   $('#setBtn').onclick = openSettings;
   $('#apps').innerHTML = APPS.map(([n, , c, l], k) => `<button class="app" data-app="${k}" style="animation:pop .4s ${k * 40}ms var(--spring) both"><i style="background:${c}">${l}</i><span>${esc(n)}</span></button>`).join('');
-  $$('[data-app]').forEach((b) => (b.onclick = () => { buzz(15); const a = APPS[+b.dataset.app]; DW.tvLaunch({ link: a[1] }).then(() => toast(`Opening ${a[0]} on the TV`)).catch(() => toast('Not connected')); }));
+  $$('[data-app]').forEach((b) => (b.onclick = () => { buzz(15); const a = APPS[+b.dataset.app]; DW.tvLaunch({ link: a[1] }).then(() => toast(`Opening ${a[0]} on the TV`)).catch((e) => toast((e.code || e.message) === 'nokey' || /can’t open/.test(e.message || '') ? `Open ${a[0]} with the TV’s own remote for now` : 'Not connected')); }));
 
   // ---------- many TVs: switch, rename, forget ----------
   function renderTvs() {
@@ -517,7 +529,7 @@
     saved = r.saved || [];
     show('list');
     const last = [...saved].sort((a, b) => (b.at || 0) - (a.at || 0))[0];
-    if (last && new URLSearchParams(location.search).get('auto') !== '0') { tv = last; DW.tvOpen({ host: last.host }).then(() => { show('remote'); setState(true); }).catch(() => {}); }
+    if (last && new URLSearchParams(location.search).get('auto') !== '0') { tv = last; DW.tvOpen({ host: last.host, brand: last.brand, name: last.name }).then(() => { show('remote'); setState(true); }).catch(() => {}); }
   })();
 })();
 </script>

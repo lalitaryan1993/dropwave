@@ -1276,6 +1276,61 @@ class DropWavePlugin : Plugin() {
 
     /** The family board the PC last sent to this TV (JSON text), or null. */
     @PluginMethod
+    fun tvLibPcs(call: PluginCall) = call.resolve(JSObject().put("pcs", TvLib.pcs(context)).put("recent", TvLib.recent(context)))
+
+    // ---- DropWave TV: file manager and app manager ----
+    @PluginMethod
+    fun tvFilesRoots(call: PluginCall) = call.resolve(TvFiles.roots(context))
+
+    @PluginMethod
+    fun tvFilesAsk(call: PluginCall) {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            if (BuildConfig.PLAY) return call.reject("This version can’t manage the TV’s files")
+            runCatching { activity.startActivity(TvFiles.allFilesIntent(context)) }.onFailure { runCatching { activity.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) } }
+        } else ActivityCompat.requestPermissions(activity, TvFiles.askPermissions, 7350)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun tvFilesList(call: PluginCall) {
+        try { call.resolve(TvFiles.list(context, call.getString("path") ?: "")) } catch (e: Exception) { call.reject(e.message ?: "Couldn’t open it") }
+    }
+
+    @PluginMethod
+    fun tvFilesDelete(call: PluginCall) {
+        val arr = call.getArray("paths") ?: return call.reject("Nothing to delete")
+        call.resolve(TvFiles.delete(context, (0 until arr.length()).map { arr.getString(it) }))
+    }
+
+    @PluginMethod
+    fun tvFilesInstall(call: PluginCall) {
+        if (BuildConfig.PLAY) return call.reject("This version can’t install apps")
+        try { activity.startActivity(TvFiles.installIntent(context, call.getString("path") ?: "")); call.resolve() } catch (e: Exception) { call.reject(e.message ?: "Couldn’t install it") }
+    }
+
+    @PluginMethod
+    fun tvApps(call: PluginCall) = call.resolve(TvFiles.apps(context))
+
+    @PluginMethod
+    fun tvAppAction(call: PluginCall) {
+        val i = TvFiles.appIntent(context, call.getString("pkg") ?: "", call.getString("what") ?: "info") ?: return call.reject("That app can’t be opened")
+        runCatching { activity.startActivity(i) }.onFailure { return call.reject("Couldn’t do that") }
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun tvLibForgetRecent(call: PluginCall) { TvLib.forgetRecent(context, call.getString("key") ?: ""); call.resolve() }
+
+    /** Plays a file from a PC's library on the TV's own player. */
+    @PluginMethod
+    fun tvPlay(call: PluginCall) {
+        val url = call.getString("url") ?: ""
+        if (!url.startsWith("http://") && !url.startsWith("file:///")) return call.reject("Bad address")
+        TvPlayerActivity.open(context, JSONObject(call.data.toString()))
+        call.resolve()
+    }
+
+    @PluginMethod
     fun tvGharBoard(call: PluginCall) = call.resolve(JSObject().put("board", Ghar.board(context) ?: JSONObject.NULL))
 
     /** Bill and recharge reminders for this phone (worked out by bills.js): kept and set as alarms. */
@@ -1411,16 +1466,21 @@ class DropWavePlugin : Plugin() {
     // ---------- TV remote (Android TV / Google TV) ----------
 
     @PluginMethod
-    fun tvFind(call: PluginCall) { TvRemote.discover(context, call.getBoolean("on", true) == true); call.resolve(JSObject().put("saved", TvRemote.saved(context))) }
+    fun tvFind(call: PluginCall) { val on = call.getBoolean("on", true) == true; TvRemote.discover(context, on); OtherTv.discover(context, on); call.resolve(JSObject().put("saved", allSavedTvs())) }
+
+    /** Android TVs and other brands (Roku, Samsung, LG) in one list; the others carry a "brand". */
+    private fun allSavedTvs(): JSArray { val a = JSArray(); val t = TvRemote.saved(context); for (k in 0 until t.length()) a.put(t.get(k)); val o = OtherTv.saved(context)
+        for (k in 0 until o.length()) a.put(JSONObject(o.getJSONObject(k).toString()).apply { remove("token") }); return a }
+    private fun otherTv(host: String?, brand: String?) = !brand.isNullOrBlank() && brand != "android" || (host != null && OtherTv.brandOf(context, host) != null)
 
     @PluginMethod
-    fun tvSaved(call: PluginCall) { call.resolve(JSObject().put("saved", TvRemote.saved(context))) }
+    fun tvSaved(call: PluginCall) { call.resolve(JSObject().put("saved", allSavedTvs())) }
 
     @PluginMethod
-    fun tvForget(call: PluginCall) { TvRemote.forget(context, call.getString("host", "")!!); call.resolve(JSObject().put("saved", TvRemote.saved(context))) }
+    fun tvForget(call: PluginCall) { val h = call.getString("host", "")!!; TvRemote.forget(context, h); OtherTv.forget(context, h); call.resolve(JSObject().put("saved", allSavedTvs())) }
 
     @PluginMethod
-    fun tvRename(call: PluginCall) { TvRemote.rename(context, call.getString("host", "")!!, call.getString("name", "TV")!!); call.resolve(JSObject().put("saved", TvRemote.saved(context))) }
+    fun tvRename(call: PluginCall) { val h = call.getString("host", "")!!; val n = call.getString("name", "TV")!!; TvRemote.rename(context, h, n); OtherTv.rename(context, h, n); call.resolve(JSObject().put("saved", allSavedTvs())) }
 
     @PluginMethod
     fun tvPair(call: PluginCall) {
@@ -1434,19 +1494,24 @@ class DropWavePlugin : Plugin() {
     @PluginMethod
     fun tvOpen(call: PluginCall) {
         val host = call.getString("host") ?: return call.reject("No TV")
+        val brand = call.getString("brand")
+        if (otherTv(host, brand)) { TvRemote.close(); return OtherTv.open(context, host, brand, call.getString("name", "TV")!!) { err -> if (err == null) call.resolve() else call.reject(err) } }
+        OtherTv.close()
         TvRemote.open(context, host) { err -> if (err == null) call.resolve() else call.reject(err, if (err == "pair") "pair" else null) }
     }
 
     @PluginMethod
-    fun tvClose(call: PluginCall) { TvRemote.close(); call.resolve() }
+    fun tvClose(call: PluginCall) { TvRemote.close(); OtherTv.close(); call.resolve() }
 
     @PluginMethod
     fun tvKey(call: PluginCall) {
-        try { TvRemote.key(call.getInt("code", 0)!!, call.getInt("dir", 3)!!); call.resolve() } catch (e: Exception) { call.reject(e.message) }
+        try {
+            if (OtherTv.open) { val d = call.getInt("dir", 3)!!; if (d == 2) return call.resolve(); if (!OtherTv.key(call.getInt("code", 0)!!)) return call.reject("This TV has no such button", "nokey"); return call.resolve() }
+            TvRemote.key(call.getInt("code", 0)!!, call.getInt("dir", 3)!!); call.resolve() } catch (e: Exception) { call.reject(e.message) }
     }
 
     @PluginMethod
-    fun tvText(call: PluginCall) { try { TvRemote.text(call.getString("text", "")!!); call.resolve() } catch (e: Exception) { call.reject(e.message) } }
+    fun tvText(call: PluginCall) { try { if (OtherTv.open) { OtherTv.text(call.getString("text", "")!!); return call.resolve() }; TvRemote.text(call.getString("text", "")!!); call.resolve() } catch (e: Exception) { call.reject(e.message) } }
 
     // Speech recognition, shared by the TV's voice search ("tv" events) and Dictate ("dictation" events).
     private var speech: android.speech.SpeechRecognizer? = null
@@ -1517,7 +1582,7 @@ class DropWavePlugin : Plugin() {
     fun dictateStop(call: PluginCall) { activity.runOnUiThread { speech?.stopListening() }; call.resolve() }
 
     @PluginMethod
-    fun tvLaunch(call: PluginCall) { try { TvRemote.launch(call.getString("link", "")!!); call.resolve() } catch (e: Exception) { call.reject(e.message) } }
+    fun tvLaunch(call: PluginCall) { try { if (OtherTv.open) { if (!OtherTv.launch(call.getString("link", "")!!)) return call.reject("This TV can’t open that app from here", "nokey"); return call.resolve() }; TvRemote.launch(call.getString("link", "")!!); call.resolve() } catch (e: Exception) { call.reject(e.message) } }
 
     /** Look for phones sharing on this Wi-Fi ("nearby" / "nearbylost" events). */
     @PluginMethod

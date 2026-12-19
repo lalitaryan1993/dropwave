@@ -71,6 +71,64 @@
   .say .alt { margin-top:1.4vh; font-size:2.4vw; color:#ffffffb0; }
   .say .hint { position:absolute; bottom:6vh; font-size:1.2vw; color:#ffffff80; }
   body.live .say.show { background:rgba(10,6,4,.86); }
+  /* ---- PC library: the shelf on the home screen ---- */
+  .shelf { display:none; }
+  body.haslib .idle { bottom:36vh; align-items:center; }
+  body.haslib .step { padding:1.6vh 1.4vw; }
+  body.haslib .steps { gap:1.4vh; }
+  body.haslib.hasboard .steps { display:none; }
+  body.haslib .foot { display:none; }
+  body.haslib.hasboard .board { padding:6vh 0 2vh; }
+  body.haslib .shelf { display:block; position:fixed; left:0; right:0; bottom:0; height:36vh; padding:0 0 4vh; }
+  body.live .shelf, body.browsing .shelf { display:none; }
+  .shelf h2, .bhead h2 { font-size:1.35vw; font-weight:700; color:var(--muted); letter-spacing:.01em; margin:0 8vw 1.6vh; }
+  .row { display:flex; gap:1.4vw; padding:1.6vh 8vw 2vh; overflow:hidden; scroll-behavior:smooth; }
+  .tile { flex:none; position:relative; width:19vw; border-radius:1.2vw; overflow:hidden; background:rgba(255,255,255,.05); border:1px solid var(--line); transition:transform .18s ease, box-shadow .18s ease, border-color .18s; }
+  .tile .art { position:relative; aspect-ratio:16/9; display:grid; place-items:center; background:linear-gradient(140deg,var(--a,#8b7dff),var(--b,#2cc8ea)); overflow:hidden; }
+  .tile .art img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .tile .art svg { width:4vw; height:4vw; color:#fff; opacity:.95; }
+  .tile .meta { padding:1.2vh 1vw 1.4vh; }
+  .tile b { display:block; font-size:1.2vw; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile small { display:block; margin-top:.4vh; font-size:.95vw; color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile .bar { position:absolute; left:0; right:0; bottom:0; height:.6vh; background:rgba(0,0,0,.45); }
+  .tile .bar i { display:block; height:100%; background:#ff4d6d; }
+  .tile.f { transform:scale(1.08); border-color:#fff; box-shadow:0 2vh 5vh -1vh rgba(0,0,0,.7), 0 0 0 .25vw #fff; z-index:2; }
+  /* ---- PC library: browsing a folder ---- */
+  .browse { position:fixed; inset:0; z-index:10; display:none; background:#07080d; }
+  body.browsing .browse { display:block; animation:fade .3s ease both; }
+  body.browsing .idle, body.browsing .foot { display:none; }
+  .bhead { display:flex; align-items:center; gap:1.2vw; padding:5vh 6vw 2vh; }
+  .bhead .ic { width:3.4vw; height:3.4vw; border-radius:1vw; display:grid; place-items:center; background:linear-gradient(140deg,var(--accent),var(--accent2)); }
+  .bhead .ic svg { width:1.9vw; height:1.9vw; color:#fff; }
+  .crumb { font-size:2.2vw; font-weight:800; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .crumb span { color:var(--faint); font-weight:600; }
+  .bhead .cnt { margin-left:auto; font-size:1.15vw; color:var(--faint); white-space:nowrap; }
+  .grid { display:grid; grid-template-columns:repeat(5,1fr); grid-auto-rows:max-content; gap:2.6vh 1.6vw; padding:2vh 6vw 8vh; height:80vh; overflow:hidden; align-content:start; }
+  .grid .tile { width:auto; }
+  .gmsg { grid-column:1/-1; padding:10vh 0; text-align:center; font-size:1.6vw; color:var(--muted); line-height:1.6; }
+  .gmsg b { display:block; color:var(--fg); font-size:2vw; margin-bottom:1vh; }
+  .keys { position:fixed; bottom:3vh; left:6vw; right:6vw; display:flex; gap:2.4vw; font-size:1vw; color:var(--faint); }
+  .keys kbd { font:inherit; font-weight:700; color:var(--muted); padding:.2vh .6vw; border-radius:.4vw; border:1px solid var(--line); margin-right:.4vw; }
+  .tile .art .badge { position:absolute; top:1vh; right:.8vw; padding:.3vh .6vw; border-radius:.5vw; background:rgba(0,0,0,.55); font-size:.85vw; font-weight:800; color:#fff; letter-spacing:.03em; }
+  .drive { grid-column:span 2; }
+  .drive .meter { height:.8vh; border-radius:99px; background:rgba(255,255,255,.12); margin-top:1vh; overflow:hidden; }
+  .drive .meter i { display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+  .drive .meter i.low { background:linear-gradient(90deg,#ff8a4c,#ff4d6d); }
+  .sheet { position:fixed; inset:0; z-index:30; display:none; place-items:center; background:rgba(4,5,9,.72); }
+  .sheet.show { display:grid; animation:fade .2s ease both; }
+  .sheet .box { width:34vw; padding:3.4vh 2vw 2.6vh; border-radius:1.6vw; background:#12141d; border:1px solid var(--line); box-shadow:0 4vh 10vh -2vh #000; }
+  .sheet h3 { font-size:1.7vw; font-weight:780; line-height:1.25; word-break:break-word; }
+  .sheet p { margin-top:1vh; font-size:1.15vw; color:var(--muted); line-height:1.45; }
+  .sheet .opts { display:grid; gap:1vh; margin-top:2.4vh; }
+  .sheet .opt { display:flex; align-items:center; gap:1vw; padding:1.6vh 1.2vw; border-radius:1vw; font-size:1.3vw; font-weight:650; background:rgba(255,255,255,.04); border:1px solid transparent; }
+  .sheet .opt svg { width:1.5vw; height:1.5vw; flex:none; }
+  .sheet .opt.bad { color:#ff7a8a; }
+  .sheet .opt.f { background:#fff; color:#0b0c12; }
+  .sheet .opt.bad.f { background:#ff4d6d; color:#fff; }
+  .photo { position:fixed; inset:0; z-index:15; background:#000; display:none; }
+  .photo.show { display:block; }
+  .photo img { width:100%; height:100%; object-fit:contain; }
+  .photo .pn { position:absolute; bottom:4vh; left:50%; transform:translateX(-50%); padding:1vh 1.4vw; border-radius:1vw; background:rgba(10,12,20,.72); font-size:1.2vw; font-weight:650; }
 </style>
 </head>
 <body>
@@ -87,9 +145,17 @@
   <div class="steps">
     <div class="step"><span class="n">1</span><div><b>On your PC</b><span>DropWave › TV › Show on TV › pick this TV under “Screen to TV”.</span></div></div>
     <div class="step"><span class="n">2</span><div><b>On your phone</b><span>DropWave › Show on TV › “Phone screen”, then pick this TV.</span></div></div>
-    <div class="step"><span class="n">3</span><div><b>Stop any time</b><span>Press Back on the TV remote, or Stop on the PC or phone.</span></div></div>
+    <div class="step"><span class="n">3</span><div><b>Movies from your PC</b><span>DropWave › TV › Show on TV › “PC library on TV”. Your films then play here, smooth, with subtitles.</span></div></div>
   </div>
 </div>
+<div class="shelf" id="shelf"><h2 id="shelfH">From your PC</h2><div class="row" id="shelfRow"></div></div>
+<div class="browse" id="browse">
+  <div class="bhead"><span class="ic" id="bIc"></span><div class="crumb" id="crumb"></div><div class="cnt" id="cnt"></div></div>
+  <div class="grid" id="grid"></div>
+  <div class="keys"><span><kbd>OK</kbd>Open or play</span><span><kbd>Back</kbd>Go back</span><span id="kHint"></span></div>
+</div>
+<div class="sheet" id="sheet"></div>
+<div class="photo" id="photo"><img id="photoImg" alt=""><div class="pn" id="photoN"></div></div>
 <div class="foot"><span id="addr"></span><span>Same Wi-Fi as your PC and phone</span></div>
 <video id="v" autoplay playsinline poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
 <div class="pill" id="pill"><i></i><span id="pillText"></span></div>
@@ -196,7 +262,306 @@
   document.addEventListener('keydown', (e) => { if ($('#say').classList.contains('show') && ['Enter', 'Escape', ' '].includes(e.key)) hideSay(); });
   window.dwTvDemo = { showBoard, announce }; // for screenshots and tests
 
-  AppP?.addListener('backButton', () => { if ($('#say').classList.contains('show')) return hideSay(); if (document.body.classList.contains('live')) stop('Stopped'); else DW?.minimize?.(); });
+  // ---- PC library: folders the PC shared, and continue watching ----
+  const LI = {
+    video: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+    audio: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    photo: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+    folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+    pc: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    apk: '<path d="M5 16V9a7 7 0 0 1 14 0v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3Z"/><path d="M9 9h.01M15 9h.01M8 3l1.5 2M16 3l-1.5 2"/>',
+    doc: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h5"/>',
+    zip: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M10 6h1M10 10h1M10 14h1M11 18h1"/>',
+    file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+    drive: '<path d="M22 12H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1ZM6 16h.01M10 16h.01"/>',
+    usb: '<circle cx="10" cy="7" r="1"/><circle cx="4" cy="20" r="1"/><path d="M4.7 19.3 19 5M21 3l-3 1 2 2ZM9.3 7.7 6 11l3 3M14 9l3 3-3.5 3.5"/>',
+    apps: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+    play: '<path d="m6 3 14 9-14 9z"/>',
+  };
+  const ROOT = { Videos: ['video', '#ff8a4c', '#e83e8c'], Movies: ['video', '#ff5f6d', '#c33cff'], Music: ['audio', '#2fbf87', '#1aa0c8'], Photos: ['photo', '#f0b43c', '#e8663a'], Downloads: ['folder', '#6d5dfc', '#2cc8ea'] };
+  const nice = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? Math.round(n / 1e6) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+  const clockT = (ms) => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} h ${m} min` : `${Math.max(1, m)} min`; };
+  let pcs = {}, recent = [], shelf = [], fi = 0;
+  let view = null; // { pc, root, path, items, i, title }
+  const q = (o) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  const api = (pc, what, o) => `${pc.url}/lib/${what}?${q({ k: pc.key, ...o })}`;
+  const getJson = async (u) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), 6000); try { const r = await fetch(u, { signal: c.signal }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Failed'); return j; } finally { clearTimeout(t); } };
+
+  async function loadLib() {
+    const r = await DW?.tvLibPcs?.().catch(() => null);
+    if (!r) return;
+    pcs = r.pcs || {}; recent = Array.isArray(r.recent) ? r.recent : [];
+    const list = Object.values(pcs);
+    const rootsOf = await Promise.all(list.map((pc) => getJson(api(pc, 'roots', {})).then((j) => ({ pc: { ...pc, pc: j.pc || pc.pc }, roots: j.roots, ok: true })).catch(() => ({ pc, roots: [], ok: false }))));
+    shelf = [];
+    for (const it of recent.slice(0, 6)) shelf.push({ t: 'recent', it });
+    for (const { pc, roots, ok } of rootsOf) {
+      if (!ok) { shelf.push({ t: 'off', pc }); continue; }
+      for (const rt of roots) shelf.push({ t: 'root', pc, rt });
+    }
+    shelf.push({ t: 'files' }, { t: 'apps' });
+    document.body.classList.add('haslib');
+    $('#shelfH').textContent = recent.length ? 'Continue watching' : list.length ? 'Your PC, files and apps' : 'Files and apps on this TV';
+    fi = Math.min(fi, Math.max(0, shelf.length - 1));
+    drawShelf();
+  }
+  const svg = (k) => SV(LI[k] || LI.folder);
+  function drawShelf() {
+    $('#shelfRow').innerHTML = shelf.map((s, i) => {
+      if (s.t === 'recent') {
+        const pct = s.it.dur ? Math.min(100, Math.round(s.it.pos / s.it.dur * 100)) : 0;
+        return `<div class="tile" data-i="${i}"><div class="art" style="--a:#3a2f7a;--b:#16304a">${svg('video')}${s.it.thumb ? `<img src="${esc(s.it.thumb)}" alt="" onerror="this.remove()">` : ''}<div class="bar"><i style="width:${pct}%"></i></div></div><div class="meta"><b>${esc(s.it.title)}</b><small>Continue · ${clockT(Math.max(0, s.it.dur - s.it.pos))} left</small></div></div>`;
+      }
+      if (s.t === 'files') return `<div class="tile" data-i="${i}"><div class="art" style="--a:#2b6cff;--b:#22c1c3">${svg('drive')}</div><div class="meta"><b>Files</b><small>This TV and pen drives</small></div></div>`;
+      if (s.t === 'apps') return `<div class="tile" data-i="${i}"><div class="art" style="--a:#7c4dff;--b:#e040fb">${svg('apps')}</div><div class="meta"><b>Apps</b><small>See what takes the space</small></div></div>`;
+      if (s.t === 'off') return `<div class="tile" data-i="${i}" style="opacity:.55"><div class="art" style="--a:#2a2d3a;--b:#1a1c26">${svg('pc')}</div><div class="meta"><b>${esc(s.pc.pc)}</b><small>Not reachable · open DropWave on it</small></div></div>`;
+      const [ic, a, b] = ROOT[s.rt.name] || ['folder', '#6d5dfc', '#2cc8ea'];
+      return `<div class="tile" data-i="${i}"><div class="art" style="--a:${a};--b:${b}">${svg(ic)}</div><div class="meta"><b>${esc(s.rt.name)}</b><small>On ${esc(s.pc.pc)}</small></div></div>`;
+    }).join('');
+    focusShelf();
+  }
+  function focusShelf() {
+    const tiles = [...$('#shelfRow').children];
+    tiles.forEach((t, i) => t.classList.toggle('f', i === fi));
+    const t = tiles[fi]; if (t) $('#shelfRow').scrollLeft = Math.max(0, t.offsetLeft - window.innerWidth * 0.08);
+  }
+  function openShelf() {
+    const s = shelf[fi]; if (!s) return;
+    if (s.t === 'recent') return play(s.it);
+    if (s.t === 'files') return openFiles('');
+    if (s.t === 'apps') return openApps();
+    if (s.t === 'off') { pill(`Can’t reach ${s.pc.pc}. Open DropWave on that PC, on this Wi-Fi.`, 5000); loadLib(); return; }
+    openFolder(s.pc, s.rt.i, '', s.rt.name);
+  }
+  async function openFolder(pc, root, path, rootName) {
+    view = { pc, root, path, rootName, items: [], i: 0, loading: true };
+    document.body.classList.add('browsing');
+    drawGrid();
+    try { view.items = (await getJson(api(pc, 'list', { r: root, p: path }))).items; view.err = ''; }
+    catch (e) { view.err = e.name === 'AbortError' || e instanceof TypeError ? `Can’t reach ${pc.pc}. Is DropWave open on it, on this Wi-Fi?` : e.message; }
+    view.loading = false; drawGrid();
+  }
+  function drawGrid() {
+    const v = view; if (!v) return;
+    if (v.mode === 'files') return drawFiles();
+    if (v.mode === 'apps') return drawApps();
+    const parts = [v.pc.pc, v.rootName, ...v.path.split('/').filter(Boolean)];
+    const ic = (ROOT[v.rootName] || ['folder'])[0];
+    $('#bIc').innerHTML = svg(ic);
+    $('#crumb').innerHTML = parts.map((p, i) => i === parts.length - 1 ? esc(p) : `<span>${esc(p)} › </span>`).join('');
+    const counts = v.items.reduce((a, x) => (a[x.type] = (a[x.type] || 0) + 1, a), {});
+    $('#cnt').textContent = v.loading ? 'Loading…' : [counts.folder && `${counts.folder} folders`, counts.video && `${counts.video} videos`, counts.audio && `${counts.audio} songs`, counts.photo && `${counts.photo} photos`].filter(Boolean).join(' · ');
+    if (v.loading) { $('#grid').innerHTML = ''; return; }
+    if (v.err) { $('#grid').innerHTML = `<div class="gmsg"><b>Couldn’t open this folder</b>${esc(v.err)}</div>`; return; }
+    if (!v.items.length) { $('#grid').innerHTML = `<div class="gmsg"><b>Nothing to play here</b>Videos, songs and photos in this folder show up here.</div>`; return; }
+    const COL = { video: ['#3a2f7a', '#16304a'], audio: ['#0f4a3c', '#123a52'], photo: ['#5a3a12', '#4a1e22'], folder: ['#2a2f48', '#1c2136'] };
+    $('#grid').innerHTML = v.items.map((x, i) => {
+      const [a, b] = COL[x.type];
+      const ext = x.type === 'folder' ? '' : x.name.split('.').pop().toUpperCase();
+      const thumb = x.type === 'folder' ? '' : `<img loading="lazy" src="${esc(api(v.pc, 'thumb', { r: v.root, p: x.path }))}" alt="" onerror="this.remove()">`;
+      const pos = x.type === 'video' ? recent.find((r) => r.key === `${v.pc.id}:${v.root}:${x.path}`) : null;
+      const meta = x.type === 'folder' ? 'Folder' : [nice(x.size), ext, x.subs ? 'Subtitles' : '', pos ? 'Continue' : ''].filter(Boolean).join(' · ');
+      const name = x.type === 'folder' ? x.name : x.name.replace(/\.[^.]+$/, '');
+      return `<div class="tile" data-i="${i}"><div class="art" style="--a:${a};--b:${b}">${svg(x.type)}${thumb}${pos && pos.dur ? `<div class="bar"><i style="width:${Math.round(pos.pos / pos.dur * 100)}%"></i></div>` : ''}</div><div class="meta"><b>${esc(name)}</b><small>${esc(meta)}</small></div></div>`;
+    }).join('');
+    focusGrid();
+  }
+  const COLS = 5;
+  function focusGrid() {
+    const tiles = [...$('#grid').querySelectorAll('.tile')];
+    tiles.forEach((t, i) => t.classList.toggle('f', i === view.i));
+    const t = tiles[view.i];
+    if (t) { const g = $('#grid'); const row = Math.floor(view.i / COLS); g.scrollTop = Math.max(0, (row - 1) * (t.offsetHeight + window.innerHeight * 0.026)); }
+    const x = view.items[view.i];
+    if (!view.mode) $('#kHint').textContent = x ? (x.type === 'video' ? `${x.name}` : '') : '';
+  }
+  function openItem() {
+    const v = view, x = v?.items[v.i];
+    if (v?.mode === 'files' && v.err && v.access !== 'all') return openFile(x);
+    if (!x) return;
+    if (v.mode === 'files') return openFile(x);
+    if (v.mode === 'apps') return appSheet(x);
+    if (x.type === 'folder') return openFolder(v.pc, v.root, x.path, v.rootName);
+    if (x.type === 'photo') return showPhoto(v.items.filter((y) => y.type === 'photo'), x);
+    play({
+      url: api(v.pc, 'file', { r: v.root, p: x.path }), title: x.name.replace(/\.[^.]+$/, ''), key: `${v.pc.id}:${v.root}:${x.path}`, kind: x.type,
+      thumb: api(v.pc, 'thumb', { r: v.root, p: x.path }),
+      subs: (x.subs || []).map((s) => ({ url: api(v.pc, 'file', { r: v.root, p: s.path }), mime: s.mime, lang: s.lang })),
+    });
+  }
+  function play(it) { DW?.tvPlay?.(it).catch((e) => pill(e.message || 'Couldn’t play that', 4000)); }
+  function up() {
+    const v = view; if (!v) return false;
+    if (v.mode === 'apps' || (v.mode === 'files' && !v.path)) { view = null; document.body.classList.remove('browsing'); loadLib(); return true; }
+    if (v.mode === 'files') {
+      const from = v.path; const atRoot = v.roots.some((r) => r.path === from);
+      openFiles(atRoot ? '' : from.split('/').slice(0, -1).join('/')).then(() => { const i = view.items.findIndex((y) => y.path === from); if (i >= 0) { view.i = i; focusGrid(); } });
+      return true;
+    }
+    if (!v.path) { view = null; document.body.classList.remove('browsing'); loadLib(); return true; }
+    const parent = v.path.split('/').slice(0, -1).join('/'); const from = v.path;
+    openFolder(v.pc, v.root, parent, v.rootName).then(() => { const i = view.items.findIndex((y) => y.path === from); if (i >= 0) { view.i = i; focusGrid(); } });
+    return true;
+  }
+  let photos = null;
+  function showPhoto(list, x) { photos = { list, i: Math.max(0, list.indexOf(x)) }; drawPhoto(); $('#photo').classList.add('show'); }
+  function drawPhoto() { const p = photos.list[photos.i]; $('#photoImg').src = view.mode === 'files' ? local(p.path) : api(view.pc, 'file', { r: view.root, p: p.path }); $('#photoN').textContent = `${photos.i + 1} / ${photos.list.length} · ${p.name}`; }
+  function closePhoto() { $('#photo').classList.remove('show'); photos = null; }
+
+  document.addEventListener('keydown', (e) => {
+    if ($('#say').classList.contains('show') || document.body.classList.contains('live')) return;
+    const k = e.key;
+    if (sheet) { sheetKey(k); e.preventDefault(); return; }
+    if (view?.mode === 'files' && (k === 'ContextMenu' || (k === 'Enter' && e.repeat))) { const x = view.items[view.i]; if (x && x.type !== 'drive') fileSheet(x); e.preventDefault(); return; }
+    if (k === 'Enter' && e.repeat) { e.preventDefault(); return; }
+    if (photos) {
+      if (k === 'ArrowRight' && photos.i < photos.list.length - 1) { photos.i++; drawPhoto(); }
+      else if (k === 'ArrowLeft' && photos.i > 0) { photos.i--; drawPhoto(); }
+      else if (k === 'Escape' || k === 'Backspace') closePhoto();
+      e.preventDefault(); return;
+    }
+    if (view) {
+      const n = view.items.length; let i = view.i;
+      if (k === 'ArrowRight') i = Math.min(n - 1, i + 1); else if (k === 'ArrowLeft') i = Math.max(0, i - 1);
+      else if (k === 'ArrowDown') i = Math.min(n - 1, i + COLS); else if (k === 'ArrowUp') i = Math.max(0, i - COLS);
+      else if (k === 'Enter' || k === ' ') { openItem(); e.preventDefault(); return; }
+      else if (k === 'Escape' || k === 'Backspace') { up(); e.preventDefault(); return; }
+      else return;
+      if (i !== view.i) { view.i = i; focusGrid(); } e.preventDefault(); return;
+    }
+    if (document.body.classList.contains('haslib') && shelf.length) {
+      if (k === 'ArrowRight') fi = Math.min(shelf.length - 1, fi + 1); else if (k === 'ArrowLeft') fi = Math.max(0, fi - 1);
+      else if (k === 'Enter' || k === ' ') { openShelf(); e.preventDefault(); return; } else return;
+      focusShelf(); e.preventDefault();
+    }
+  });
+  DW?.addListener('tvhost', (e) => { if (e.type === 'libpcs' || e.type === 'recent') { if (view && e.type === 'recent') { DW.tvLibPcs().then((r) => { recent = r.recent || []; drawGrid(); }).catch(() => {}); } else loadLib(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!view) loadLib(); else DW?.tvLibPcs?.().then((r) => { recent = r.recent || []; const i = view.i; drawGrid(); view.i = i; focusGrid(); }).catch(() => {}); });
+  loadLib();
+  // ---- File manager and app manager (this TV's own storage) ----
+  const local = (p) => window.Capacitor?.convertFileSrc ? window.Capacitor.convertFileSrc('file://' + p) : 'file://' + p;
+  const TCOL = { folder: ['#2a2f48', '#1c2136'], video: ['#3a2f7a', '#16304a'], audio: ['#0f4a3c', '#123a52'], photo: ['#5a3a12', '#4a1e22'], apk: ['#1f5a2c', '#123a2a'], doc: ['#5a1e2a', '#3a1420'], zip: ['#4a3a12', '#2a2412'], file: ['#2a2d3a', '#1a1c26'] };
+  async function openFiles(path) {
+    const r = await DW.tvFilesRoots().catch(() => ({ roots: [], access: 'none' }));
+    view = { mode: 'files', path, roots: r.roots, access: r.access, items: [], i: 0, loading: !!path };
+    document.body.classList.add('browsing');
+    if (!path) view.items = r.roots.map((d) => ({ type: 'drive', name: d.name, path: d.path, usb: d.usb, total: d.total, free: d.free }));
+    drawGrid();
+    if (!path) return;
+    try { view.items = (await DW.tvFilesList({ path })).items; view.err = ''; } catch (e) { view.err = e.message; }
+    view.loading = false; drawGrid();
+  }
+  function drawFiles() {
+    const v = view; const root = v.roots.find((r) => v.path === r.path || v.path.startsWith(r.path + '/'));
+    $('#bIc').innerHTML = svg('drive');
+    const rel = root ? v.path.slice(root.path.length).split('/').filter(Boolean) : [];
+    const parts = ['Files', ...(root ? [root.name] : []), ...rel];
+    $('#crumb').innerHTML = parts.map((p, i) => i === parts.length - 1 ? esc(p) : `<span>${esc(p)} › </span>`).join('');
+    $('#cnt').textContent = v.loading ? 'Loading…' : v.path ? `${v.items.length} items` : '';
+    $('#kHint').innerHTML = v.path ? '<kbd>Hold OK</kbd>Delete or more' : '';
+    if (v.loading) { $('#grid').innerHTML = ''; return; }
+    if (v.access === 'none' && v.path) v.err = v.err || 'DropWave TV needs permission to open files.';
+    if (v.err) {
+      $('#grid').innerHTML = `<div class="gmsg"><b>Couldn’t open this folder</b>${esc(v.err)}${v.access !== 'all' ? '<br><br><span class="tile f" style="display:inline-block;padding:1.4vh 1.6vw;font-weight:700">Press OK to allow</span>' : ''}</div>`;
+      return;
+    }
+    if (!v.items.length) { $('#grid').innerHTML = '<div class="gmsg"><b>This folder is empty</b>Files you send to the TV show up here.</div>'; return; }
+    $('#grid').innerHTML = v.items.map((x, i) => {
+      if (x.type === 'drive') {
+        const used = x.total ? 1 - x.free / x.total : 0;
+        return `<div class="tile drive" data-i="${i}"><div class="art" style="--a:${x.usb ? '#ff8a4c' : '#2b6cff'};--b:${x.usb ? '#e83e8c' : '#22c1c3'};aspect-ratio:32/9">${svg(x.usb ? 'usb' : 'drive')}</div><div class="meta"><b>${esc(x.name)}</b><small>${nice(x.free)} free of ${nice(x.total)}</small><div class="meter"><i class="${used > 0.9 ? 'low' : ''}" style="width:${Math.round(used * 100)}%"></i></div></div></div>`;
+      }
+      const [a, b] = TCOL[x.type] || TCOL.file;
+      const ext = x.type === 'folder' ? '' : (x.name.includes('.') ? x.name.split('.').pop().toUpperCase().slice(0, 5) : '');
+      const thumb = x.type === 'photo' && x.size < 15e6 ? `<img loading="lazy" src="${esc(local(x.path))}" alt="" onerror="this.remove()">` : '';
+      const meta = x.type === 'folder' ? `${x.count} items` : [nice(x.size), x.subs ? 'Subtitles' : '', x.type === 'apk' ? 'App' : ''].filter(Boolean).join(' · ');
+      return `<div class="tile" data-i="${i}"><div class="art" style="--a:${a};--b:${b}">${svg(x.type === 'audio' || x.type === 'video' || x.type === 'photo' || x.type === 'folder' || LI[x.type] ? x.type : 'file')}${thumb}${ext ? `<span class="badge">${esc(ext)}</span>` : ''}</div><div class="meta"><b>${esc(x.name)}</b><small>${esc(meta)}</small></div></div>`;
+    }).join('');
+    focusGrid();
+  }
+  function openFile(x) {
+    if (view.err && view.access !== 'all') {
+      const path = view.path;
+      return DW.tvFilesAsk().then(() => {
+        // Android's permission box doesn't hide the page: check every second until it's allowed, then open the folder.
+        let n = 0; const t = setInterval(async () => {
+          const r = await DW.tvFilesRoots().catch(() => null);
+          if (r?.access && r.access !== 'none') { clearInterval(t); if (view?.mode === 'files') openFiles(path); }
+          else if (++n > 60) clearInterval(t);
+        }, 1000);
+      }).catch((e) => pill(e.message, 5000));
+    }
+    if (x.type === 'drive' || x.type === 'folder') return openFiles(x.path);
+    if (x.type === 'photo') return showPhoto(view.items.filter((y) => y.type === 'photo'), x);
+    if (x.type === 'video' || x.type === 'audio') return play({ url: 'file://' + x.path, title: x.name.replace(/\.[^.]+$/, ''), key: 'tv:' + x.path, kind: x.type, subs: (x.subs || []).map((s) => ({ url: 'file://' + s.path, lang: s.lang, mime: /\.vtt$/i.test(s.path) ? 'text/vtt' : /\.(ass|ssa)$/i.test(s.path) ? 'text/x-ssa' : 'application/x-subrip' })) });
+    if (x.type === 'apk') return DW.tvFilesInstall({ path: x.path }).catch((e) => pill(e.message, 5000));
+    fileSheet(x);
+  }
+  // A small menu: up / down, OK, Back.
+  let sheet = null;
+  // armed: OK only works after the key that opened the menu is let go (holding OK must never pick Delete).
+  function showSheet(title, text, opts, start = 0) {
+    sheet = { opts, i: start, armed: false };
+    $('#sheet').innerHTML = `<div class="box"><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}<div class="opts">${opts.map((o, i) => `<div class="opt${o.bad ? ' bad' : ''}" data-i="${i}">${svg(o.icon)}${esc(o.label)}</div>`).join('')}</div></div>`;
+    $('#sheet').classList.add('show'); focusSheet();
+  }
+  const focusSheet = () => [...$('#sheet').querySelectorAll('.opt')].forEach((el, i) => el.classList.toggle('f', i === sheet.i));
+  function closeSheet() { sheet = null; $('#sheet').classList.remove('show'); }
+  document.addEventListener('keyup', (e) => { if (sheet && (e.key === 'Enter' || e.key === ' ')) setTimeout(() => { if (sheet) sheet.armed = true; }, 0); });
+  function sheetKey(k) {
+    if (k === 'ArrowDown') sheet.i = Math.min(sheet.opts.length - 1, sheet.i + 1); else if (k === 'ArrowUp') sheet.i = Math.max(0, sheet.i - 1);
+    else if (k === 'Enter' || k === ' ') { if (!sheet.armed) return; const o = sheet.opts[sheet.i]; closeSheet(); o.run?.(); return; }
+    else if (k === 'Escape' || k === 'Backspace') return closeSheet();
+    focusSheet();
+  }
+  function fileSheet(x) {
+    const opts = [];
+    if (x.type !== 'file' && x.type !== 'doc' && x.type !== 'zip') opts.push({ icon: x.type === 'apk' ? 'apk' : x.type === 'folder' ? 'folder' : 'play', label: x.type === 'apk' ? 'Install' : 'Open', run: () => openFile(x) });
+    opts.push({ icon: 'trash', label: 'Delete', bad: true, run: () => showSheet(`Delete “${x.name}”?`, x.type === 'folder' ? `The folder and the ${x.count} items in it go for good. This can’t be undone.` : 'It goes for good. This can’t be undone.', [
+      { icon: 'trash', label: 'Delete', bad: true, run: async () => {
+        try { const r = await DW.tvFilesDelete({ paths: [x.path] }); if (!r.deleted) throw new Error('Couldn’t delete it'); pill(`Deleted · ${nice(r.freed)} free again`, 3500); const i = view.i; await openFiles(view.path); view.i = Math.min(i, view.items.length - 1); focusGrid(); }
+        catch (e) { pill(e.message || 'Couldn’t delete it', 5000); }
+      } },
+      { icon: 'info', label: 'Keep it' },
+    ], 1) });
+    opts.push({ icon: 'info', label: 'Cancel' });
+    showSheet(x.name, x.type === 'folder' ? `${x.count} items` : nice(x.size || 0), opts);
+  }
+  async function openApps() {
+    view = { mode: 'apps', items: [], i: 0, loading: true }; document.body.classList.add('browsing'); drawGrid();
+    try { const r = await DW.tvApps(); view.items = r.apps; view.free = r.free; view.total = r.total; } catch (e) { view.err = e.message; }
+    view.loading = false; drawGrid();
+  }
+  function drawApps() {
+    const v = view; $('#bIc').innerHTML = svg('apps'); $('#crumb').textContent = 'Apps on this TV';
+    $('#cnt').textContent = v.loading ? 'Loading…' : `${v.items.length} apps · ${nice(v.free || 0)} free of ${nice(v.total || 0)}`;
+    $('#kHint').textContent = 'Biggest first';
+    if (v.loading) { $('#grid').innerHTML = ''; return; }
+    if (v.err) { $('#grid').innerHTML = `<div class="gmsg"><b>Couldn’t list the apps</b>${esc(v.err)}</div>`; return; }
+    const hue = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+    $('#grid').innerHTML = v.items.map((x, i) => `<div class="tile" data-i="${i}"><div class="art" style="--a:hsl(${hue(x.pkg)} 55% 38%);--b:hsl(${(hue(x.pkg) + 40) % 360} 60% 24%)">${x.art ? (x.banner ? `<img src="${x.art}" alt="">` : `<img src="${x.art}" alt="" style="position:static;width:5.6vw;height:5.6vw;object-fit:contain;filter:drop-shadow(0 .6vh 1.2vh rgba(0,0,0,.4))">`) : `<b style="font-size:3.4vw;font-weight:800;color:#fff">${esc((x.name || '?').trim()[0].toUpperCase())}</b>`}${x.system ? '<span class="badge">BUILT-IN</span>' : ''}</div><div class="meta"><b>${esc(x.name)}</b><small>${nice(x.size)}${x.version ? ' · v' + esc(String(x.version).slice(0, 12)) : ''}</small></div></div>`).join('');
+    focusGrid();
+  }
+  function appSheet(x) {
+    const opts = [{ icon: 'play', label: 'Open', run: () => DW.tvAppAction({ pkg: x.pkg, what: 'open' }).catch((e) => pill(e.message, 4000)) }];
+    if (!x.system) opts.push({ icon: 'trash', label: 'Uninstall', bad: true, run: () => DW.tvAppAction({ pkg: x.pkg, what: 'uninstall' }).catch((e) => pill(e.message, 4000)) });
+    opts.push({ icon: 'info', label: 'Storage and cache', run: () => DW.tvAppAction({ pkg: x.pkg, what: 'info' }).catch((e) => pill(e.message, 4000)) });
+    showSheet(x.name, `${nice(x.size)} app${x.system ? ' · came with the TV' : ''}`, opts);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && view?.mode === 'apps') openApps(); if (!document.hidden && view?.mode === 'files') { const i = view.i; openFiles(view.path).then(() => { view.i = Math.min(i, Math.max(0, view.items.length - 1)); focusGrid(); }); } });
+
+  window.dwTvLib = { loadLib, get state() { return { pcs, shelf, view, fi }; } };
+
+  AppP?.addListener('backButton', () => {
+    if ($('#say').classList.contains('show')) return hideSay();
+    if (document.body.classList.contains('live')) return stop('Stopped');
+    if (sheet) return closeSheet();
+    if (photos) return closePhoto();
+    if (up()) return;
+    DW?.minimize?.();
+  });
 
   DW?.tvHostStart().then((r) => { $('#ready').textContent = `Ready as “${r.name}”`; }).catch((e) => { $('#ready').textContent = e.message || 'Couldn’t get ready'; });
   // Clock in the corner, handy on a TV.

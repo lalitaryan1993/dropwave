@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Tv, Play, Pause, SkipBack, SkipForward, Square, Plus, X, Loader2, RefreshCw, Image as ImageIcon, Film, Music, Repeat, Volume2, Unplug, UploadCloud, MonitorUp } from 'lucide-react';
+import { Tv, Play, Pause, SkipBack, SkipForward, Square, Plus, X, Loader2, RefreshCw, Image as ImageIcon, Film, Music, Repeat, Volume2, Unplug, UploadCloud, MonitorUp, Folder, Clapperboard } from 'lucide-react';
 import { api } from './lib.js';
 
 const clean = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
@@ -38,11 +38,9 @@ async function sendScreen(host, port, from, quality = 'balanced') {
   } catch {}
   await pc.setLocalDescription(await pc.createOffer());
   await new Promise((r) => { if (pc.iceGatheringState === 'complete') return r(); const t = setTimeout(r, 2000); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }; });
-  let res;
-  try {
-    // text/plain keeps it a simple request (no CORS preflight).
-    res = await fetch(`http://${host}:${port}/rtc/offer`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ sdp: pc.localDescription.sdp, from, kind: 'screen' }) }).then((r) => r.json());
-  } catch { res = { error: 'The TV didn’t answer. Is DropWave TV open on it?' }; }
+  // The app sends it (the page itself may only talk to DropWave).
+  const res = await api.tvRtc(host, Number(port), 'offer', JSON.stringify({ sdp: pc.localDescription.sdp, from, kind: 'screen' }))
+    .catch(() => ({ error: 'The TV didn’t answer. Is DropWave TV open on it?' }));
   if (!res?.sdp) { pc.close(); stream.getTracks().forEach((t) => t.stop()); throw new Error(res?.error || 'The TV said no'); }
   // Same Wi-Fi: start at a few Mbit/s instead of the internet default of a few hundred kbit/s,
   // which otherwise keeps the picture tiny and choppy for the first minute.
@@ -50,7 +48,7 @@ async function sendScreen(host, port, from, quality = 'balanced') {
     .replace(/a=fmtp:(\d+) ([^\r\n]*)/g, (_m, pt, rest) => `a=fmtp:${pt} ${rest};x-google-start-bitrate=4000;x-google-min-bitrate=1500;x-google-max-bitrate=${q.kbps}`)
     .replace(/(m=video[^\r\n]*\r?\n)/, `$1b=AS:${q.kbps}\r\n`);
   await pc.setRemoteDescription({ type: 'answer', sdp });
-  const stop = () => { try { pc.close(); } catch {} stream.getTracks().forEach((t) => t.stop()); fetch(`http://${host}:${port}/rtc/stop`, { method: 'POST' }).catch(() => {}); };
+  const stop = () => { try { pc.close(); } catch {} stream.getTracks().forEach((t) => t.stop()); api.tvRtc(host, Number(port), 'stop', '').catch(() => {}); };
   return { pc, stream, stop };
 }
 
@@ -197,6 +195,7 @@ export function CastView({ toast }) {
             Open <b className="text-fg">DropWave TV</b> on an Android TV to show this PC’s whole screen there, with sound and almost no delay.
           </div>
         )}
+        <TvLibrary toast={toast} screens={list.screens || []} />
         <div className="mb-1 mt-4 flex items-center gap-2">
           <div className="font-display text-[20px] font-semibold tracking-tight">Photos and videos</div>
           {!tv && <span className="ml-auto flex items-center gap-1.5 text-[11.5px] text-faint"><RefreshCw className="h-3.5 w-3.5 animate-spin [animation-duration:3s]" />Looking</span>}
@@ -307,6 +306,69 @@ export function CastView({ toast }) {
 
 // Choose what goes to the TV: a whole screen (one of several monitors) or one window (a video
 // player, a browser, slides), and how: smooth, balanced or sharp.
+/** PC library on TV: DropWave TV browses chosen folders here and plays the files on its own player. */
+function TvLibrary({ toast, screens }) {
+  const [st, setSt] = useState(null);
+  const [busy, setBusy] = useState('');
+  useEffect(() => {
+    if (!api.tvLibState) return;
+    api.tvLibState().then(setSt).catch(() => {});
+    const off = api.onTvLib?.(setSt);
+    const t = setInterval(() => api.tvLibState().then(setSt).catch(() => {}), 8000);
+    return () => { off?.(); clearInterval(t); };
+  }, []);
+  if (!st) return null;
+  const toggle = async (tv) => { setBusy(tv.name); try { setSt(await api.tvLibTv(tv.name, !tv.on)); if (!tv.on) toast?.(`${tv.name} can now open this PC’s library`); } finally { setBusy(''); } };
+  const playOn = async (tv) => {
+    const scr = screens.find((x) => x.name === tv.name);
+    if (!scr) return toast?.(`Open DropWave TV on ${tv.name} first`);
+    setBusy('play:' + tv.name);
+    try { const r = await api.tvPickPlay(scr.host, Number(scr.port)); if (r?.error) toast?.(r.error); else if (r?.ok) toast?.(`Playing ${r.name} on ${tv.name}`); } finally { setBusy(''); }
+  };
+  const on = st.tvs.filter((t) => t.on);
+  return (
+    <div className="mt-4">
+      <div className="mb-1 flex items-center gap-2">
+        <div className="font-display text-[20px] font-semibold tracking-tight">PC library on TV</div>
+        <span className="rounded-md bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] px-1.5 py-0.5 text-[10px] font-bold text-accent">NEW</span>
+      </div>
+      <p className="mb-2 text-[12px] leading-relaxed text-muted">Movies play on the TV’s own player: no lag, with subtitles, and they carry on where you stopped. Pick them with the TV remote.</p>
+      {st.tvs.length ? st.tvs.map((t) => (
+        <div key={t.name} className={`mb-2 rounded-2xl border px-3 py-2.5 transition ${t.on ? 'border-accent bg-[color-mix(in_oklab,var(--accent)_8%,transparent)]' : 'border-line bg-raised'}`}>
+          <div className="flex items-center gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white" style={{ background: 'linear-gradient(140deg,#ff5f6d,#c33cff)' }}><Clapperboard className="h-[18px] w-[18px]" /></span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-semibold">{t.name}</span><span className="block truncate text-[11px] text-faint">{t.on ? (t.here ? 'Can open your folders' : 'Allowed · TV is off') : 'Not allowed'}</span></span>
+            <button role="switch" aria-checked={t.on} aria-label={`Let ${t.name} open this PC’s library`} disabled={busy === t.name} onClick={() => toggle(t)}
+              className={`relative h-6 w-11 shrink-0 rounded-full transition ${t.on ? 'bg-accent' : 'bg-[var(--line-strong)]'}`}>
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${t.on ? 'left-[22px]' : 'left-0.5'}`} />
+            </button>
+          </div>
+          {t.on && t.here && (
+            <button onClick={() => playOn(t)} disabled={busy === 'play:' + t.name} className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-[var(--panel)] py-2 text-[12.5px] font-semibold hover:border-line-strong">
+              {busy === 'play:' + t.name ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}Play a video…
+            </button>
+          )}
+        </div>
+      )) : (
+        <div className="rounded-2xl border border-line bg-raised p-3.5 text-[12px] leading-relaxed text-muted">Open <b className="text-fg">DropWave TV</b> on the TV and it shows up here.</div>
+      )}
+      {on.length > 0 && (
+        <div className="mt-1 rounded-2xl border border-line bg-raised p-2">
+          <div className="px-1.5 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-faint">Folders the TV can open</div>
+          {st.roots.map((r, i) => (
+            <div key={r.dir} title={r.dir} className="group flex items-center gap-2 rounded-lg px-1.5 py-1.5 hover:bg-[var(--panel)]">
+              <Folder className={`h-4 w-4 shrink-0 ${r.ok ? 'text-accent' : 'text-faint'}`} />
+              <span className="min-w-0 flex-1 truncate text-[12.5px]">{r.name}{!r.ok && <span className="text-faint"> · missing</span>}</span>
+              <button aria-label={`Remove ${r.name}`} onClick={() => api.tvLibRemoveRoot(i).then(setSt)} className="rounded-md p-0.5 text-faint opacity-0 hover:text-bad group-hover:opacity-100 focus:opacity-100"><X className="h-3.5 w-3.5" /></button>
+            </div>
+          ))}
+          <button onClick={() => api.tvLibAddRoot().then(setSt)} className="mt-0.5 flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-[12.5px] font-semibold text-accent hover:bg-[var(--panel)]"><Plus className="h-4 w-4" />Add a folder</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ScreenChooser({ tv, onClose, onStart }) {
   const [sources, setSources] = useState(null);
   const [pick, setPick] = useState(null);
@@ -355,16 +417,16 @@ function ScreenChooser({ tv, onClose, onStart }) {
             </>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4">
-          <div className="flex rounded-2xl border border-line bg-raised p-1">
+        <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 sm:flex-nowrap">
+          <div className="flex shrink-0 rounded-2xl border border-line bg-raised p-1">
             {Object.entries(QUALITY).map(([k, q]) => (
               <button key={k} onClick={() => setQ(k)} title={q.note} className={`rounded-xl px-3 py-1.5 text-left transition ${quality === k ? 'grad-bg text-white' : 'text-muted hover:text-fg'}`}>
                 <span className="block text-[12.5px] font-semibold">{q.label}</span><span className={`block text-[10.5px] ${quality === k ? 'text-white/80' : 'text-faint'}`}>{q.note}</span>
               </button>
             ))}
           </div>
-          <div className="ml-auto text-[11.5px] text-faint">{chosen && !chosen.screen ? 'Sound: the whole PC (Windows can’t send one window’s sound).' : 'With the PC’s sound.'}</div>
-          <button disabled={!chosen} onClick={() => onStart(chosen, quality)} className="grad-bg flex h-11 items-center gap-2 rounded-2xl px-5 text-[14px] font-semibold text-white shadow-[0_14px_28px_-12px_var(--glow)] disabled:opacity-50">
+          <div className="ml-auto min-w-0 flex-1 text-right text-[11.5px] leading-snug text-faint">{chosen && !chosen.screen ? 'Sound: the whole PC (Windows can’t send one window’s sound).' : 'With the PC’s sound.'}</div>
+          <button disabled={!chosen} onClick={() => onStart(chosen, quality)} className="grad-bg flex h-11 shrink-0 items-center gap-2 rounded-2xl px-5 text-[14px] font-semibold text-white shadow-[0_14px_28px_-12px_var(--glow)] disabled:opacity-50">
             <MonitorUp className="h-4 w-4" />Show on TV
           </button>
         </div>

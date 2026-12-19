@@ -23,6 +23,7 @@ const { setupPrintShop } = require('./printshop.cjs');
 const { setupCollector } = require('./collector.cjs');
 const { setupExam } = require('./exam.cjs');
 const { setupGhar } = require('./ghar.cjs');
+const { setupTvLib } = require('./tvlib.cjs');
 const { setupHisab } = require('./hisab.cjs');
 const { setupBills } = require('./bills.cjs');
 const { setupKit } = require('./kit.cjs');
@@ -91,6 +92,7 @@ let printShop = null; // Print shop (printshop.cjs)
 let collector = null; // Wedding / function photos (collector.cjs)
 let exam = null; // Exam / government form helper (exam.cjs)
 let ghar = null; // Home intercom and family board (ghar.cjs)
+let tvlib = null; // PC library on DropWave TV (tvlib.cjs)
 let hisab = null; // Roz ka hisab: milk, maid, newspaper register (hisab.cjs)
 let bills = null; // Bills and recharges with reminders (bills.cjs); never reads SMS
 let webError = null;
@@ -1060,6 +1062,22 @@ function registerIpc() {
       });
   });
   ipcMain.handle('screen:choose', (_e, id) => { nextShareSource = typeof id === 'string' ? id : null; });
+  // "Screen to TV": the offer and the stop go to DropWave TV from here, not from the page,
+  // because the page's CSP only lets it talk to itself (connect-src 'self'). Only a TV on the
+  // local network, and only these two calls.
+  ipcMain.handle('tv:rtc', (_e, host, port, what, body) => new Promise((resolve) => {
+    const lan = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)\d{1,3}\.\d{1,3}(\.\d{1,3})?$/;
+    if (typeof host !== 'string' || !lan.test(host) || !Number.isInteger(port) || port < 1 || port > 65535 || !['offer', 'stop'].includes(what)) return resolve({ error: 'Not a TV on this Wi-Fi' });
+    const data = Buffer.from(typeof body === 'string' ? body.slice(0, 256 * 1024) : '');
+    const req = require('http').request({ host, port, path: `/rtc/${what}`, method: 'POST', timeout: 25000, headers: { 'Content-Type': 'text/plain', 'Content-Length': data.length } }, (res) => {
+      let txt = ''; res.setEncoding('utf8');
+      res.on('data', (c) => { if (txt.length < 512 * 1024) txt += c; });
+      res.on('end', () => { try { resolve(JSON.parse(txt || '{}')); } catch { resolve({ error: 'The TV sent something unexpected' }); } });
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', (e) => resolve({ error: e.message === 'timeout' ? 'The TV didn’t answer in time. Is DropWave TV open on it?' : 'The TV didn’t answer. Is DropWave TV open on it?' }));
+    req.end(data);
+  }));
 
   // "Show on TV": photos, videos and music from this PC on a TV with Chromecast built-in.
   let castHub = null;
@@ -1554,6 +1572,11 @@ app.whenReady().then(async () => {
   ghar = setupGhar({ web: () => web, engine: () => engine, push, notify, settings: () => settings, load, save,
     focused: () => !!win && win.isVisible() && win.isFocused() });
   ghar.register();
+  // PC library on the TV: DropWave TV plays this PC's movies with its own player (no screen-share lag).
+  tvlib = setupTvLib({ app, settings: () => settings, tvs: () => ghar.tvs, push, nativeImage,
+    saveSettings: (patch) => { Object.assign(settings, patch); save('settings.json', settings); } });
+  tvlib.register(ipcMain, dialog, () => win);
+  tvlib.start();
   hisab = setupHisab({ web: () => web, push, settings: () => settings, load, save,
     docsDir: () => path.join(app.getPath('documents'), 'DropWave Bills') });
   hisab.register();

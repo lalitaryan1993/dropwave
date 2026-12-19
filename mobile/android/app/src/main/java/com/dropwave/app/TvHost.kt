@@ -182,6 +182,27 @@ object TvHost {
                 } else Ghar.showOnTv(ctx, req)
                 reply(out, 200, "{}")
             }
+            // PC library: a PC shares its movie folders with this TV, or plays one file here, on the TV's own player.
+            method == "POST" && (path == "/lib/pc" || path == "/lib/forget" || path == "/play") -> {
+                val len = headers["content-length"]?.toIntOrNull() ?: 0
+                if (len <= 0 || len > 64_000) return reply(out, 400, "{\"error\":\"Bad request\"}")
+                val body = ByteArray(len); var got = 0
+                while (got < len) { val n = input.read(body, got, len - got); if (n < 0) break; got += n }
+                val req = runCatching { JSONObject(String(body, 0, got)) }.getOrNull() ?: return reply(out, 400, "{\"error\":\"Bad request\"}")
+                when (path) {
+                    "/lib/pc" -> if (!TvLib.savePc(ctx, req)) return reply(out, 400, "{\"error\":\"Bad request\"}")
+                    "/lib/forget" -> TvLib.forgetPc(ctx, req.optString("id"))
+                    else -> {
+                        val url = req.optString("url")
+                        if (!Regex("^http://(10|172|192|169)\\.[0-9.]+:\\d{2,5}/.*").matches(url)) return reply(out, 400, "{\"error\":\"Bad request\"}")
+                        TvPlayerActivity.open(ctx, JSONObject().put("url", url).put("title", req.optString("title", "Video").take(200))
+                            .put("subs", req.optJSONArray("subs") ?: org.json.JSONArray()).put("key", req.optString("key").take(600)).put("from", req.optString("from").take(60))
+                            .put("thumb", req.optString("thumb").takeIf { it.startsWith("http://") }?.take(600) ?: ""))
+                    }
+                }
+                if (path != "/play") DropWavePlugin.emitOnly("tvhost", JSObject().put("type", "libpcs"))
+                reply(out, 200, "{}")
+            }
             method == "POST" && path == "/rtc/stop" -> { DropWavePlugin.emitOnly("tvhost", JSObject().put("type", "stop")); reply(out, 200, "{}") }
             else -> reply(out, 404, "{\"error\":\"Not found\"}")
         }

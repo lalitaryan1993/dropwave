@@ -16,6 +16,12 @@ class MainActivity : BridgeActivity() {
         bridge.webView.setRendererPriorityPolicy(android.webkit.WebView.RENDERER_PRIORITY_IMPORTANT, false)
         // On a TV, a screen that arrives plays with its sound straight away.
         bridge.webView.settings.mediaPlaybackRequiresUserGesture = false
+        // On a TV, open the TV screen straight away. (index.html also sends a TV there, but only
+        // after building the whole phone page, which a slow TV shows for several seconds.)
+        if (isTv()) {
+            bridge.webView.setBackgroundColor(0xFF07080D.toInt()) // dark while it loads, not a white flash
+            bridge.webView.loadUrl(bridge.localUrl.trimEnd('/') + "/tvhome.html")
+        }
         notifTapped(intent)
         openTapped(intent)
     }
@@ -49,8 +55,30 @@ class MainActivity : BridgeActivity() {
         DropWavePlugin.fireAction(id, action)
     }
 
+    private fun isTv(): Boolean {
+        val ui = getSystemService(android.content.Context.UI_MODE_SERVICE) as android.app.UiModeManager
+        return ui.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature("android.software.leanback")
+    }
+
     // DropWave TV: knows when it's on screen, to come forward when a screen arrives.
-    override fun onResume() { super.onResume(); TvHost.visible = true }
+    override fun onResume() {
+        super.onResume(); TvHost.visible = true
+        // Coming back from Android's own screens (a permission box, "All files access", Settings) doesn't
+        // hide the page, so the page never hears "visible" and keeps showing "not allowed" until it's
+        // reopened. Tell every page once more, unless the WebView just said it itself.
+        bridge?.webView?.postDelayed({ bridge?.webView?.evaluateJavascript(RESUMED_JS, null) }, 450)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        bridge?.webView?.postDelayed({ bridge?.webView?.evaluateJavascript(RESUMED_JS, null) }, 150)
+    }
+
+    companion object {
+        private const val RESUMED_JS = "(function(){var d=document;if(!window.__dwVis){window.__dwVis=1;d.addEventListener('visibilitychange',function(e){if(e.isTrusted)window.__dwVisAt=Date.now()},true)}" +
+            "if(d.hidden||Date.now()-(window.__dwVisAt||0)<700)return;window.__dwVisAt=Date.now();d.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('dwresume'))})()"
+    }
     override fun onPause() { TvHost.visible = false; super.onPause() }
     override fun onDestroy() { TvHost.pageReady = false; super.onDestroy() }
 }

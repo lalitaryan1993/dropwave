@@ -6,7 +6,7 @@ const path = require('path');
 
 const SITE = 'https://dropwave.lalitaryan.com';
 const STORE = 'https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct';
-const APK = 'https://github.com/lalitaryan1993/dropwave/releases/latest';
+const APK = 'https://play.google.com/store/apps/details?id=com.dropwave.app';
 const GH = 'https://github.com/lalitaryan1993/dropwave';
 const site = path.join(__dirname, '..', 'site');
 
@@ -17,7 +17,7 @@ const T = {
   en: {
     home: 'Home', guides: 'Guides', get: 'Download', features: 'Features', install: 'Install',
     store: 'Get it from Microsoft Store', storeSmall: 'Windows 10/11 · free',
-    apk: 'Android app (APK)', apkSmall: 'Google Play coming soon',
+    apk: 'Get it on Google Play', apkSmall: 'Android 10+',
     cmd: 'Or in a terminal:', faq: 'Questions people ask', more: 'More guides',
     endH: 'Try it in two minutes', endP: 'Free and open source. No account, no ads, no cloud.',
     made: 'Made by <a href="https://lalitaryan.com">Lalit Aryan</a> · MIT license', privacy: 'Privacy', help: 'Help', source: 'Source code',
@@ -25,7 +25,7 @@ const T = {
   hi: {
     home: 'होम', guides: 'गाइड', get: 'डाउनलोड', features: 'फ़ीचर', install: 'इंस्टॉल',
     store: 'Microsoft Store से लें', storeSmall: 'Windows 10/11 · मुफ़्त',
-    apk: 'Android ऐप (APK)', apkSmall: 'Google Play जल्द आ रहा है',
+    apk: 'Google Play से लें', apkSmall: 'Android 10+',
     cmd: 'या Terminal में:', faq: 'अक्सर पूछे जाने वाले सवाल', more: 'और गाइड',
     endH: 'दो मिनट में आज़माएँ', endP: 'मुफ़्त और ओपन-सोर्स. न अकाउंट, न विज्ञापन, न क्लाउड.',
     made: '<a href="https://lalitaryan.com">Lalit Aryan</a> ने बनाया · MIT लाइसेंस', privacy: 'प्राइवेसी', help: 'मदद', source: 'सोर्स कोड',
@@ -37,7 +37,7 @@ const droidIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="current
 
 const cta = (t) => `<div class="cta">
       <a class="btn primary" href="${STORE}" target="_blank" rel="noopener">${winIcon}<span>${t.store}<small>${t.storeSmall}</small></span></a>
-      <a class="btn ghost" href="${APK}">${droidIcon}<span>${t.apk}<small>${t.apkSmall}</small></span></a>
+      <a class="btn ghost" href="${APK}" target="_blank" rel="noopener">${droidIcon}<span>${t.apk}<small>${t.apkSmall}</small></span></a>
     </div>
     <p class="cmd">${t.cmd} <code>winget install dropwave</code></p>`;
 

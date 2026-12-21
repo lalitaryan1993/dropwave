@@ -18,7 +18,7 @@
 &nbsp;
 [![Get the Android app](https://img.shields.io/badge/Android%20app-APK-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
 &nbsp;
-![Google Play: coming soon](https://img.shields.io/badge/Google%20Play-coming%20soon-01875f?style=for-the-badge&logo=googleplay&logoColor=white)
+[![Get it on Google Play](https://img.shields.io/badge/Google%20Play-Get%20it-01875f?style=for-the-badge&logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.dropwave.app)
 
 🌐 **[dropwave.lalitaryan.com](https://dropwave.lalitaryan.com)** · [हिंदी में देखें](https://dropwave.lalitaryan.com/hi/)
 
@@ -68,7 +68,7 @@ The warnings are about **where the app comes from, not about what it does**:
 | Warning | Why it shows | What it would take to remove it |
 |---|---|---|
 | Windows: *“Windows protected your PC”* (SmartScreen) | The installer isn't **code-signed** with a paid certificate, and the app is new, so Windows hasn't seen many downloads yet | Install from the [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct): the Store signs it, so no warning shows |
-| Android: *“Install unknown apps”* | The APK comes from GitHub, not the Play Store | Google Play (now in closed testing, public soon) |
+| Android: *“Install unknown apps”* | The APK comes from GitHub, not the Play Store | [Get it on Google Play](https://play.google.com/store/apps/details?id=com.dropwave.app) instead |
 | Android: Play Protect *“unknown app”* | Google hasn't scanned this developer's apps before | Same as above |
 
 **Why you can trust it:**

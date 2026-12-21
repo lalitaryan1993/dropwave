@@ -17,7 +17,7 @@
 
 - Windows 10/11: Microsoft Store, https://apps.microsoft.com/detail/9MT1LJ95VB1H , or in a terminal: `winget install dropwave`
 - Windows installer and Android APK (full version): https://github.com/lalitaryan1993/dropwave/releases/latest
-- Android: Google Play listing "DropWave Hub" (package com.dropwave.app). The Play version leaves out SMS, call log and all-files access because of Play policy; the GitHub APK has them.
+- Android: on Google Play as "DropWave: Phone, PC & TV" (package com.dropwave.app): https://play.google.com/store/apps/details?id=com.dropwave.app. The Play version leaves out SMS, call log and all-files access because of Play policy; the GitHub APK has them.
 - Android TV / Google TV: the TV APK on GitHub Releases
 - iPhones and smart TVs: no app needed, they send and receive files through the browser
 

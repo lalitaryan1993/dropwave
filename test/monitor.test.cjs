@@ -90,7 +90,7 @@ app.whenReady().then(async () => {
   await until('it to leave the list', async () => !(await text('#list')).includes('DW Test Notes'));
   console.log('ok  run gently, full speed, close');
   await until('the stubborn app', () => row('DW Test Stubborn')); await act('close');
-  await until('told that it is still open', async () => /still open/.test(await text('.row.sel .more')), 15000); await shot('still-open'); assert.equal(stubborn.exitCode, null);
+  await until('told that it is still open', async () => /still open/.test(await text('.row.sel .more')), 15000).catch(async (e) => { throw new Error(`${e.message}. Selected: "${await text('.row.sel')}". Its process: ${stubborn.exitCode ?? 'running'}. List: ${(await text('#list')).slice(0, 600)}`); }); await shot('still-open'); assert.equal(stubborn.exitCode, null);
   await act('ask'); assert.match(await text('.row.sel .more'), /isn’t saved is lost/); await shot('confirm'); assert.equal(stubborn.exitCode, null, 'asked first'); await act('kill');
   await until('it to end', () => stubborn.exitCode !== null || stubborn.signalCode); assert.equal(quiet.exitCode, null, 'the other app is untouched');
   console.log('ok  an app that won’t close: told so, asked, ended');

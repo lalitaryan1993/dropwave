@@ -1,6 +1,6 @@
 # DropWave Hub changelog
 
-What each release added. The newest release is in the [README](README.md#-new-in-1171-send-without-a-router); every download and its checksums are on the [releases page](https://github.com/lalitaryan1993/dropwave/releases).
+What each release added. The newest release is in the [README](README.md#-new-in-1173-go-live-second-screen-storage-rescue); every download and its checksums are on the [releases page](https://github.com/lalitaryan1993/dropwave/releases).
 
 ## 1.17.3: encrypted live streams
 
@@ -8,7 +8,7 @@ Go live reaches Twitch over an encrypted link. The Google Play version streams o
 
 ## 1.17.2: a new look, second screen, storage rescue
 
-A glass look on the phone and the PC, with the tools you use most first and phone to phone on the first screen; the phone's apps on the PC as a second screen; Storage rescue (copy to the PC, check, then free the phone's space); Go live from the camera or a game to YouTube, Twitch and others (beta); the phone's controls, music and calls on the PC's Home. Fixed: Back closed the app while Appearance or Settings was open.
+A glass look on the phone and the PC, with the tools you use most first and phone to phone on the first screen; the phone's apps on the PC as a second screen; Storage rescue (copy to the PC, check, then free the phone's space); Go live from the camera or a game to YouTube, Twitch and others (beta); the phone's controls, music and calls on the PC's Home. Fixed: Back closed the app while Appearance or Settings was open. The TV app plays movies, opens shared PC folders, and manages files, USB drives and apps; the TV remote finds Samsung, LG and Roku TVs (beta).
 
 ## 1.17.1: send without a router
 

@@ -298,6 +298,7 @@
     window.scrollTo({ top: 0 });
   }
   const back = async () => {
+    if (window.DWLook?.back()) return;
     if ($('.sheet.open')) { $$('.sheet.open').forEach((x) => x.classList.remove('open')); DW.tvStopListen().catch(() => {}); return; }
     if (view !== 'list') { await DW.tvClose().catch(() => {}); return show('list'); }
     await DW.tvFind({ on: false }).catch(() => {});

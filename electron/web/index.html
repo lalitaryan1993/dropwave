@@ -385,8 +385,10 @@
   /* ===== 1.14 tools home: ink band, quick actions, category grids, bottom bar ===== */
   :root { --ink:#161a3a; --mint:#7ff0d2; }
   @media (prefers-color-scheme: dark) { :root { --ink:#12152e; } }
+  html[data-style="ink"] .band { background:var(--ink); } html[data-style="ink"] .cat { background:var(--panel); }
   html[data-scheme="light"] { --ink:#161a3a; } html[data-scheme="dark"] { --ink:#12152e; }
-  .band { display:none; position:relative; overflow:hidden; color:#fff; background:var(--ink); border-radius:0 0 26px 26px;
+  .band { display:none; position:relative; overflow:hidden; color:#fff; border-radius:0 0 30px 30px;
+    background:radial-gradient(420px 260px at 0% 0%, color-mix(in oklab, var(--accent) 48%, transparent), transparent 74%), radial-gradient(380px 260px at 100% 115%, color-mix(in oklab, var(--accent2) 34%, transparent), transparent 74%), var(--ink);
     margin:calc(-1 * max(18px, env(safe-area-inset-top))) -18px 0; padding:calc(max(18px, env(safe-area-inset-top)) + 6px) 18px 16px; box-shadow:0 18px 40px -28px rgba(10,12,40,.7); }
   .band::before { content:""; position:absolute; right:-80px; top:-90px; width:240px; height:240px; border-radius:50%; border:36px solid rgba(127,240,210,.07); pointer-events:none; }
   .band::after { content:""; position:absolute; right:30px; top:70px; width:70px; height:70px; border-radius:50%; border:12px solid rgba(255,255,255,.035); pointer-events:none; }
@@ -407,7 +409,18 @@
   .qph { position:absolute; left:42px; right:40px; top:50%; transform:translateY(-50%); font-size:15px; color:#ffffff8c; pointer-events:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .qsearch:has(input:not(:placeholder-shown)) .qph { display:none; }
   .qsearch input { color-scheme:dark; }
-  .qrow { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin-top:16px; }
+  .qrow { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px 4px; margin-top:16px; }
+  .p2pgo { display:flex; align-items:center; gap:14px; width:100%; margin-top:12px; padding:13px 14px; border-radius:22px; text-align:left; color:#fff; border:1px solid rgba(255,255,255,.22);
+    background:radial-gradient(180px 120px at 100% 0%, rgba(255,255,255,.26), transparent 70%), linear-gradient(120deg, #5b48ee, #0c7fa6); box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 18px 30px -20px #5b48ee; transition:transform .15s var(--ease); }
+  .p2pgo.hidden, .p2pgo.nomatch { display:none; }
+  .p2pgo:active { transform:scale(.985); }
+  .p2pgo .pg-i { flex:none; width:46px; height:46px; border-radius:15px; display:grid; place-items:center; background:rgba(255,255,255,.18); box-shadow:inset 0 1px 0 rgba(255,255,255,.35); }
+  .p2pgo .pg-i svg { width:25px; height:25px; }
+  .p2pgo .pg-t { flex:1; min-width:0; } .p2pgo b { display:block; font-size:15.5px; font-weight:750; } .p2pgo small { display:block; margin-top:2px; font-size:12.5px; color:rgba(255,255,255,.88); }
+  .p2pgo .pg-a { width:20px; height:20px; flex:none; }
+  /* Two small groups share a line; alone, one takes it all. */
+  .duo { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0 12px; }
+  .duo:has(> .cat:not(.empty):not(.hidden) ~ .cat:not(.empty):not(.hidden)) .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .qa { display:flex; flex-direction:column; align-items:center; gap:7px; min-height:44px; padding:0; color:#fff; font-size:11.5px; font-weight:650; transition:transform .15s var(--ease); }
   .qa:active { transform:scale(.94); }
   .qa i { width:50px; height:50px; border-radius:16px; display:grid; place-items:center; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.06); color:var(--mint); }
@@ -427,7 +440,7 @@
   .cswitch:active { background:var(--line); }
   .connrow.off .cname { color:var(--muted); }
 
-  .cat { margin-top:12px; padding:14px 10px 8px; border-radius:18px; background:var(--panel); border:1px solid var(--line); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); --tone:var(--accent); }
+  .cat { margin-top:12px; padding:14px 10px 8px; border-radius:22px; background:radial-gradient(240px 130px at 0% 0%, color-mix(in oklab, var(--tone) 11%, transparent), transparent 76%), var(--panel); border:1px solid var(--line); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); --tone:var(--accent); }
   .cat.plain { padding:12px 12px 10px; } .cat.plain .targets { padding-bottom:2px; }
   .cat.empty, .cat.nomatch, .nomatch, .pbtn.over { display:none !important; }
   .cat-h { display:flex; align-items:center; gap:8px; margin:0 4px 12px; min-height:20px; font-size:14px; font-weight:750; letter-spacing:-.01em; }
@@ -493,14 +506,7 @@
         <button id="bandLook" class="bicon" aria-label="Appearance" title="Appearance"><svg class="i" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2v-.5a2 2 0 0 1 2-2h1.5A4.5 4.5 0 0 0 22 13 10 10 0 0 0 12 2z"/></svg></button>
       </div>
       <label class="qsearch"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="toolSearch" type="search" placeholder=" " aria-label="Search tools" autocomplete="off" enterkeyhint="search" /><span class="qph">Search tools…</span></label>
-      <div class="qrow">
-        <button class="qa" id="qSend"><i><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></i><span>Send files</span></button>
-        <button class="qa hidden" id="qCtl"><i><svg class="i" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg></i><span>Control PC</span></button>
-        <button class="qa hidden" id="qClip"><i><svg class="i" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></i><span>Clipboard</span></button>
-        <button class="qa hidden" id="qNote"><i><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i><span>Send a note</span></button>
-        <button class="qa hidden" id="qTv"><i><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i><span>TV remote</span></button>
-        <button class="qa hidden" id="qAct"><i><svg class="i" viewBox="0 0 24 24"><path d="M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4"/></svg></i><span>Transfers</span></button>
-      </div>
+      <div class="qrow" id="qTop" aria-label="Used most"></div>
     </div>
 
     <header class="top">
@@ -524,22 +530,16 @@
         <button id="switchBtn" class="cswitch hidden" title="Connect to a different PC">Switch</button>
       </div>
 
-      <div id="dash" class="dash" aria-label="At a glance"></div>
+      <button class="p2pgo hidden" id="p2pGo">
+        <span class="pg-i"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="7" height="14" rx="2"/><rect x="15" y="5" width="7" height="14" rx="2"/><path d="M11 9.5q1 2.5 0 5M13 8q2 4 0 8"/></svg></span>
+        <span class="pg-t"><b>Send to another phone</b><small>No internet or Wi-Fi needed</small></span>
+        <svg class="i pg-a" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
 
       <div class="cat plain sendto" id="sendTo">
         <div class="cat-h"><i style="--tone:#6d5dfc"></i><span>Send to</span></div>
         <div id="targets" class="targets"></div>
       </div>
-
-      <section class="cat" style="--tone:#c4562f">
-        <div class="cat-h"><i></i><span>Family</span></div>
-        <div class="tiles">
-          <button class="pbtn" id="gharCard" data-k="intercom announce khana tayyar sabko bolo family voice home"><svg class="i" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span>Intercom</span></button>
-          <button class="pbtn" id="boardCard" data-k="family board shopping list saman todo notes tv"><svg class="i" viewBox="0 0 24 24"><path d="M11 6h10M11 12h10M11 18h10"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Family board</span></button>
-          <button class="pbtn" id="hisabCard" data-k="daily register hisab milk doodh maid kaamwali newspaper akhbaar water can tuition bill month"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg><span>Daily register</span></button>
-          <button class="pbtn" id="billsCard" data-k="bills recharge electricity bijli mobile jio airtel dth wifi rent kiraya emi loan insurance fees reminder due"><svg class="i" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M12 11c1.7 0 3 1.1 3 2.5S13.7 16 12 16H9l4 3"/></svg><span>Bills and recharges</span></button>
-        </div>
-      </section>
 
       <section class="cat" style="--tone:#e0663a">
         <div class="cat-h"><i></i><span>PC remote</span><button class="all hidden" type="button"><span class="a-more">See all</span><span class="a-less">Show less</span> <b class="n"></b></button></div>
@@ -559,12 +559,25 @@
         <div class="cat-h"><i></i><span>Send &amp; share</span><button class="all hidden" type="button"><span class="a-more">See all</span><span class="a-less">Show less</span> <b class="n"></b></button></div>
         <div class="tiles">
           <label id="drop" class="pbtn" tabindex="0" data-k="upload file photo"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span>Send files</span><input id="file" type="file" multiple class="hidden" /></label>
+          <button class="pbtn hidden" id="p2pCard" data-k="nearby offline"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="7" height="14" rx="2"/><rect x="15" y="5" width="7" height="14" rx="2"/><path d="M11 9.5q1 2.5 0 5M13 8q2 4 0 8"/></svg><span>Phone to phone</span></button>
           <span id="slotClip" class="contents"></span>
           <button class="pbtn" id="noteBtn" data-k="message chat text"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Send a note</span></button>
-          <button class="pbtn hidden" id="p2pCard" data-k="nearby offline"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="7" height="14" rx="2"/><rect x="15" y="5" width="7" height="14" rx="2"/><path d="M11 9.5q1 2.5 0 5M13 8q2 4 0 8"/></svg><span>Phone to phone</span></button>
+          <button class="pbtn hidden" id="liveCard" data-k="live stream streaming youtube twitch facebook instagram broadcast game camera internet"><svg class="i" viewBox="0 0 24 24"><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/><circle cx="12" cy="12" r="2"/></svg><span>Go live</span></button>
+          <button class="pbtn hidden" id="rescueCard" data-k="storage full space free clean delete backup whatsapp videos"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.3 4.3M14.8 14.8l4.3 4.3M14.8 9.2l4.3-4.3M4.9 19.1l4.3-4.3"/></svg><span>Storage rescue</span></button>
         </div>
       </section>
 
+      <section class="cat" style="--tone:#c4562f">
+        <div class="cat-h"><i></i><span>Family</span></div>
+        <div class="tiles">
+          <button class="pbtn" id="gharCard" data-k="intercom announce khana tayyar sabko bolo family voice home"><svg class="i" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span>Intercom</span></button>
+          <button class="pbtn" id="boardCard" data-k="family board shopping list saman todo notes tv"><svg class="i" viewBox="0 0 24 24"><path d="M11 6h10M11 12h10M11 18h10"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Family board</span></button>
+          <button class="pbtn" id="hisabCard" data-k="daily register hisab milk doodh maid kaamwali newspaper akhbaar water can tuition bill month"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg><span>Daily register</span></button>
+          <button class="pbtn" id="billsCard" data-k="bills recharge electricity bijli mobile jio airtel dth wifi rent kiraya emi loan insurance fees reminder due"><svg class="i" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M12 11c1.7 0 3 1.1 3 2.5S13.7 16 12 16H9l4 3"/></svg><span>Bills and recharges</span></button>
+        </div>
+      </section>
+
+      <div class="duo">
       <section class="cat" style="--tone:#7a4dff">
         <div class="cat-h"><i></i><span>TV</span></div>
         <div class="tiles">
@@ -580,6 +593,7 @@
           <button class="pbtn" id="wedCard" data-k="wedding shaadi birthday school office trip function event guest qr"><svg class="i" viewBox="0 0 24 24"><path d="M5.8 11.3 2 22l10.7-3.8M4 3h.01M22 8h.01M15 2h.01M22 20h.01M22 2l-2.2.8a2.9 2.9 0 0 0-2 3.1c.1.9-.5 1.6-1.4 1.6h-.4c-.9 0-1.6.6-1.8 1.4L14 10M22 13l-.8-.3c-.9-.4-1.8.2-2 1-.1.8-.7 1.3-1.5 1.3H17M11 2l.3.8c.4.9-.2 1.8-1 2C9.500 4.900 9 5.600 9 6.300V7"/><path d="M11 13c1.900 1.900 2.800 4.200 2 5-.8.8-3.100-.1-5-2s-2.800-4.200-2-5c.8-.8 3.100.1 5 2z"/></svg><span>Event photos</span></button>
         </div>
       </section>
+      </div>
 
       <section class="cat" style="--tone:#d4930b">
         <div class="cat-h"><i></i><span>Shop &amp; paperwork</span><button class="all hidden" type="button"><span class="a-more">See all</span><span class="a-less">Show less</span> <b class="n"></b></button></div>
@@ -594,14 +608,9 @@
         </div>
       </section>
 
-      <section class="cat soon" style="--tone:#d4930b">
-        <div class="cat-h"><i></i><span>New tools</span><em class="soontag">COMING</em></div>
-        <div class="tiles">
-          <button class="pbtn soon" data-soon><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.3 4.3M14.8 14.8l4.3 4.3M14.8 9.2l4.3-4.3M4.9 19.1l4.3-4.3"/></svg><span>Storage rescue</span></button>
-        </div>
-      </section>
-
       <div id="noTools" class="notools hidden">No tools match</div>
+
+      <div id="dash" class="dash" aria-label="At a glance"></div>
 
       <div id="phoneBox"></div>
     </div>
@@ -679,10 +688,10 @@
 <script src="ring.js?v=1.12"></script>
 <script src="vault.js?v=1.10.0"></script>
 <script src="viewer.js?v=1.17.0"></script>
-<script src="transfer.js?v=1.17.1"></script>
-<script src="settings.js?v=1.17.1"></script>
-<script src="guide.js?v=1.17.1"></script>
-<script src="news.js?v=1.17.1"></script>
+<script src="transfer.js?v=1.17.2"></script>
+<script src="settings.js?v=1.17.2"></script>
+<script src="guide.js?v=1.17.2"></script>
+<script src="news.js?v=1.17.2"></script>
 <script>
 (() => {
   // Inside the DropWave Android app, window.DW_APP = { base, key, download(url, name), saveKey(key),
@@ -727,7 +736,15 @@
   }
   window.dwToast = toast; // used by the Android app bridge
   // For phone.js (Control PC, and the phone's notifications/clipboard in the Android app)
-  window.DW_PAGE = { api, myId, toast, pcName: () => pc?.name || 'the PC', sendToPc: (files, purpose) => send(files, purpose) };
+  window.DW_PAGE = { api, myId, toast, pcName: () => pc?.name || 'the PC', sendToPc: (files, purpose) => send(files, purpose),
+    // Storage rescue: straight to the PC, never into the Vault, and the caller follows the transfer itself.
+    copyToPc: async (files, onJob) => {
+      await relinked();
+      const to = peers.find((p) => p.pc);
+      if (!to || !linked) throw new Error('Connect to your PC first');
+      return XF.upload(files, to, '', onJob);
+    },
+    cancelJob: (job) => XF.cancelJob(job), retryJob: (job) => XF.retryJob(job) };
 
   async function boot() {
     // A PC that's off (or a firewall that drops packets) never answers: don't wait forever.
@@ -902,6 +919,8 @@
   }
   if (APP) { $('#codesCard').classList.remove('hidden'); $('#codesCard').addEventListener('click', () => window.DWCodes?.open()); $('#tabScan').classList.remove('hidden'); $('#tabScan').addEventListener('click', () => window.DWCodes?.open()); }
   if (APP) { $('#castCard').classList.remove('hidden'); $('#castCard').addEventListener('click', () => { location.href = 'cast.html'; }); }
+  if (APP) { $('#liveCard').classList.remove('hidden'); $('#liveCard').addEventListener('click', () => window.Capacitor.Plugins.DropWave.liveOpen({ lang: localStorage.getItem('dw_lang') || 'en' }).catch(() => {})); }
+  if (APP) { $('#rescueCard').classList.remove('hidden'); $('#rescueCard').addEventListener('click', () => window.DWRescue?.open()); }
   $('#examCard').addEventListener('click', () => window.DWExamUI?.open());
   $('#gharCard').addEventListener('click', () => window.DWGharUI?.open('talk'));
   $('#boardCard').addEventListener('click', () => window.DWGharUI?.open('board'));
@@ -919,6 +938,26 @@
     const open = new WeakSet();
     const flag = (n, c, on) => { if (n && n.classList.contains(c) !== on) n.classList.toggle(c, on); };
     const avail = (t, stop) => { for (let n = t; n && n !== stop; n = n.parentElement) if (n.classList.contains('hidden')) return false; return true; };
+    // The top row: the eight tools used most on this phone. Until it has learnt, the everyday ones.
+    const FIRST = { drop: 3, pControl: 2.7, pClip: 2.4, tvCard: 2.1, pDeck: 1.8, callScreen: 1.5, musicCard: 1.3, scanBtn: 1.2, noteBtn: 1.1, gharCard: 1, castCard: 0.9, hisabCard: 0.8, examCard: 0.7 };
+    const keyOf = (t) => t && (t.id || (t.dataset.act ? `act-${t.dataset.act}` : ''));
+    const used = () => { try { return JSON.parse(store.get('dw_used') || '{}') || {}; } catch { return {}; } };
+    let score = used(), topNow = '';
+    function drawTop() {
+      const box = $('#qTop');
+      const list = cats.flatMap((cat) => [...cat.querySelectorAll('.tiles .pbtn')].filter((t) => keyOf(t) && t.id !== 'p2pCard' && !t.dataset.soon && avail(t, cat)))
+        .map((t, i) => [t, (score[keyOf(t)] || 0) + (FIRST[keyOf(t)] || 0) - i / 1e4]).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t);
+      const sig = list.map(keyOf).join();
+      if (sig === topNow) return;
+      topNow = sig; box.innerHTML = '';
+      for (const t of list) {
+        const b = document.createElement('button'), i = document.createElement('i'), n = document.createElement('span');
+        b.className = 'qa'; b.dataset.top = keyOf(t); i.append(t.querySelector('svg').cloneNode(true)); n.textContent = keyOf(t) === 'pClip' ? 'Clipboard' : t.querySelector('span').textContent;
+        b.append(i, n);
+        b.addEventListener('click', () => { const k = b.dataset.top, now = k.startsWith('act-') ? home.querySelector(`[data-act="${k.slice(4)}"]`) : document.getElementById(k); now?.click(); });
+        box.append(b);
+      }
+    }
     let busy = false;
     function refresh() {
       if (busy) return; busy = true;
@@ -943,11 +982,9 @@
         }
         flag($('#sendTo'), 'nomatch', !!term);
         flag($('#noTools'), 'hidden', !(term && !found));
-        // Quick actions: each stands in for a tile and hides when that tile isn't there (browser: no PC tools, no TV).
-        const clip = !!$('#pClip'), tv = !$('#tvCard').classList.contains('hidden');
-        flag($('#qCtl'), 'hidden', !$('#pControl'));
-        flag($('#qClip'), 'hidden', !clip); flag($('#qNote'), 'hidden', clip);
-        flag($('#qTv'), 'hidden', !tv); flag($('#qAct'), 'hidden', tv);
+        flag($('#dash'), 'nomatch', !!term);
+        flag($('#p2pGo'), 'hidden', $('#p2pCard').classList.contains('hidden')); flag($('#p2pGo'), 'nomatch', !!term);
+        drawTop();
       } finally { busy = false; }
     }
     let raf = 0;
@@ -957,12 +994,15 @@
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter') q.blur(); });
     cats.forEach((cat) => cat.querySelector('.all')?.addEventListener('click', () => { if (open.has(cat)) open.delete(cat); else open.add(cat); refresh(); }));
     home.querySelectorAll('[data-soon]').forEach((b) => b.addEventListener('click', () => toast('Coming soon')));
-    $('#qSend').addEventListener('click', () => $('#file').click());
-    $('#qCtl').addEventListener('click', () => $('#pControl')?.click());
-    $('#qClip').addEventListener('click', () => $('#pClip')?.click());
-    $('#qNote').addEventListener('click', () => $('#noteBtn').click());
-    $('#qTv').addEventListener('click', () => $('#tvCard').click());
-    $('#qAct').addEventListener('click', () => showTab('activity'));
+    $('#p2pGo').addEventListener('click', () => $('#p2pCard').click()); // it has its own big button above
+    // Learn from every tool opened here, from its tile or from the top.
+    home.addEventListener('click', (e) => {
+      const id = keyOf(e.target.closest?.('.cat .tiles .pbtn')); if (!id || e.target.tagName === 'INPUT') return;
+      const u = used(); for (const k in u) u[k] = Math.round(u[k] * 97) / 100; u[id] = (u[id] || 0) + 1;
+      store.set('dw_used', JSON.stringify(u));
+    }, true);
+    // Coming back to the app puts the new order in place (never while a finger is on its way down).
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { score = used(); refresh(); } });
     refresh();
   })();
 
@@ -976,6 +1016,7 @@
 
   // ---------- targets ----------
   function renderTargets() {
+    $('#sendTo').classList.toggle('empty', peers.length < 2); // one PC: nothing to choose
     const before = target;
     if (!target || !peers.some((p) => p.id === target)) target = peers[0]?.id;
     for (const box of [$('#targets'), $('#chatTargets')]) {
@@ -1539,9 +1580,13 @@
   // In the app, the hardware Back button is handled natively (it sends the app to the background).
   window.dwBack = () => {
     if (window.DWNews?.isOpen()) { window.DWNews.close(); return true; }
+    if (window.DWLook?.back()) return true;
+    const over = document.querySelector('.xf-sheet'); if (over) { over.click(); return true; }
+    const guide = document.querySelector('.dwgd .b, .dwgd .dwgd-skip'); if (guide) { guide.click(); return true; }
     if (window.DWViewer?.isOpen()) { window.DWViewer.close(); return true; }
     if (ST?.back()) return true; // a Settings page: back to the Settings list
     if (!$('#viewer').classList.contains('hidden')) { closeViewer(); return true; }
+    if (tab !== 'home' && !$('#app').classList.contains('hidden')) { showTab('home'); return true; }
     return false;
   };
   if (!APP) history.replaceState({ dw: 'base' }, '');
@@ -1616,5 +1661,6 @@
 <script src="hisabui.js?v=1.16.0"></script>
 <script src="bills.js?v=1.16.0"></script>
 <script src="billsui.js?v=1.16.0"></script>
+<script src="rescue.js?v=1.17.2"></script>
 </body>
 </html>

@@ -31,7 +31,7 @@ The biggest thing stopping people is **install warnings**, not missing features.
 - [x] Microsoft Store developer account and the name "DropWave" reserved (28 Nov 2026, Store ID 9MT1LJ95VB1H; submit within 3 months)
 - [x] First Microsoft Store submission (1.11.0, sent for certification 28 Nov 2026; English + Hindi listings) (free for individuals; the Store signs it, so no SmartScreen warning)
 - [x] **Live in the Microsoft Store** (1.11.0, 1 Dec 2026, after fixing the keywords for policy 10.1.3): https://apps.microsoft.com/detail/9MT1LJ95VB1H. 1.13.0 update sent next
-- [ ] Play Console account ($25, also covers Android developer verification)
+- [x] Play Console account; **live on Google Play** since 21 Dec 2026 (1.17.1): https://play.google.com/store/apps/details?id=com.dropwave.app
 - [x] Release the done-but-unreleased work (1.12.0, 29 Nov 2026)
 - [x] Reconnect fix: the locked phone keeps looking for the PC and rejoins by itself; opens any saved PC that is on (README "Stays connected")
 - [ ] Reliability check on a real Windows restart, sleep and Windows update (needs the user's PC restart)
@@ -44,11 +44,13 @@ The biggest thing stopping people is **install warnings**, not missing features.
 
 From the research in [reports/Everyday super app for India.md](reports/Everyday%20super%20app%20for%20India.md). Built inside DropWave, on the phone + PC + home Wi-Fi, no server.
 
-- [ ] **QR drop (shared base)**: a page anyone on the Wi-Fi reaches by scanning a QR, no app and no PIN, that can only send files into one folder
+- [x] **QR drop (shared base)** (done as Print shop: counter QR, no app, no PIN): a page anyone on the Wi-Fi reaches by scanning a QR, no app and no PIN, that can only send files into one folder
 - [x] **Print shop QR**: customers scan the counter QR and their files land in the shop PC's print list (name, copies, colour / black and white); no phone numbers or WhatsApp needed. The poster is printed once: same QR after restarts, the counter reopens by itself, the PC's own Wi-Fi (Mobile hotspot, always 192.168.137.1) with a two-QR poster, and a warning plus router guide if the address changes
-- [ ] **Wedding / function photo collector**: guests scan a QR and send photos and videos in full quality to the host's phone or PC, sorted by guest; works on DropWave's own Wi-Fi without internet
-- [ ] **Phone storage rescue**: see what fills the phone, copy big videos and WhatsApp media to the PC, check every copy, then free the space
-- [ ] **Exam / government form helper**: photo and signature at the exact KB and size each exam asks for (presets), a fingerprint-locked "My documents" store, and signing a PC PDF with a finger on the phone
+- [x] **Wedding / function photo collector**: guests scan a QR and send photos and videos in full quality to the host's phone or PC, sorted by guest; works on DropWave's own Wi-Fi without internet (done, 1.15.0)
+- [ ] (works on a real phone over USB; not yet tried over Wireless debugging or with the phone locked) **Second screen**: the phone’s apps on the PC monitor, one or two side by side, with mouse and keyboard, while the phone stays free; carry an app over and back
+- [ ] (tried on a real phone against a test receiver, not yet on a real platform) **Go live**: camera or phone screen to YouTube, Twitch, Facebook and any RTMP/SRT address, up to 4 at once, straight from the phone (needs the internet). Phone games: sideways or upright, 60 frames, and an optional button over the game (mic, hide, moment, chat, end). Next: live control from the PC, alerts
+- [x] (1.17.2, tried on a real phone; photos and videos only) **Phone storage rescue**: see what fills the phone, copy big videos and WhatsApp media to the PC, check every copy, then free the space
+- [x] **Exam / government form helper**: photo and signature at the exact KB and size each exam asks for (presets), a fingerprint-locked "My documents" store, and signing a PC PDF with a finger on the phone (done, 1.16.0; now Photo studio)
 
 Later, from the same research: family scam shield (share a message to check it), elders' mode, shop ledger on the PC. Not planned: UPI soundbox (RBI rules), SMS bills radar (Play policy), remote drawing on elders' screens (screen-sharing fraud warnings).
 

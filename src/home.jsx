@@ -5,14 +5,14 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Smartphone, BatteryCharging, BellRing, Bell, ClipboardPaste, ClipboardCopy, Send, Phone, MessageSquare,
   Play, Pause, SkipBack, SkipForward, Music2, X, Copy, Reply, MousePointer2, Lock, History, QrCode, Download,
-  Check, ArrowUpRight, ArrowDownLeft, ShieldCheck, Keyboard, Sparkles, BellOff, Volume2, Volume1, VolumeX, Plus, Minus, MonitorSmartphone, Video,
+  Check, ArrowUpRight, ArrowDownLeft, ShieldCheck, Keyboard, Sparkles, BellOff, Volume2, Volume1, VolumeX, Plus, Minus, MonitorSmartphone, Video, AppWindow,
 } from 'lucide-react';
 import { api, timeAgo } from './lib.js';
 import { Avatar, Button, Modal } from './components.jsx';
 import { RecentCalls } from './phonecalls.jsx';
 import { ControlsCard, CameraCard, MicCard } from './phonetools.jsx';
 
-const RELEASES = 'https://github.com/lalitaryan1993/dropwave/releases/latest';
+const PLAY = 'https://play.google.com/store/apps/details?id=com.dropwave.app';
 
 // ---------- data ----------
 
@@ -124,7 +124,7 @@ function Welcome({ browserPhones, onConnect }) {
           </div>
           <div className="mt-6 flex flex-wrap gap-2.5">
             <Button variant="primary" className="h-10 px-4" onClick={onConnect}><QrCode className="h-4 w-4" /> Connect phone</Button>
-            <Button variant="soft" className="h-10 px-4" onClick={() => api.openLink(RELEASES)}><Download className="h-4 w-4" /> Get the Android app</Button>
+            <Button variant="soft" className="h-10 px-4" onClick={() => api.openLink(PLAY)}><Download className="h-4 w-4" /> Get the Android app (Google Play)</Button>
           </div>
           {browserPhones.length > 0 && (
             <div className="mt-4 text-[12.5px] text-faint">
@@ -138,7 +138,7 @@ function Welcome({ browserPhones, onConnect }) {
 }
 
 // A drawn phone with a battery ring on its screen.
-function PhoneArt({ battery, charging, small }) {
+export function PhoneArt({ battery, charging, small }) {
   const pct = battery == null ? null : Math.max(0, Math.min(100, battery));
   const r = 30, c = 2 * Math.PI * r;
   const color = pct == null ? 'var(--accent)' : pct <= 15 && !charging ? 'var(--bad)' : pct <= 30 && !charging ? 'var(--warn)' : 'var(--good)';
@@ -224,7 +224,7 @@ function VolumeRow({ phone }) {
   );
 }
 
-function MediaCard({ phone }) {
+export function MediaCard({ phone }) {
   const m = phone.media;
   const now = useNow(1000);
   const cmd = (action, extra) => api.phoneCmd(phone.id, { type: 'media', action, ...extra }).catch(() => {});
@@ -278,7 +278,8 @@ function IconBtn({ children, className = '', ...rest }) {
   return <button className={`no-drag grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-[var(--line)] hover:text-fg active:scale-95 ${className}`} {...rest}>{children}</button>;
 }
 
-function Tiles({ phone, onPick, onText, onCall, toast }) {
+/** What you can do with a phone from here: the tiles on My phone and on Home. */
+export function phoneActions({ phone, onPick, onCall, toast }) {
   const peer = { id: phone.id, name: phone.name, web: true, kind: 'phone' };
   const sendClip = async () => {
     const text = await api.readClipboard();
@@ -288,14 +289,19 @@ function Tiles({ phone, onPick, onText, onCall, toast }) {
   const ring = async () => {
     try { await api.phoneCmd(phone.id, { type: 'ring', on: !phone.ringing }); } catch (e) { toast(e.message, 'error'); }
   };
-  const tiles = [
+  return [
     { Icon: MonitorSmartphone, label: 'Screen', sub: 'see and control it', onClick: () => api.mirrorStart(phone.id).catch((e) => toast(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'error')) },
+    { Icon: AppWindow, label: 'Second screen', sub: 'its apps on this monitor', onClick: () => api.screenOpen(phone.name) },
     { Icon: Send, label: 'Send files', sub: 'or drop them here', onClick: () => onPick(peer, 'files') },
     { Icon: ClipboardCopy, label: 'Clipboard', sub: 'send what you copied', onClick: sendClip },
     { Icon: BellRing, label: phone.ringing ? 'Stop' : 'Find phone', sub: phone.ringing ? 'ringing now…' : 'even on silent', onClick: ring, on: phone.ringing },
     { Icon: Phone, label: 'Call', sub: 'voice over Wi-Fi', onClick: () => onCall(peer, 'audio') },
     { Icon: Video, label: 'Video call', sub: 'camera to camera', onClick: () => onCall(peer, 'video') },
   ];
+}
+
+function Tiles(props) {
+  const tiles = phoneActions(props);
   return (
     <div className="@container"><div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(96px,1fr))]">
       {tiles.map(({ Icon, label, sub, onClick, on }) => (

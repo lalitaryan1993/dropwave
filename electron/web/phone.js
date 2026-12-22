@@ -67,7 +67,7 @@
   .pad.drag { border-color:var(--accent); box-shadow:inset 0 0 0 2px var(--accent); }
   .rbtns { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 14px 0; }
   .rbtns button { height:48px; border-radius:16px; background:var(--raised); border:1px solid var(--line2); font-weight:600; font-size:14px; }
-  .rbtns button:active, .rkeys button:active, .deck button:active { transform:scale(.96); }
+  .rbtns button:active, .rkeys button:active, .deck .g button:active { transform:scale(.96); }
   .rkeys { display:flex; gap:6px; overflow-x:auto; margin:8px 14px 0; scrollbar-width:none; }
   .rkeys button { flex:none; height:38px; min-width:46px; padding:0 12px; border-radius:11px; background:var(--raised); border:1px solid var(--line); font-size:13px; font-weight:600; }
   .rtype { display:flex; gap:8px; margin:8px 14px 12px; }
@@ -87,22 +87,34 @@
   .rdict .ds { flex:none; height:34px; padding:0 14px; border-radius:17px; font-size:13px; font-weight:650; color:#fff; background:var(--bad); }
   .rdict button:active { transform:scale(.95); }
   @media (prefers-reduced-motion: reduce) { .rdict .dm::after { animation:none; opacity:.2; } .rdict button:active { transform:none; } }
-  .deck { flex:1; overflow:auto; padding:0 14px 14px; }
-  .deck h3 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--faint); margin:12px 4px 8px; }
-  .deck .g { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
-  .deck button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; height:84px; border-radius:18px; background:var(--raised); border:1px solid var(--line); font-size:12.5px; font-weight:600; }
-  .deck button svg { color:var(--accent); width:24px; height:24px; }
-  .deck button.warn svg { color:var(--bad); }
+  .deck { flex:1; overflow:auto; padding:0 14px 22px; }
+  .deck h3 { font-size:14px; font-weight:650; margin:20px 4px 9px; }
+  .deck .g { display:grid; grid-template-columns:repeat(3, 1fr); gap:9px; }
+  .deck .g button { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:80px; padding:8px 6px; border-radius:20px; background:var(--raised); border:1px solid var(--line); font-size:12.5px; font-weight:600; line-height:1.25; text-align:center; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; transition:transform .12s, background .12s; }
+  .deck .g button svg { color:var(--accent); width:23px; height:23px; flex:none; }
+  .deck .g button.warn svg { color:var(--bad); }
+  .deck .g button.w2 { grid-column:span 2; flex-direction:row; }
+  .deck .g button:active { background:color-mix(in oklab, var(--accent) 16%, var(--raised)); }
+  .deck .g button.onpin::after { content:''; position:absolute; top:10px; right:10px; width:6px; height:6px; border-radius:50%; background:var(--accent); }
+  .deck .tip { font-size:12.5px; color:var(--faint); margin:12px 4px 0; line-height:1.45; }
+  .dmedia { margin-top:12px; padding:18px 14px 14px; border-radius:24px; background:linear-gradient(150deg, color-mix(in oklab, var(--accent) 20%, var(--raised)), var(--raised) 70%); border:1px solid var(--line); }
+  .dmedia > div { display:flex; align-items:center; justify-content:center; }
+  .dmedia .tr { gap:22px; } .dmedia .tr button { width:54px; height:54px; border-radius:50%; display:grid; place-items:center; }
+  .dmedia .tr button svg { width:26px; height:26px; }
+  .dmedia .tr button.pl { width:70px; height:70px; color:#fff; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 8px 22px -8px var(--accent); }
+  .dmedia .vo { gap:8px; margin-top:16px; } .dmedia .vo button { flex:1; height:48px; border-radius:16px; display:grid; place-items:center; background:color-mix(in oklab, var(--bg) 45%, var(--raised)); border:1px solid var(--line); }
+  .dmedia button svg { width:22px; height:22px; } .dmedia button:active { transform:scale(.94); }
   @media (orientation: landscape) { .deck .g { grid-template-columns:repeat(6, 1fr); } }
-  .pstat { margin:4px 0 2px; padding:14px; border-radius:18px; background:var(--raised); border:1px solid var(--line); }
+  .pstat { margin:2px 0 0; padding:16px; border-radius:24px; background:var(--raised); border:1px solid var(--line); }
   .pstat .ph { display:flex; justify-content:space-between; align-items:baseline; font-size:12.5px; color:var(--faint); margin-bottom:10px; }
-  .pstat .ph b { color:var(--text, inherit); font-size:13.5px; }
-  .pstat .m { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px 14px; }
+  .pstat .ph b { color:var(--fg); font-size:13.5px; }
+  .pstat .m { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px 18px; }
   .pstat .m div { font-size:12px; color:var(--faint); }
-  .pstat .m div b { display:block; font-size:15px; color:var(--text, inherit); font-variant-numeric:tabular-nums; margin:1px 0 5px; }
-  .pstat .bar { height:5px; border-radius:5px; background:var(--line2); overflow:hidden; }
-  .pstat .bar i { display:block; height:100%; border-radius:5px; background:var(--accent); transition:width .5s; }
-  .pstat .bar i.hot { background:var(--bad); }
+  .pstat .m div b { display:block; font-size:15px; color:var(--fg); font-variant-numeric:tabular-nums; margin:1px 0 5px; }
+  /* Not .bar: the page around it has its own, and the two mixed into fat red blocks. */
+  .pstat .meter { display:block; height:6px; border-radius:6px; background:var(--line2); overflow:hidden; }
+  .pstat .meter i { display:block; height:100%; border-radius:6px; background:var(--accent); transition:width .5s; }
+  .pstat .meter i.hot { background:var(--bad); }
   `;
   document.head.appendChild(css);
 
@@ -177,8 +189,8 @@
     $('#pBgMore')?.addEventListener('click', () => DW.openBackgroundPage().catch(() => DW.openAppSettings().catch(() => {})));
     $('#pOemDone')?.addEventListener('click', () => { store.set('dw_oem_ok', '1'); renderBox(); });
     if (!DW) {
-      box.innerHTML = `<div class="sec-h">Get more</div><a class="group pcard" href="https://github.com/lalitaryan1993/dropwave/releases/latest" target="_blank" rel="noopener">
-        <div class="pcard-row"><span class="pcard-ic">${I(ICONS.bell)}</span><div><b>Get the Android app</b><small>Phone notifications, clipboard sync, music and Find my phone on your PC.</small></div></div></a>`;
+      box.innerHTML = `<div class="sec-h">Get more</div><a class="group pcard" href="https://play.google.com/store/apps/details?id=com.dropwave.app" target="_blank" rel="noopener">
+        <div class="pcard-row"><span class="pcard-ic">${I(ICONS.bell)}</span><div><b>Get the Android app from Google Play</b><small>Phone notifications, clipboard sync, music and Find my phone on your PC.</small></div></div></a>`;
     }
   }
 
@@ -531,15 +543,13 @@
   }
 
   const DECK = [
-    ['Media', [['Previous', ICONS.prev, { t: 'key', key: 'MediaTrackPrevious' }], ['Play / Pause', ICONS.play, { t: 'key', key: 'MediaPlayPause' }], ['Next', ICONS.next, { t: 'key', key: 'MediaTrackNext' }],
-      ['Volume −', ICONS.vdown, { t: 'key', key: 'AudioVolumeDown' }], ['Mute', ICONS.mute, { t: 'key', key: 'AudioVolumeMute' }], ['Volume +', ICONS.vup, { t: 'key', key: 'AudioVolumeUp' }]]],
     ['Windows', [['Show desktop', ICONS.desk, { t: 'key', key: 'D', mods: ['Meta'] }], ['Switch app', ICONS.swap, { t: 'key', key: 'Tab', mods: ['Alt'] }], ['Close window', ICONS.close, { t: 'key', key: 'F4', mods: ['Alt'] }],
       ['Screenshot', ICONS.shot, { t: 'key', key: 'S', mods: ['Meta', 'Shift'] }], ['Task Manager', ICONS.task, { t: 'key', key: 'Escape', mods: ['Control', 'Shift'] }], ['Task view', ICONS.grid, { t: 'key', key: 'Tab', mods: ['Meta'] }]]],
-    ['Edit', [['Copy', ICONS.copy, { t: 'key', key: 'C', mods: ['Control'] }], ['Paste', ICONS.paste, { t: 'key', key: 'V', mods: ['Control'] }], ['Undo', ICONS.undo, { t: 'key', key: 'Z', mods: ['Control'] }]]],
-    ...(DW ? [['Voice', [['Dictate', ICONS.mic, { t: 'dictate' }]]]] : []),
+    ['Edit', [['Copy', ICONS.copy, { t: 'key', key: 'C', mods: ['Control'] }], ['Paste', ICONS.paste, { t: 'key', key: 'V', mods: ['Control'] }], ['Cut', '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>', { t: 'key', key: 'X', mods: ['Control'] }],
+      ['Undo', ICONS.undo, { t: 'key', key: 'Z', mods: ['Control'] }], ['Redo', '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>', { t: 'key', key: 'Y', mods: ['Control'] }], ...(DW ? [['Dictate', ICONS.mic, { t: 'dictate' }]] : [['Select all', ICONS.grid, { t: 'key', key: 'A', mods: ['Control'] }]])]],
     ['Slides', [['Previous slide', ICONS.sl, { t: 'key', key: 'ArrowLeft' }], ['Start show', ICONS.present, { t: 'key', key: 'F5' }], ['Next slide', ICONS.sr, { t: 'key', key: 'ArrowRight' }]]],
     ['Power', [['Lock PC', ICONS.lock, { t: 'action', a: 'lock' }, 'warn'], ['Sleep', ICONS.moon, { t: 'action', a: 'sleep' }, 'warn'], ['Restart', ICONS.restart, { t: 'action', a: 'restart' }, 'warn'],
-      ['Shut down', ICONS.power, { t: 'action', a: 'shutdown' }, 'warn'], ['Cancel shutdown', ICONS.stop, { t: 'action', a: 'abort' }]]],
+      ['Shut down', ICONS.power, { t: 'action', a: 'shutdown' }, 'warn'], ['Cancel shutdown', ICONS.stop, { t: 'action', a: 'abort' }, 'w2']]],
   ];
   // What to ask before a power button does anything, and what to say once it's sent.
   const POWER = {
@@ -569,12 +579,44 @@
   }
   function statusHtml(s) {
     // hot: a full processor, memory or disk, or a nearly empty battery
-    const meter = (label, value, pct, hot) => `<div>${label}<b>${value}</b><span class="bar"><i class="${hot ? 'hot' : ''}" style="width:${Math.max(2, Math.min(100, pct))}%"></i></span></div>`;
+    const meter = (label, value, pct, hot) => `<div>${label}<b>${value}</b><span class="meter"><i class="${hot ? 'hot' : ''}" style="width:${Math.max(2, Math.min(100, pct))}%"></i></span></div>`;
     const memPct = (100 * s.mem.used) / s.mem.total;
     const cells = [meter('Processor', `${s.cpu}%`, s.cpu, s.cpu >= 90), meter('Memory', `${gb(s.mem.used)} / ${gb(s.mem.total)} GB`, memPct, memPct >= 90)];
     if (s.disk) { const usedPct = (100 * (s.disk.total - s.disk.free)) / s.disk.total; cells.push(meter('Disk', `${gb(s.disk.free)} GB free`, usedPct, usedPct >= 90)); }
     if (s.battery) cells.push(meter(s.battery.charging ? 'Battery · charging' : 'Battery', `${s.battery.pct}%`, s.battery.pct, !s.battery.charging && s.battery.pct <= 15));
     return `<div class="ph"><b>${esc(P().pcName())}</b><span>On for ${since(s.uptime)}</span></div><div class="m">${cells.join('')}</div>`;
+  }
+
+  const mediaBtn = (label, icon, key, cls = '') => `<button class="${cls}" aria-label="${label}" data-m="${key}">${I(icon)}</button>`;
+
+  // The Deck's buttons. Hold one to pin it on top; pins stay on this phone.
+  const pins = () => { try { return JSON.parse(store.get('dw_deck_pins') || '[]'); } catch { return []; } };
+  function drawDeck() {
+    const box = $('#rDeck', remote), on = pins();
+    const btn = ([l, ic, ev, cls]) => `<button class="${cls || ''}${on.includes(l) ? ' onpin' : ''}" data-l="${esc(l)}" data-deck='${esc(JSON.stringify(ev))}'>${I(ic)}<span>${l}</span></button>`;
+    const all = DECK.flatMap(([, items]) => items), mine = on.map((l) => all.find((x) => x[0] === l)).filter(Boolean);
+    const group = (h, items) => `<h3>${h}</h3><div class="g">${items.map(btn).join('')}</div>`;
+    box.innerHTML = (mine.length ? group('Pinned', mine.map(([l, ic, ev, cls]) => [l, ic, ev, (cls || '').replace('w2', '')])) : '<p class="tip">Hold any button to pin it here on top.</p>') + DECK.map(([h, items]) => group(h, items)).join('');
+    box.querySelectorAll('[data-deck]').forEach((b) => {
+      let timer = 0, held = false;
+      const off = () => clearTimeout(timer);
+      b.addEventListener('pointerdown', () => { held = false; timer = setTimeout(() => {
+        held = true; navigator.vibrate?.(30);
+        const l = b.dataset.l, now = pins(), has = now.includes(l);
+        store.set('dw_deck_pins', JSON.stringify(has ? now.filter((x) => x !== l) : [...now, l].slice(-6)));
+        P().toast(has ? 'Unpinned' : 'Pinned on top'); drawDeck();
+      }, 480); });
+      for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, off);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+      b.addEventListener('click', () => {
+        if (held) return undefined;
+        const ev = JSON.parse(b.dataset.deck);
+        navigator.vibrate?.(12);
+        if (ev.t === 'action') return quickAction(ev.a);
+        if (ev.t === 'dictate') { remote.querySelector('.rtabs [data-tab="pad"]').click(); return startDictation(); }
+        return send(ev);
+      });
+    });
   }
 
   function openRemote(start = 'pad') {
@@ -593,8 +635,10 @@
         <div class="rdict hidden" id="rDict" role="status"><span class="dm">${I(ICONS.mic)}</span><span class="dt idle" id="rDictT">Listening…</span><button class="dl" id="rDictL" aria-label="Change language"></button><button class="ds" id="rDictS">Stop</button></div>
         <div class="rtype"><input id="rType" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type on the PC…" aria-label="Type on the PC" />${DW ? `<button id="rMic" class="mic" aria-label="Dictate">${I(ICONS.mic)}</button>` : ''}<button id="rEnter" aria-label="Enter">${I('<path d="M9 10 4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>')}</button></div>
       </div>
-      <div data-pane="deck" class="deck" style="display:none"><h3>PC status</h3><div class="pstat" id="rStat"><div class="ph"><span>Checking…</span></div></div>${DECK.map(([h, items]) => `<h3>${h}</h3><div class="g">${items.map(([l, ic, ev, cls], i) =>
-        `<button class="${cls || ''}" data-deck='${esc(JSON.stringify(ev))}'>${I(ic)}<span>${l}</span></button>`).join('')}</div>`).join('')}</div>`;
+      <div data-pane="deck" class="deck" style="display:none"><div class="pstat" id="rStat"><div class="ph"><span>Checking…</span></div></div>
+        <div class="dmedia"><div class="tr">${mediaBtn('Previous', ICONS.prev, 'MediaTrackPrevious')}${mediaBtn('Play / Pause', ICONS.play, 'MediaPlayPause', 'pl')}${mediaBtn('Next', ICONS.next, 'MediaTrackNext')}</div>
+          <div class="vo">${mediaBtn('Volume −', ICONS.vdown, 'AudioVolumeDown', 'rep')}${mediaBtn('Mute', ICONS.mute, 'AudioVolumeMute')}${mediaBtn('Volume +', ICONS.vup, 'AudioVolumeUp', 'rep')}</div></div>
+        <div id="rDeck"></div></div>`;
     document.body.appendChild(remote);
     $('#rClose', remote).addEventListener('click', closeRemote);
     remote.querySelectorAll('.rtabs button').forEach((b) => b.addEventListener('click', () => {
@@ -603,13 +647,15 @@
     }));
     remote.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => send({ t: 'click', b: b.dataset.b })));
     remote.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => send({ t: 'key', key: b.dataset.k })));
-    remote.querySelectorAll('[data-deck]').forEach((b) => b.addEventListener('click', () => {
-      const ev = JSON.parse(b.dataset.deck);
-      navigator.vibrate?.(12);
-      if (ev.t === 'action') return quickAction(ev.a);
-      if (ev.t === 'dictate') { remote.querySelector('.rtabs [data-tab="pad"]').click(); return startDictation(); }
-      send(ev);
-    }));
+    drawDeck();
+    remote.querySelectorAll('[data-m]').forEach((b) => {
+      const tap = () => { navigator.vibrate?.(10); send({ t: 'key', key: b.dataset.m }); };
+      b.addEventListener('click', tap);
+      // Volume keeps going while held.
+      let t = 0; const stop = () => { clearInterval(t); clearTimeout(t); };
+      if (b.classList.contains('rep')) { b.addEventListener('pointerdown', () => { t = setTimeout(() => { t = setInterval(tap, 130); }, 420); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(e, stop); }
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+    });
     pollStatus();
     if (start === 'deck') remote.querySelector('.rtabs [data-tab="deck"]').click();
     setupPad($('#rPad', remote));
@@ -887,7 +933,7 @@
   }
 
   // ---------- Look (styles), also in a plain browser ----------
-  const LOOKS = [['aurora', 'Aurora', 'linear-gradient(135deg,#6d5dfc,#19b5d8)'], ['petal', 'Petal', 'linear-gradient(135deg,#e5486e,#ff9a5c)'],
+  const LOOKS = [['aurora', 'Glass', 'linear-gradient(135deg,#6d5dfc,#19b5d8)'], ['petal', 'Petal', 'linear-gradient(135deg,#e5486e,#ff9a5c)'],
     ['ink', 'Ink', 'linear-gradient(135deg,#f3f0e8 50%,#1d1b16 50%)'], ['dots', 'Dots', 'radial-gradient(circle at 2px 2px,#c9a25a88 1.4px,transparent 2px) 0 0/8px 8px, linear-gradient(135deg,#fbf6ec,#ffd27a)']];
   const applyLook = (s) => { document.documentElement.dataset.style = s || 'aurora'; };
   applyLook(store.get('dw_style'));

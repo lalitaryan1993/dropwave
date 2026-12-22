@@ -110,7 +110,7 @@ object PhotoLibrary {
         return JSObject().put("items", items).put("offset", offset).put("next", if (more) offset + limit else org.json.JSONObject.NULL).put("kind", kind)
     }
 
-    private fun thumb(cr: ContentResolver, uri: Uri): String? = try {
+    fun thumb(cr: ContentResolver, uri: Uri): String? = try {
         val b: Bitmap = cr.loadThumbnail(uri, Size(240, 240), null)
         val out = ByteArrayOutputStream()
         b.compress(Bitmap.CompressFormat.JPEG, 72, out)

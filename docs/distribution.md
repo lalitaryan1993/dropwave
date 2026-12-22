@@ -100,6 +100,18 @@ DropWave first for "dropwave", but not in the top 100 for "file transfer", "phon
 
 **What's new** (fill per release from the GitHub release notes)
 
+1.17.2:
+• A new glass look, with the tools you use most first on Home
+• Second screen: your phone's apps in a window on this PC, with mouse and keyboard, while the phone stays free
+• Storage rescue: the phone copies big videos here, checks every copy, then frees its space
+• The phone's controls, music and calls are now on Home
+
+1.17.2 (हिन्दी):
+• नया ग्लास लुक, सबसे ज़्यादा इस्तेमाल होने वाले टूल होम पर सबसे पहले
+• दूसरी स्क्रीन: फ़ोन के ऐप इस PC पर एक विंडो में, माउस और कीबोर्ड के साथ, और फ़ोन खाली रहे
+• स्टोरेज बचाएँ: फ़ोन बड़े वीडियो यहाँ कॉपी करता है, हर कॉपी जाँचता है, फिर अपनी जगह खाली करता है
+• फ़ोन के कंट्रोल, संगीत और कॉल अब होम पर
+
 1.17.1:
 • Send without a router: this PC can make its own Wi-Fi for the phone, no internet needed
 • Faster transfers: phone and PC pick the quickest way between them by themselves

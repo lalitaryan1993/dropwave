@@ -1,11 +1,11 @@
 // "What's new" on the PC: once after an update, and any time from Settings or Ctrl+K.
 // The lines themselves are in electron/web/news.js, shared with the phone.
-import { Wifi, Zap, CirclePause, SlidersHorizontal, Activity } from 'lucide-react';
+import { Wifi, Zap, CirclePause, SlidersHorizontal, Activity, Sparkles, LifeBuoy, MonitorSmartphone, Radio } from 'lucide-react';
 import '../electron/web/news.js';
 import { Button, Modal } from './components.jsx';
 import { ToolIcon } from './hub.jsx';
 
-const ICONS = { wifi: Wifi, bolt: Zap, pause: CirclePause, gear: SlidersHorizontal, chart: Activity };
+const ICONS = { wifi: Wifi, bolt: Zap, pause: CirclePause, gear: SlidersHorizontal, chart: Activity, look: Sparkles, disc: LifeBuoy, screens: MonitorSmartphone, live: Radio };
 export const newsDue = (version, seen) => !!window.DWNews.due('pc', version, seen);
 export const hasNews = (version) => !!window.DWNews.entry('pc', version);
 

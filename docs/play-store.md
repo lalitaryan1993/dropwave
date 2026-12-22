@@ -46,10 +46,13 @@ Policy pages read on 3 Dec 2026 are linked in the table. Verdict for the **play*
 | `FOREGROUND_SERVICE_MEDIA_PROJECTION` (`MirrorService`) | Phone screen on the PC or TV, after Android's consent prompt | FGS declaration and a video | **Keep with declaration** |
 | `FOREGROUND_SERVICE_MICROPHONE` (`MicService`, `MirrorService` sound) | Phone as the PC's microphone | FGS declaration and a video | **Keep with declaration** |
 | `FOREGROUND_SERVICE_CAMERA` (`WebcamService`) | Phone as the PC's webcam | FGS declaration and a video | **Keep with declaration** |
+| `FOREGROUND_SERVICE_CAMERA`, `_MICROPHONE`, `_MEDIA_PROJECTION` (`live.LiveService`) | Go live: the stream runs on while the user is in a game or another app; its notification ends it | Add this use, with a video, to the three declarations already filed | **Keep with declaration** |
+| `SYSTEM_ALERT_WINDOW` (`live.LiveBubble`) | Go live's optional button and chat over games | Special access the user grants in Android's own settings; off until they turn it on | **Keep** |
 | Notification listener (`PhoneListener`) | Phone notifications and what's playing on the PC | No Play form. Show an in-app disclosure before sending the user to settings (the Home card does) | **Keep** |
 | `CAMERA`, `RECORD_AUDIO` | Webcam, mic, calls, dictation, TV voice search | Runtime permissions and Data safety | **Keep** |
 | `ACCESS_FINE_LOCATION` (maxSdk 32), `NEARBY_WIFI_DEVICES` (neverForLocation) | DropWave Hub's own Wi-Fi for phone to phone | Background-location rules apply only to `ACCESS_BACKGROUND_LOCATION`, which isn't declared ([location](https://support.google.com/googleplay/android-developer/answer/9799150)). From API 37 targets, fine location needs a declaration | **Keep** |
 | `READ_MEDIA_IMAGES/VIDEO/AUDIO`, `READ_MEDIA_VISUAL_USER_SELECTED`, `READ_EXTERNAL_STORAGE` (≤32) | Photos on the PC, phone to phone, Music | Normal media access | **Keep** |
+| `ACCESS_MEDIA_LOCATION` | Storage rescue copies originals whole, with the place a photo was taken | Normal media access; nothing leaves the user's devices | **Keep** |
 | `READ_CONTACTS` | Contacts on the PC, sending contacts phone to phone | Runtime permission, Data safety | **Keep** |
 | `PACKAGE_USAGE_STATS` | Recent apps on the PC, and screen sharing stops when a banking app opens | No Play form; the user turns it on in settings | **Keep** |
 | `WRITE_SETTINGS`, `ACCESS_NOTIFICATION_POLICY`, `REQUEST_DELETE_PACKAGES` | Brightness, Do Not Disturb, uninstall (Android always asks) | No Play form | **Keep** |

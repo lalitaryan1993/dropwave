@@ -120,6 +120,7 @@ export function AppsView({ phones, selected, onSelect, toast }) {
             </select>
             {hiddenSystem > 0 && <Button variant={system ? 'soft' : 'ghost'} onClick={() => setSystem((s) => !s)}>{system ? 'Hide' : 'Show'} {hiddenSystem} system</Button>}
             <Button variant="ghost" title="Refresh" onClick={load}><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /></Button>
+            <Button variant="soft" title="Use your phone’s apps on this monitor while the phone stays free" onClick={() => api.screenOpen(phone.name).catch((e) => toast(clean(e), 'error'))}><MonitorSmartphone className="h-4 w-4" /> Second screen</Button>
             <Button variant="soft" title="Install an .apk from this PC on the phone (USB cable)" disabled={installing} onClick={() => install()}>
               {installing ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackagePlus className="h-4 w-4" />} Install APK
             </Button>

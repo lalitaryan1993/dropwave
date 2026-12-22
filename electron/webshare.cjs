@@ -468,6 +468,7 @@ class WebShare extends EventEmitter {
       if (!b?.chunked) return json(res, 404, { error: 'This send has expired. Send again.' });
       return json(res, 200, { have: b.have, done: b.received, held: b.held, status: b.t.status });
     }
+    if (p === '/api/kept-check' && req.method === 'POST') return this.#keptCheck(req, res, ip);
     if (p === '/api/upload-hold' && req.method === 'POST') {
       const body = await readJson(req, 1024);
       const b = this.uploads.get(String(body.id));
@@ -593,7 +594,7 @@ class WebShare extends EventEmitter {
     const b = await readJson(req, 512 * 1024);
     const from = this.clients.get(String(b.from));
     if (!from) return json(res, 400, { error: 'Reconnect and try again' });
-    const files = (Array.isArray(b.files) ? b.files : []).slice(0, 5000).map((f) => ({ name: safeName(f.name), size: Math.max(0, Number(f.size) || 0) }));
+    const files = (Array.isArray(b.files) ? b.files : []).slice(0, 5000).map((f) => ({ name: safeName(f.name), size: Math.max(0, Number(f.size) || 0), mtime: Math.max(0, Number(f.mtime) || 0) }));
     if (!files.length) return json(res, 400, { error: 'No files' });
     const me = this.o.me();
     const toPc = !b.to || b.to === me.id;
@@ -746,6 +747,7 @@ class WebShare extends EventEmitter {
           final = await uniquePath(path.join(batch.dir, f.name));
           await fsp.mkdir(path.dirname(final), { recursive: true });
           await fsp.rename(part, final);
+          if (f.mtime) await fsp.utimes(final, new Date(), new Date(f.mtime)).catch(() => {}); // keep the photo's own date
         });
         batch.placing = place.catch(() => {});
         await place;
@@ -776,6 +778,31 @@ class WebShare extends EventEmitter {
       await Promise.race([new Promise((r) => { (b.turns = b.turns || []).push(r); }), new Promise((r) => setTimeout(r, 250))]);
       alone = [...b.flying.keys()].some((p) => p.i === me.i && p.offset < me.offset) ? 0 : alone + 1;
     }
+  }
+
+  /**
+   * Storage rescue: before a phone deletes its original it asks what is really on this PC's disk.
+   * { from, id, i } -> { ok, size, sha256 } of the saved file, read back; quick: only that it is still there.
+   * { from, probe } tells the phone that this PC can do this.
+   */
+  async #keptCheck(req, res, ip) {
+    const b = await readJson(req, 4096);
+    const from = this.#liveClient(b.from, ip);
+    if (!from) return json(res, 400, { error: 'Not connected' });
+    if (b.probe) return json(res, 200, { ok: true });
+    const a = this.arrived?.get(String(b.id));
+    const file = a && a.from === from.id ? a.paths[Number(b.i)] : null;
+    if (!file) return json(res, 404, { error: 'This PC doesn’t remember that copy' });
+    try {
+      const st = await fsp.stat(file);
+      if (!st.isFile() || st.size !== a.sizes[Number(b.i)]) return json(res, 200, { ok: false });
+      if (b.quick) return json(res, 200, { ok: true, size: st.size });
+      const h = await fsp.open(file, 'r+');
+      try { await h.sync(); } finally { await h.close(); } // on the disk, not only in memory
+      const sum = crypto.createHash('sha256');
+      for await (const c of fs.createReadStream(file, { highWaterMark: 1 << 20 })) sum.update(c);
+      return json(res, 200, { ok: true, size: st.size, sha256: sum.digest('hex') });
+    } catch { return json(res, 200, { ok: false }); }
   }
 
   #chunkDone(b) {
@@ -946,7 +973,7 @@ class WebShare extends EventEmitter {
     batch.t.finishedAt = Date.now();
     if (batch.chunked && batch.t.status === 'completed') {
       this.arrived = this.arrived || new Map();
-      this.arrived.set(batch.id, { sizes: batch.files.map((f) => f.size), sums: batch.sums });
+      this.arrived.set(batch.id, { sizes: batch.files.map((f) => f.size), sums: batch.sums, from: batch.from.id, paths: batch.toPc ? batch.paths.slice() : [] });
       if (this.arrived.size > 100) this.arrived.delete(this.arrived.keys().next().value);
     }
     if (batch.drop) {

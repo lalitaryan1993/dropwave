@@ -10,6 +10,7 @@
 (function () {
   'use strict';
   const REPO = 'lalitaryan1993/dropwave';
+  const DEV = 'https://lalitaryan.com/';
   const UPD_KEY = 'dw_upd'; // last check: { at, latest, url, sha, notes, available, source }
   const AUTO_KEY = 'dw_upd_auto';
   const CHECK_EVERY = 12 * 3600e3;
@@ -86,6 +87,11 @@
   .st-seg button.on { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent); }
   .st-kv { display:flex; justify-content:space-between; gap:12px; padding:13px 16px; font-size:13.5px; } .st-kv + .st-kv { border-top:1px solid var(--line); }
   .st-kv span { color:var(--muted); } .st-kv b { font-weight:650; text-align:right; }
+  .st-dev { display:flex; align-items:center; gap:14px; padding:14px; border-radius:22px; color:var(--fg); text-decoration:none; background:var(--raised); border:1px solid var(--line); }
+  .st-dev:active { transform:scale(.985); }
+  .st-dev .av { flex:none; width:46px; height:46px; border-radius:50%; display:grid; place-items:center; color:#fff; font-size:15px; font-weight:800; letter-spacing:.02em; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:inset 0 1px 0 rgba(255,255,255,.45); }
+  .st-dev .tx { flex:1; min-width:0; } .st-dev b { display:block; font-size:15.5px; font-weight:740; } .st-dev small { display:block; margin-top:2px; font-size:13px; color:var(--accent); }
+  .st-dev svg { width:19px; height:19px; color:var(--faint); }
   .st-foot { text-align:center; font-size:12px; color:var(--faint); margin:18px 0 4px; }
   /* Home dashboard */
   .dash { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
@@ -241,7 +247,7 @@
           ${row('privacy', '#10b981', 'shield', APP ? 'What the PC can see' : 'Privacy', APP ? (sh ? (sh.paused ? 'Sharing is paused' : `${sh.on} of ${sh.total} features on`) : 'Notifications, photos, calls and more') : 'This browser shares only what you send', sh?.paused ? '<span class="st-pill warn">Paused</span>' : '')}
         </div>
         <div class="sec-h">Look &amp; language</div><div class="st-list">
-          ${row('look', '#e0663a', 'palette', 'Appearance', `<span data-no-translate>${cap(l.style || 'aurora')}</span> · <span>${l.mode === 'dark' ? 'Dark' : l.mode === 'light' ? 'Light' : 'Follows the phone'}</span>`)}
+          ${row('look', '#e0663a', 'palette', 'Appearance', `<span>${(l.style || 'aurora') === 'aurora' ? 'Glass' : cap(l.style)}</span> · <span>${l.mode === 'dark' ? 'Dark' : l.mode === 'light' ? 'Light' : 'Follows the phone'}</span>`)}
           ${row('lang', '#0ea5e9', 'lang', 'Language', lang() === 'hi' ? 'हिन्दी' : 'English')}
         </div>
         <div class="sec-h">Connection &amp; files</div><div class="st-list">
@@ -253,6 +259,7 @@
           ${row('guide', '#0ea37a', 'help', 'Show the guide', 'What DropWave can do, in a minute')}
           ${row('about', '#64748b', 'info', 'About DropWave Hub', U.current ? `Version ${esc(U.current)}${APP ? (PLAY ? ' · Google Play' : ' · GitHub build') : ''}` : 'Version, build and links')}
         </div>
+        ${devCard()}
         <div class="st-foot">DropWave Hub · files, phone and PC on your own Wi-Fi</div>`;
     }
 
@@ -284,6 +291,11 @@
         <div class="st-tog"><span class="tx"><b>Check automatically</b><small>Looks for a new version twice a day and shows it on Home. Nothing installs without you.</small></span><button class="sw ${auto() ? 'on' : ''}" data-act="auto" aria-label="Check for updates automatically"></button></div>`;
     }
 
+    // Who makes it, with a link to their site.
+    function devCard() {
+      return `<div class="sec-h">Developer</div><a class="st-dev" href="${DEV}" target="_blank" rel="noopener"><span class="av" aria-hidden="true">LA</span><span class="tx"><b data-no-translate>Lalit Aryan</b><small data-no-translate>lalitaryan.com</small></span>${I('link')}</a>`;
+    }
+
     function aboutHtml() {
       const kv = (k, v) => `<div class="st-kv"><span>${k}</span><b>${v}</b></div>`;
       return `${sub('About DropWave Hub')}
@@ -293,6 +305,7 @@
           ${OFF ? '' : kv('Connected PC', esc(ctx.pcName?.() || '—'))}
           ${kv('Encryption', 'TLS with the PC’s own certificate')}
         </div>
+        ${devCard()}
         <div class="sec-h">Links</div><div class="st-list">
           ${row('web', '#6d5dfc', 'link', 'Releases and source', 'github.com/' + REPO)}
         </div>

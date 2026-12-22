@@ -309,6 +309,7 @@
   });
 
   const back = () => {
+    if (window.DWLook?.back()) return;
     DW?.castStopFind().catch(() => {});
     if (history.length > 1) history.back(); else location.href = 'index.html?pick=1';
   };

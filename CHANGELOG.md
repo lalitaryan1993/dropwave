@@ -2,6 +2,10 @@
 
 What each release added. The newest release is in the [README](README.md#-new-in-1171-send-without-a-router); every download and its checksums are on the [releases page](https://github.com/lalitaryan1993/dropwave/releases).
 
+## 1.17.2: a new look, second screen, storage rescue
+
+A glass look on the phone and the PC, with the tools you use most first and phone to phone on the first screen; the phone's apps on the PC as a second screen; Storage rescue (copy to the PC, check, then free the phone's space); Go live from the camera or a game to YouTube, Twitch and others (beta); the phone's controls, music and calls on the PC's Home. Fixed: Back closed the app while Appearance or Settings was open.
+
 ## 1.17.1: send without a router
 
 The PC makes its own Wi-Fi for the phone; faster transfers you can pause from either side; a PC monitor; a first-start guide, a new setup window, a What's new card, and the phone app's Settings without a PC.

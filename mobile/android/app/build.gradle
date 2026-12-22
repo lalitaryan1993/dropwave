@@ -114,6 +114,8 @@ dependencies {
     // Music: the phone's own player (background playback, media notification, lock screen, Bluetooth buttons)
     implementation 'androidx.media3:media3-exoplayer:1.5.1'
     implementation 'androidx.media3:media3-session:1.5.1'
+    // Go live: RTMP(S) and SRT to several platforms (Apache-2.0). 2.6.1 is the newest one for our Kotlin 2.0.
+    implementation 'com.github.pedroSG94.RootEncoder:library:2.6.1'
     // DropWave TV: the movie player (on-screen controls, subtitles button)
     implementation 'androidx.media3:media3-ui:1.5.1'
     // Google Play build: Play's in-app updates (StoreUpdate in src/play). The GitHub build checks GitHub Releases.

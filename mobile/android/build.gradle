@@ -21,6 +21,8 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Only for the live streaming engine; nothing else may come from here.
+        maven { url 'https://jitpack.io'; content { includeGroupByRegex 'com\\.github\\.pedroSG94.*' } }
     }
 }
 

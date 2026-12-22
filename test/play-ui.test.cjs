@@ -205,7 +205,7 @@ if (process.versions.electron) {
       if (k === 'then') return undefined;
       return () => Promise.resolve(known[k] || {});
     } });
-    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { DropWave, App: { getInfo: () => Promise.resolve({ version: '1.17.1', build: '11701' }), addListener: () => Promise.resolve({ remove() {} }) } } };
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { DropWave, App: { getInfo: () => Promise.resolve({ version: '1.17.2', build: '11701' }), addListener: () => Promise.resolve({ remove() {} }) } } };
   })();`;
 
   const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -280,15 +280,15 @@ if (process.versions.electron) {
       check(!p.overflow, 'nothing overflows sideways on a 412px phone');
       check(!p.giveApp && p.tiles === 5, 'phone to phone has no "Give the app" tile');
       for (const [b, x] of [['GitHub', f], ['Play', p]]) {
-        const s = x.start, no = s.hindi.split('\n').filter((t) => /[A-Za-z]{4}/.test(t.replace(/DropWave|Download|GitHub|Google Play|English|Wi-Fi|Aurora/g, '')));
-        const no2 = s.noteHindi.split('\n').filter((t) => /[A-Za-z]{4}/.test(t.replace(/DropWave|Wi-Fi|Living room PC|127.0.0.1.*|Tailscale/g, '')));
+        const s = x.start, no = s.hindi.split('\n').filter((t) => /[A-Za-z]{4}/.test(t.replace(/DropWave|Download|GitHub|Google Play|Microsoft Store|English|Wi-Fi|Glass|Lalit Aryan|lalitaryan\.com/g, '')));
+        const no2 = s.noteHindi.split('\n').filter((t) => /[A-Za-z]{4}/.test(t.replace(/DropWave|Wi-Fi|Living room PC|127.0.0.1.*|Tailscale|Microsoft Store/g, '')));
         check(/9\.9\.0/.test(s.note) && s.dot && s.updates, `${b} build, no PC: the start screen says a new version is out and leads to it`);
         check(['updates', 'privacy', 'look', 'lang', 'pc', 'files', 'guide', 'about'].every((k) => s.rows.includes(k)) && /Not connected/.test(s.who), `${b} build, no PC: Settings has every row`);
         check(s.privacy > 8 && s.saved === false && !s.wide && s.solid === '1 0' && s.files.length === 2 && s.closed, `${b} build, no PC: sharing switches work, received files are listed, nothing overflows, it closes (${[s.privacy, s.saved, s.wide, s.solid, s.files.length, s.closed]})`);
-        const w = x.news, left = (w.startHindi + '\n' + w.pcHindi).split('\n').filter((t) => /[A-Za-z]{4}/.test(t.replace(/Wi-Fi/g, '')));
-        check(/What’s new/.test(w.start) && /1\.17\.1/.test(w.start) && w.start === w.pc && w.startFits && w.pcFits, `${b} build: "What's new" opens after an update, with a PC and without`);
+        const w = x.news, left = (w.startHindi + '\n' + w.pcHindi).split('\n').filter((t) => /[A-Za-z]{4}/.test(t.replace(/Wi-Fi|YouTube|Twitch/g, '')));
+        check(/What’s new/.test(w.start) && /1\.17\.2/.test(w.start) && w.start === w.pc && w.startFits && w.pcFits, `${b} build: "What's new" opens after an update, with a PC and without`);
         check(!w.startAgain && !w.pcAgain && w.fromSettings === w.start, `${b} build: "What's new" shows once, and again from Settings`);
-        check(!w.fresh[0] && w.fresh[1] && w.fresh[2] === '1.17.1', `${b} build: a new phone gets the guide, not "What's new" (${w.fresh})`);
+        check(!w.fresh[0] && w.fresh[1] && w.fresh[2] === '1.17.2', `${b} build: a new phone gets the guide, not "What's new" (${w.fresh})`);
         check(!left.length, `${b} build: "What's new" is all in Hindi${left.length ? ': ' + left.join(' | ') : ''}`);
         check(!no.length && !no2.length, `${b} build, no PC: Settings and the start screen are all in Hindi${no.length + no2.length ? ': ' + [...no, ...no2].join(' | ') : ''}`);
         check(x.gharTiles && x.gharPhrases === 12 && x.gharLists === 3 && !x.gharOverflow && x.gharClosed, `${b} build: Family intercom (12 phrases) and family board (3 lists) open and close, nothing overflows`);

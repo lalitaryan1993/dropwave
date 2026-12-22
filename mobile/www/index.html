@@ -41,6 +41,8 @@
   .row { display:flex; gap:10px; }
   input { width:100%; height:48px; padding:0 14px; border-radius:14px; border:1px solid var(--line2); background:var(--raised); outline:none; }
   input:focus { border-color:var(--accent); box-shadow:0 0 0 4px var(--glow); }
+  .pcget { display:flex; align-items:center; gap:12px; margin:4px 0 8px; padding:12px 14px; border-radius:14px; border:1px solid var(--line, rgba(255,255,255,.1)); color:inherit; text-decoration:none; }
+  .pcget svg { color:#38bdf8; flex:none; } .pcget b { display:block; font-size:14px; } .pcget small { display:block; color:var(--faint); font-size:12.5px; margin-top:2px; }
   .hint { color:var(--faint); font-size:13px; margin:8px 4px; line-height:1.5; }
   .bar { height:4px; border-radius:4px; background:var(--line); overflow:hidden; margin:10px 2px 0; }
   .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .2s; }
@@ -102,6 +104,16 @@
   .qa i svg { width:23px; height:23px; }
   .qa span { max-width:100%; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 
+  .p2pgo { display:flex; align-items:center; gap:14px; width:100%; margin-top:12px; padding:13px 14px; border-radius:22px; text-align:left; color:#fff; border:1px solid rgba(255,255,255,.22);
+    background:radial-gradient(180px 120px at 100% 0%, rgba(255,255,255,.26), transparent 70%), linear-gradient(120deg, #5b48ee, #0c7fa6); box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 18px 30px -20px #5b48ee; transition:transform .15s ease; }
+  .p2pgo.hidden, .p2pgo.nomatch { display:none; }
+  .p2pgo:active { transform:scale(.985); }
+  .p2pgo .pg-i { flex:none; width:46px; height:46px; border-radius:15px; display:grid; place-items:center; background:rgba(255,255,255,.18); box-shadow:inset 0 1px 0 rgba(255,255,255,.35); }
+  .p2pgo .pg-i svg { width:25px; height:25px; }
+  .p2pgo .pg-t { flex:1; min-width:0; } .p2pgo b { display:block; font-size:15.5px; font-weight:750; } .p2pgo small { display:block; margin-top:2px; font-size:12.5px; color:rgba(255,255,255,.88); }
+  .p2pgo .pg-a { width:20px; height:20px; flex:none; }
+  .p2pgo svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
   .cat { margin-top:12px; padding:14px 10px 8px; border-radius:18px; background:var(--panel); border:1px solid var(--line); --tone:#e0663a; }
   .cat-h { display:flex; align-items:center; gap:8px; margin:0 4px 12px; font-size:14px; font-weight:750; }
   .cat-h > i { width:8px; height:8px; border-radius:2.5px; background:var(--tone); }
@@ -137,7 +149,7 @@
     </div>
     <div class="tagline">Your phone and PC, working as one</div>
     <div class="qrow">
-      <button class="qa" onclick="location.href='p2p.html'"><i><svg viewBox="0 0 24 24"><rect x="2" y="5" width="7" height="14" rx="2"/><rect x="15" y="5" width="7" height="14" rx="2"/><path d="M11 9.5q1 2.5 0 5M13 8q2 4 0 8"/></svg></i><span>Phone to phone</span></button>
+      <button class="qa" onclick="location.href='music.html'"><i><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></i><span>Music</span></button>
       <button class="qa" onclick="location.href='tv.html'"><i><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i><span>TV remote</span></button>
       <button class="qa" onclick="location.href='cast.html'"><i><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M10 8.5v5l4-2.5z" fill="currentColor"/></svg></i><span>Show on TV</span></button>
       <button class="qa" onclick="window.DWCodes && DWCodes.open()"><i><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg></i><span>Scan</span></button>
@@ -148,10 +160,17 @@
 
   <div class="np-card" id="npCard"><button class="na" id="npCardArt" aria-label="Open Music"></button><button class="nt" id="npCardOpen"><small id="npCardKind">Now playing</small><b id="npCardTitle"></b><span id="npCardArtist"></span></button><button class="npp" id="npCardPlay" aria-label="Play or pause"></button></div>
 
+  <button class="p2pgo" id="p2pGo" onclick="location.href='p2p.html'">
+    <span class="pg-i"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="7" height="14" rx="2"/><rect x="15" y="5" width="7" height="14" rx="2"/><path d="M11 9.5q1 2.5 0 5M13 8q2 4 0 8"/></svg></span>
+    <span class="pg-t"><b>Send to another phone</b><small>No internet or Wi-Fi needed</small></span>
+    <svg class="i pg-a" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+  </button>
+
   <section class="cat" style="--tone:#e0663a">
     <div class="cat-h"><i></i><span>Tools</span></div>
     <div class="tiles">
       <button class="tile" id="musicTile" style="--tone:#6d5dfc" onclick="location.href='music.html'"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span></button>
+      <button class="tile" id="liveTile" style="--tone:#e5304a" onclick="window.Capacitor?.Plugins?.DropWave?.liveOpen({ lang: localStorage.getItem('dw_lang') || 'en' })"><svg viewBox="0 0 24 24"><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/><circle cx="12" cy="12" r="2"/></svg><span>Go live</span></button>
       <button class="tile" id="p2pCard" onclick="location.href='p2p.html'"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="7" height="14" rx="2"/><rect x="15" y="5" width="7" height="14" rx="2"/><path d="M11 9.5q1 2.5 0 5M13 8q2 4 0 8"/></svg><span>Phone to phone</span></button>
       <button class="tile" style="--tone:#7a4dff" onclick="location.href='tv.html'"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>TV remote</span></button>
       <button class="tile" style="--tone:#7a4dff" onclick="location.href='cast.html'"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M10 8.5v5l4-2.5z" fill="currentColor"/></svg><span>Show on TV</span></button>
@@ -159,13 +178,6 @@
       <button class="tile" id="examTile" style="--tone:#d4930b"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 16.5 1.4-3.6 4.1-4.1a1.2 1.2 0 0 1 1.7 1.7l-4.1 4.1z"/></svg><span>Exam forms</span></button>
       <button class="tile" id="wedTile" style="--tone:#d35400"><svg viewBox="0 0 24 24"><path d="M5.8 11.3 2 22l10.7-3.8M4 3h.01M22 8h.01M15 2h.01M22 20h.01M22 2l-2.2.8a2.9 2.9 0 0 0-2 3.1c.1.9-.5 1.6-1.4 1.6h-.4c-.9 0-1.6.6-1.8 1.4L14 10M22 13l-.8-.3c-.9-.4-1.8.2-2 1-.1.8-.7 1.3-1.5 1.3H17M11 2l.3.8c.4.9-.2 1.8-1 2C9.500 4.900 9 5.600 9 6.300V7"/><path d="M11 13c1.900 1.900 2.800 4.200 2 5-.8.8-3.100-.1-5-2s-2.800-4.200-2-5c.8-.8 3.100.1 5 2z"/></svg><span>Event photos</span></button>
       <button class="tile hidden" id="vaultTile" style="--tone:#0ea37a"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M12 9V7M7 20v1M17 20v1"/></svg><span>Keep for PC</span></button>
-    </div>
-  </section>
-
-  <section class="cat soon" style="--tone:#d4930b">
-    <div class="cat-h"><i></i><span>New tools</span><em class="soontag">COMING</em></div>
-    <div class="tiles">
-      <button class="tile soonT" data-soon><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.3 4.3M14.8 14.8l4.3 4.3M14.8 9.2l4.3-4.3M4.9 19.1l4.3-4.3"/></svg><span>Storage rescue</span></button>
     </div>
   </section>
 
@@ -189,6 +201,7 @@
   <button id="scan" class="btn primary">Scan for PCs</button>
   <div id="scanbar" class="bar hidden"><i></i></div>
   <div id="scanhint" class="hint">Open DropWave on your PC first. Your phone and PC must be on the same Wi-Fi.</div>
+  <a class="pcget" href="https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10 4.5v7H3zm8-1.2L21 3v8.5H11zM3 12.5h7v7l-7-1zm8 0h10V21l-10-1.4z"/></svg><span><b>No DropWave on your PC yet?</b><small>Get it free from the Microsoft Store</small></span></a>
   <div id="found"></div>
 
   <h2>No Wi-Fi here?</h2>

@@ -1,6 +1,6 @@
 # DropWave privacy policy
 
-_Last updated: 3 December 2026_
+_Last updated: 22 December 2026_
 
 DropWave connects your own devices (PCs, phones, TVs) directly over your own Wi-Fi or a USB cable. It has **no server, no account, no ads and no analytics or tracking**. The developer never receives your files, messages, notifications, calls, contacts, photos or anything else.
 
@@ -10,8 +10,9 @@ Everything DropWave shows or moves (files, notifications, SMS, call details, con
 
 ## When DropWave goes on the internet
 
-Only in these cases, and never with your data:
+Only in these cases. Only the first one sends anything of yours, and only when you start it:
 
+- **Go live** (Android app): when you start a live stream, the camera or screen picture and the sound go from your phone straight to the services you chose (for example YouTube, Twitch, Facebook or an address you typed), and their privacy policies apply. If you show Twitch chat, the app connects to Twitch to read it. The stream keys you enter are stored on your phone and sent only to the service they belong to. Nothing goes through the developer.
 - **Updates** (Windows app downloaded from GitHub): it checks GitHub Releases for a newer version. The Microsoft Store version is updated by the Store instead.
 - **USB connection**: the first time you use it, the PC app downloads Google's free Android platform tools from `dl.google.com`.
 - **Google parts of the Android app**:

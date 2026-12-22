@@ -231,7 +231,7 @@ object AppWindowServer {
 }
 
 /** A Context for a process started by app_process as the shell user (no app around it). */
-private class FakeContext(base: Context) : ContextWrapper(base) {
+internal class FakeContext(base: Context) : ContextWrapper(base) {
     override fun getPackageName() = "com.android.shell"
     override fun getOpPackageName() = "com.android.shell"
     override fun getApplicationContext(): Context = this
@@ -239,12 +239,21 @@ private class FakeContext(base: Context) : ContextWrapper(base) {
         AttributionSource.Builder(Process.SHELL_UID).setPackageName("com.android.shell").build()
 
     companion object {
+        // Runs only as the shell user (app_process), where Android's non-SDK rules for apps do not apply.
+        @android.annotation.SuppressLint("BlockedPrivateApi", "SoonBlockedPrivateApi", "PrivateApi", "DiscouragedPrivateApi")
         fun create(): Context {
             val at = Class.forName("android.app.ActivityThread")
             val thread = at.getDeclaredConstructor().apply { isAccessible = true }.newInstance()
             at.getDeclaredField("sCurrentActivityThread").apply { isAccessible = true }.set(null, thread)
             runCatching { at.getDeclaredField("mSystemThread").apply { isAccessible = true }.setBoolean(thread, true) }
+            // Android 12+ reads this when an app's own resources (its icon) are loaded.
+            if (Build.VERSION.SDK_INT >= 31) runCatching {
+                val c = Class.forName("android.app.ConfigurationController").getDeclaredConstructor(Class.forName("android.app.ActivityThreadInternal")).apply { isAccessible = true }.newInstance(thread)
+                at.getDeclaredField("mConfigurationController").apply { isAccessible = true }.set(thread, c)
+            }
             val sys = at.getDeclaredMethod("getSystemContext").invoke(thread) as Context
+            // Some makers' icon themes ask for "the app" while drawing an icon.
+            runCatching { at.getDeclaredField("mInitialApplication").apply { isAccessible = true }.set(thread, android.app.Instrumentation.newApplication(android.app.Application::class.java, sys)) }
             return FakeContext(sys)
         }
     }

@@ -1,7 +1,7 @@
 {
   "name": "dropwave",
   "productName": "DropWave",
-  "version": "1.17.1",
+  "version": "1.17.2",
   "description": "Your Android phone on your PC, and files to any PC, phone or TV on your own Wi-Fi. No cloud, no account.",
   "main": "electron/main.cjs",
   "author": "LALIT ARYAN",
@@ -19,7 +19,7 @@
     "splash": "node scripts/build-splash.cjs && node scripts/build-ownwifi.cjs && node scripts/build-monitor.cjs",
     "dist": "npm run vcam && npm run kvm && npm run splash && vite build && electron-builder --win nsis && node scripts/build-setup.cjs",
     "test:web": "node test/web.test.cjs",
-    "test": "node test/engine.test.cjs && node test/web.test.cjs && node test/app-transfer.test.cjs && node test/ownwifi.test.cjs && node test/monitor.test.cjs && vite build && node test/pages.test.cjs && node test/flow.test.cjs && node test/zip.test.cjs && node test/exam.test.cjs && node test/capture.test.cjs && node test/viewer.test.cjs && node test/received.test.cjs && node test/ghar.test.cjs && node test/hisab.test.cjs && node test/bills.test.cjs && node test/kit.test.cjs",
+    "test": "node test/engine.test.cjs && node test/web.test.cjs && node test/app-transfer.test.cjs && node test/rescue.test.cjs && node test/live.test.cjs && node test/live.test.cjs --small && node test/ownwifi.test.cjs && node test/monitor.test.cjs && vite build && node test/pages.test.cjs && node test/home.test.cjs && node test/flow.test.cjs && node test/zip.test.cjs && node test/exam.test.cjs && node test/capture.test.cjs && node test/viewer.test.cjs && node test/received.test.cjs && node test/ghar.test.cjs && node test/hisab.test.cjs && node test/bills.test.cjs && node test/kit.test.cjs",
     "test:capture-ui": "vite build && node test/capture-ui.test.cjs",
     "test:music": "node test/music-lib.test.cjs && node test/music-ui.test.cjs",
     "test:play": "node test/play-ui.test.cjs",

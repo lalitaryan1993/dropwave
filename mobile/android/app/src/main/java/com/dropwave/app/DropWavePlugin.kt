@@ -64,6 +64,7 @@ class DropWavePlugin : Plugin() {
 
     override fun load() {
         instance = this
+        rescueAsk = bridge.registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()) { rescueAnswered() }
         Notifs.ensureChannels(context)
         PhoneControls.watch(context) { emit("controls", PhoneControls.state(context)) }
         // Battery: tell the page when the level or charging changes.
@@ -1017,6 +1018,103 @@ class DropWavePlugin : Plugin() {
         }
     }
 
+    // ---------- Storage rescue (Rescue.kt) ----------
+
+    private var rescueAsk: androidx.activity.result.ActivityResultLauncher<androidx.activity.result.IntentSenderRequest>? = null
+    private var rescueCall: PluginCall? = null
+    private var rescueIds: List<String> = emptyList()
+
+    private fun ids(call: PluginCall): List<String> = call.getArray("ids", JSArray())!!.toList<Any>().map { it.toString() }
+
+    @PluginMethod
+    fun rescueAllow(call: PluginCall) { ActivityCompat.requestPermissions(activity, Rescue.permissions(), 7303); call.resolve() }
+
+    /** { access, whole, groups, space, canDelete } */
+    @PluginMethod
+    fun rescueScan(call: PluginCall) {
+        scope.launch {
+            val access = PhotoLibrary.access(context)
+            val whole = Rescue.wholeFiles(context)
+            if (access == "none" || !whole) return@launch call.resolve(JSObject().put("access", access).put("whole", whole).put("space", Rescue.space()))
+            try { call.resolve(Rescue.scan(context).put("access", access).put("whole", true)) }
+            catch (e: Exception) { Log.w(TAG, "storage rescue", e); call.reject(e.message) }
+        }
+    }
+
+    @PluginMethod
+    fun rescueThumb(call: PluginCall) {
+        scope.launch {
+            val uri = PhotoLibrary.uriOf(call.getString("id", "")!!)
+            call.resolve(JSObject().put("data", uri?.let { PhotoLibrary.thumb(context.contentResolver, it) } ?: ""))
+        }
+    }
+
+    /** Opens the originals for sendPiece: { files: [{ id, path, name, size, type, mtime }], missed } */
+    @PluginMethod
+    fun rescueOpen(call: PluginCall) {
+        val ids = ids(call)
+        scope.launch {
+            val files = JSArray()
+            var missed = 0
+            for (id in ids) {
+                try {
+                    val o = Rescue.describe(context.contentResolver, id) ?: throw java.io.IOException("gone")
+                    val fd = Rescue.open(context, id) ?: throw java.io.IOException("can’t open")
+                    val path = "rescue:$id"
+                    sharedOpen.put(path, fd)?.let { runCatching { it.close() } }
+                    files.put(o.put("path", path).put("size", fd.statSize).put("open", true))
+                } catch (e: Exception) { missed++; Log.w(TAG, "storage rescue: $id", e) }
+            }
+            call.resolve(JSObject().put("files", files).put("missed", missed))
+        }
+    }
+
+    @PluginMethod
+    fun rescueClose(call: PluginCall) {
+        for (k in sharedOpen.keys.filter { it.startsWith("rescue:") }) sharedOpen.remove(k)?.let { runCatching { it.close() } }
+        call.resolve()
+    }
+
+    /** { id, sha } where sha is what the PC read back from its disk -> { ok } */
+    @PluginMethod
+    fun rescueVerify(call: PluginCall) {
+        scope.launch {
+            val ok = runCatching { Rescue.verify(context, call.getString("id", "")!!, call.getString("sha", "")!!) }.onFailure { Log.w(TAG, "storage rescue check", it) }.getOrDefault(false)
+            call.resolve(JSObject().put("ok", ok))
+        }
+    }
+
+    /** Deletes checked items after Android asked the user -> { gone: [ids], space } */
+    @PluginMethod
+    fun rescueDelete(call: PluginCall) {
+        if (rescueCall != null) return call.reject("Already asking")
+        val ids = ids(call)
+        rescueCall = call
+        scope.launch {
+            try {
+                val can = Rescue.deletable(context, ids)
+                val ask = Rescue.deleteRequest(context, can) ?: throw IllegalStateException("Nothing here can be deleted safely")
+                rescueIds = can
+                activity.runOnUiThread {
+                    try { rescueAsk!!.launch(androidx.activity.result.IntentSenderRequest.Builder(ask.intentSender).build()) }
+                    catch (e: Exception) { rescueCall = null; call.reject(e.message) }
+                }
+            } catch (e: Exception) { rescueCall = null; call.reject(e.message) }
+        }
+    }
+
+    // Allowed or not: what counts is which items are really gone.
+    private fun rescueAnswered() {
+        val call = rescueCall ?: return
+        rescueCall = null
+        val ids = rescueIds
+        scope.launch {
+            val gone = JSArray()
+            Rescue.gone(context, ids).forEach { gone.put(it) }
+            call.resolve(JSObject().put("gone", gone).put("space", Rescue.space()))
+        }
+    }
+
     private fun p2pReleaseKeepAlive() {
         if (p2pKeptAlive && !P2P.running && !P2PReceive.connected) { p2pKeptAlive = false; runCatching { context.stopService(Intent(context, KeepAliveService::class.java)) } }
     }
@@ -1359,6 +1457,13 @@ class DropWavePlugin : Plugin() {
     fun tvPhoneScreenStop(call: PluginCall) { MirrorService.stop(context); call.resolve() }
 
     // ---------- Scan codes (QR, barcodes, UPI, Wi-Fi...) ----------
+
+    /** Go live: its own full screen over the camera. */
+    @PluginMethod
+    fun liveOpen(call: PluginCall) {
+        activity.startActivity(Intent(activity, com.dropwave.app.live.LiveActivity::class.java).putExtra("lang", call.getString("lang") ?: "en"))
+        call.resolve()
+    }
 
     @PluginMethod
     fun scanCode(call: PluginCall) {

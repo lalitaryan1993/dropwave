@@ -252,23 +252,83 @@ input[type="text"], input:not([type]) { user-select: text; }
 .orbit-beam { stroke-dasharray: 3 11; stroke-dashoffset: var(--d, 0); }
 .orbit-beam.busy { stroke-dasharray: 6 8; stroke-dashoffset: var(--db, 0); }
 
+/* ---------- Glass: the Aurora, Petal and Frost styles ---------- */
+/* Soft light in the accent colours behind everything; panels and cards let it through, with a bright edge. */
+:root:is([data-style="aurora"], [data-style="petal"]) {
+  --panel: rgba(255, 255, 255, 0.46); --raised: rgba(255, 255, 255, 0.78);
+  --edge: rgba(255, 255, 255, 0.9); --sheen: linear-gradient(165deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.12) 46%, rgba(255, 255, 255, 0.36)); --drop: rgba(50, 46, 110, 0.22);
+}
+.dark:is([data-style="aurora"], [data-style="petal"]) {
+  --panel: rgba(255, 255, 255, 0.035); --raised: rgba(255, 255, 255, 0.085); --line: rgba(255, 255, 255, 0.09); --line-strong: rgba(255, 255, 255, 0.17);
+  --edge: rgba(255, 255, 255, 0.16); --sheen: linear-gradient(165deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.012) 44%, rgba(255, 255, 255, 0.035)); --drop: rgba(2, 4, 14, 0.6);
+}
+:root[data-style="frost"] { --edge: rgba(255, 255, 255, 0.8); --sheen: linear-gradient(165deg, rgba(255, 255, 255, 0.45), transparent 50%); --drop: rgba(30, 34, 70, 0.2); }
+.dark[data-style="frost"] { --edge: rgba(255, 255, 255, 0.16); --sheen: linear-gradient(165deg, rgba(255, 255, 255, 0.07), transparent 50%); --drop: rgba(2, 4, 14, 0.55); }
+:root:is([data-style="aurora"], [data-style="petal"]) .aurora {
+  background:
+    radial-gradient(46% 52% at 4% 0%, color-mix(in oklab, var(--accent) 34%, transparent), transparent 74%),
+    radial-gradient(40% 48% at 102% 18%, color-mix(in oklab, var(--accent-2) 26%, transparent), transparent 74%),
+    radial-gradient(44% 50% at 70% 108%, color-mix(in oklab, var(--accent) 30%, transparent), transparent 74%),
+    radial-gradient(36% 44% at -4% 96%, color-mix(in oklab, var(--accent-2) 22%, transparent), transparent 74%),
+    linear-gradient(color-mix(in oklab, var(--accent) 7%, transparent), color-mix(in oklab, var(--accent-2) 5%, transparent)),
+    var(--bg);
+}
+:root:is([data-style="aurora"], [data-style="petal"], [data-style="frost"]) :is([class*="bg-raised/"][class*="rounded-[2"], [class*="bg-raised/"].rounded-3xl, [class*="bg-raised/"].rounded-2xl):not(.hue-card, .hub-band *) {
+  background-image: var(--sheen); box-shadow: inset 0 1px 0 var(--edge), 0 18px 34px -28px var(--drop);
+}
+:root:is([data-style="aurora"], [data-style="petal"], [data-style="frost"]) .hue-card {
+  background-image: radial-gradient(300px 180px at 0% 0%, color-mix(in srgb, var(--h) 15%, transparent), transparent 76%), var(--sheen); box-shadow: inset 0 1px 0 var(--edge), 0 18px 34px -28px var(--drop);
+}
+:root:is([data-style="aurora"], [data-style="petal"], [data-style="frost"]) :is(.glass, .hub-band) { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--edge) 80%, transparent), 0 24px 50px -36px var(--drop); }
+
 /* ---------- Tools home ---------- */
 /* A tool's icon square: tinted with its category hue (--h), in every style and accent. */
 .tool-ic {
-  background: color-mix(in srgb, var(--h) 12%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--h) 9%, transparent), color-mix(in srgb, var(--h) 19%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 10%, transparent);
   color: var(--h);
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .dark .tool-ic {
-  background: color-mix(in srgb, var(--h) 20%, transparent);
-  color: color-mix(in srgb, var(--h) 62%, white);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--h) 34%, transparent), color-mix(in srgb, var(--h) 16%, transparent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  color: color-mix(in srgb, var(--h) 55%, white);
 }
-.tool-ic.soon { background: transparent; border: 1.5px dashed color-mix(in srgb, var(--h) 70%, transparent); }
+/* Under the mouse the icon fills with its colour. */
+button:hover > * > .tool-ic:not(.soon), button:hover > .tool-ic:not(.soon) {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--h) 82%, white), var(--h));
+  box-shadow: 0 8px 18px -8px var(--h);
+  color: #fff;
+}
+/* A group of tools: a breath of its colour in the corner. */
+.hue-card { background-image: radial-gradient(260px 150px at 0% 0%, color-mix(in srgb, var(--h) 9%, transparent), transparent 75%); }
+:root[data-style="ink"] .hue-card { background-image: none; }
+.tool-ic.soon { background: transparent; box-shadow: none; border: 1.5px dashed color-mix(in srgb, var(--h) 70%, transparent); }
 
 /* The deep-ink band behind the quick actions, with a faint ring. Same in light and dark. */
 .hub-band {
   background: #161a3a;
   box-shadow: 0 14px 30px -18px rgba(22, 26, 58, 0.7);
 }
+/* Sliders: a soft pill that fills with the accent colour. */
+input[type="range"][class*="accent-"] {
+  appearance: none; height: 14px; border-radius: 99px; overflow: hidden; background: var(--line-strong); cursor: pointer; transition: filter 0.15s;
+}
+input[type="range"][class*="accent-"]:hover:not(:disabled) { filter: brightness(1.08); }
+input[type="range"][class*="accent-"]::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); box-shadow: -1007px 0 0 1000px var(--accent);
+}
+/* With a phone on it, the band takes your accent colours. Dark in both looks, so its own text colours. */
+.hub-band.stage, .dark .hub-band.stage {
+  --fg: #fff; --muted: #b9bee0; --faint: #9aa0c8; --line: rgba(255, 255, 255, 0.1); --line-strong: rgba(255, 255, 255, 0.2);
+  --raised: rgba(255, 255, 255, 0.1); --bg-2: #1b1f44; --good: #3ddc97; --warn: #f5a524; --bad: #ff7d82;
+  color: var(--fg);
+  background:
+    radial-gradient(520px 300px at 0% 0%, color-mix(in oklab, var(--accent) 46%, transparent), transparent 72%),
+    radial-gradient(520px 320px at 100% 110%, color-mix(in oklab, var(--accent-2) 34%, transparent), transparent 72%),
+    #14173a;
+}
+:root[data-style="ink"] .hub-band.stage { --accent: #ecebe6; --accent-2: #ecebe6; --bg: #121212; background: #1a1a1a; }
 .dark .hub-band { background: #1a1f45; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 .hub-band::after {
   content: ""; position: absolute; right: -70px; top: -110px; width: 280px; height: 280px; border-radius: 50%;
@@ -523,3 +583,10 @@ aside kbd { font-family: inherit; font-size: 11px; font-weight: 600; color: rgb(
 .studio-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .studio-slider:disabled { opacity: .45; }
 .studio-straight { accent-color: var(--accent); }
+
+/* The phone's second screen: its wallpaper, and the app list over a running app. */
+.s2-wall { background: radial-gradient(90% 120% at 12% 0%, #3b2f8f 0%, transparent 60%), radial-gradient(80% 110% at 95% 100%, #0c6377 0%, transparent 62%), #0d1020; }
+.s2-over { background: rgba(10, 12, 22, .74); backdrop-filter: blur(28px) saturate(1.3); }
+.s2-launcher { animation: s2-in .18s cubic-bezier(.2, .8, .3, 1); }
+@keyframes s2-in { from { opacity: 0; transform: scale(1.015); } }
+@media (prefers-reduced-motion: reduce) { .s2-launcher { animation: none; } }

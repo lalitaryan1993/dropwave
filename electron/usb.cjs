@@ -64,8 +64,8 @@ class UsbLink extends EventEmitter {
   async stop() {
     clearInterval(this.timer);
     this.timer = null;
-    // Undo our port forwards so nothing is left behind on the phone.
-    if (this.adb) for (const d of this.devices.filter((x) => x.reversed)) await run(this.adb, ['-s', d.serial, 'reverse', '--remove-all']);
+    // Undo our own port forwards (not another program's) so nothing is left behind on the phone.
+    if (this.adb) for (const d of this.devices.filter((x) => x.reversed)) for (const p of String(d.ports || '').split(',').filter(Boolean)) await run(this.adb, ['-s', d.serial, 'reverse', '--remove', `tcp:${p}`]);
     this.devices = [];
     this.#emit();
   }
@@ -92,6 +92,11 @@ class UsbLink extends EventEmitter {
           // A TV with adb on (e.g. to install DropWave TV) is not a phone: leave it alone.
           if (d.tv == null) d.tv = /\btv\b/i.test((await run(this.adb, ['-s', serial, 'shell', 'getprop', 'ro.build.characteristics'])).out);
           if (d.tv) continue;
+          // A cable that dropped for a moment (between two looks) takes the forwards with it: check they are still there.
+          if (d.reversed) {
+            const l = await run(this.adb, ['-s', serial, 'reverse', '--list']);
+            if (l.ok && !ports.every((p) => new RegExp(`tcp:${p}\\b`).test(l.out))) d.reversed = false;
+          }
           if (!d.reversed && ports.length) {
             let ok = true;
             for (const p of ports) ok = (await run(this.adb, ['-s', serial, 'reverse', `tcp:${p}`, `tcp:${p}`])).ok && ok;

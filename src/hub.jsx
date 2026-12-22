@@ -4,9 +4,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Gauge,
-  Search, Bell, Images, MessageSquareText, Contact, LayoutGrid, FolderTree, MonitorSmartphone, Video, Camera, BellRing,
+  Search, Bell, Images, MessageSquareText, Contact, LayoutGrid, FolderTree, MonitorSmartphone, AppWindow, Video, Camera, BellRing,
   Send, MessagesSquare, FolderOpen, History, Plus, Tv, Cast, Printer, Store, MousePointer2, Grid2x2Plus, Mic, Power,
-  Heart, PartyPopper, FileSignature, Eraser, Megaphone, ListTodo, NotebookPen, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, BatteryCharging, ShieldCheck, Stethoscope, Sparkles, RotateCw,
+  Heart, PartyPopper, FileSignature, Eraser, Megaphone, ListTodo, NotebookPen, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, ShieldCheck, Stethoscope, Sparkles, RotateCw,
   ReceiptIndianRupee, Star,
 } from 'lucide-react';
 import { api, timeAgo } from './lib.js';
@@ -16,6 +16,9 @@ import { HisabGlance } from './hisab.jsx';
 import { BillsGlance } from './bills.jsx';
 import { KIT_TOOLS, KIT_GROUPS } from './kit/tools.js';
 import { DropAnything, openKit, useFavourites } from './kit.jsx';
+import { PhoneArt, MediaCard, phoneActions } from './home.jsx';
+import { ControlsCard, CameraCard, MicCard } from './phonetools.jsx';
+import { RecentCalls } from './phonecalls.jsx';
 
 const err = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
@@ -28,7 +31,6 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
   return useMemo(() => {
     const needPhone = (fn) => () => (phone ? fn(phone).catch?.((e) => toast(err(e), 'error')) : (toast('Connect the DropWave Android app first'), onConnect()));
     const onPhone = (where) => () => toast(`On your phone: DropWave › ${where}`);
-    const soon = () => toast('Coming soon. Tell us what you need on GitHub.');
     return [
       { id: 'home', name: 'Family', hue: HUE.home, tools: [
         { id: 'intercom', name: 'Intercom', Icon: Megaphone, go: 'ghar', keys: 'ghar announce khana tayyar sabko bolo family call everyone voice' },
@@ -44,12 +46,14 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
         { id: 'apps', name: 'Apps', Icon: LayoutGrid, go: 'apps', keys: 'apk install uninstall' },
         { id: 'files', name: 'Phone files', Icon: FolderTree, go: 'files', keys: 'storage folder' },
         { id: 'mirror', name: 'Phone screen', Icon: MonitorSmartphone, run: needPhone((p) => api.mirrorStart(p.id)), keys: 'mirror cast control' },
+        { id: 'screen2', name: 'Second screen', Icon: AppWindow, run: () => api.screenOpen(phone?.name || ''), keys: 'extend extended monitor desktop display dex big screen mouse keyboard' },
         { id: 'webcam', name: 'Webcam', Icon: Video, run: needPhone((p) => api.webcamStart(p.id, false)), keys: 'camera video call meet zoom' },
         { id: 'camera', name: 'Take photo', Icon: Camera, run: needPhone((p) => api.cameraTake(p.id, 'photo')), keys: 'camera scan picture document' },
         { id: 'find', name: phone?.ringing ? 'Stop ringing' : 'Find phone', Icon: BellRing, run: needPhone((p) => api.phoneCmd(p.id, { type: 'ring', on: !p.ringing })), keys: 'ring lost silent' },
       ] },
       { id: 'share', name: 'Send & share', hi: 'भेजें और शेयर', hue: HUE.share, tools: [
         { id: 'nearby', name: 'Send files', Icon: Send, go: 'nearby', keys: 'transfer share drop nearby devices' },
+        { id: 'rescue', name: 'Storage rescue', Icon: Eraser, run: onPhone('Storage rescue'), keys: 'phone storage full space clean free backup whatsapp videos' },
         { id: 'chats', name: 'Chats', Icon: MessagesSquare, go: 'chats', keys: 'message text pc call' },
         { id: 'received', name: 'Received files', Icon: FolderOpen, run: () => api.openSaveDir(), keys: 'downloads folder' },
         { id: 'activity', name: 'Transfers', Icon: History, go: 'activity', keys: 'activity history sent received files viewer' },
@@ -75,9 +79,6 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
       ] },
       { id: 'pc', name: 'This PC', hue: HUE.pc, tools: [
         { id: 'monitor', name: 'PC monitor', Icon: Gauge, go: 'monitor', keys: 'ram memory cpu network speed internet task manager clean boost fast slow hang close apps widget floating' },
-      ] },
-      { id: 'soon', name: 'New tools', hi: 'नए टूल', hue: HUE.soon, soon: true, tools: [
-        { id: 'rescue', name: 'Storage rescue', Icon: Eraser, run: soon, keys: 'space clean free backup' },
       ] },
       { id: 'kit', name: 'File tools', hue: HUE.kit, tools: KIT_TOOLS.map((t) => ({
         id: `kit-${t.id}`, kit: t.id, name: t.name, Icon: t.Icon, hue: KIT_GROUPS.find((g) => g.id === t.group).hue, run: () => openKit(onGo, t.id), keys: `${t.sub} ${t.keys}`,
@@ -115,7 +116,7 @@ function Tile({ t, hue, soon, onOpen }) {
 
 function Group({ g, cols, onOpen }) {
   return (
-    <section className="flex h-full flex-col rounded-[20px] border border-line bg-raised/70 px-3.5 pb-3 pt-3.5">
+    <section style={{ '--h': g.hue }} className="hue-card flex h-full flex-col rounded-[20px] border border-line bg-raised/70 px-3.5 pb-3 pt-3.5">
       <h2 className="mb-1.5 flex items-center gap-2 px-1 text-[13px] font-semibold">
         <span className="h-2 w-2 rounded-[3px]" style={{ background: g.hue }} />
         {g.name}
@@ -141,7 +142,7 @@ function MonitorCard({ t, hue, onOpen }) {
   );
 }
 
-export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConnect, onPalette, printNew, update, toast }) {
+export function Hub({ me, phones, peers, selected, onSelect, onPick, onCall, groups, onOpen, onGo, onConnect, onPalette, printNew, update, toast }) {
   const [q, setQ] = useState('');
   const input = useRef(null);
   const phone = phones[selected] || Object.values(phones)[0] || null;
@@ -155,6 +156,10 @@ export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConne
   const byId = Object.fromEntries(groups.map((g) => [g.id, g]));
   const fav = JSON.parse(useFavourites());
   const favTools = (byId.kit?.tools || []).filter((t) => fav.includes(t.kit));
+
+  const [use] = useState(usedNow); // read once, so nothing moves while you look at it
+  const most = groups.flatMap((g) => g.tools.map((t) => ({ ...t, hue: t.hue || g.hue })))
+    .filter((t) => use[t.id] > 1.5 && !fav.includes(t.kit) && !(phone && ON_STAGE.includes(t.id))).sort((a, b) => use[b.id] - use[a.id]).slice(0, 8);
 
   const ring = () => (phone ? api.phoneCmd(phone.id, { type: 'ring', on: !phone.ringing }).catch((e) => toast(err(e), 'error')) : onConnect());
   const quick = [
@@ -186,8 +191,10 @@ export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConne
         </label>
       </div>
 
-      {/* quick actions */}
-      <div className="hub-band relative mt-5 grid grid-cols-4 gap-2 overflow-hidden rounded-[22px] p-3 max-[980px]:grid-cols-2">
+      {phone && <PhoneStage phone={phone} phones={phones} onSelect={onSelect} onPick={onPick} onCall={onCall} onOpen={() => onGo('phone')} toast={toast} />}
+
+      {/* quick actions, until a phone is here */}
+      {!phone && <div className="hub-band relative mt-5 grid grid-cols-4 gap-2 overflow-hidden rounded-[22px] p-3 max-[980px]:grid-cols-2">
         {quick.map(({ Icon, title, sub, run }) => (
           <button key={title} onClick={run}
             className="no-drag relative z-[1] flex items-center gap-3 rounded-2xl p-2.5 text-left transition hover:bg-white/[0.07] active:scale-[0.98]">
@@ -198,7 +205,7 @@ export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConne
             </span>
           </button>
         ))}
-      </div>
+      </div>}
 
       <DropAnything phone={phone} onGo={onGo} onConnect={onConnect} toast={toast} />
 
@@ -218,6 +225,14 @@ export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConne
         ) : (
           <motion.div initial="a" animate="b" variants={{ b: { transition: { staggerChildren: 0.035 } } }}
             className="grid content-start gap-3.5 [grid-template-columns:repeat(2,minmax(0,1fr))] max-[760px]:[grid-template-columns:minmax(0,1fr)]">
+            {most.length > 2 && (
+              <motion.section data-most variants={{ a: { opacity: 0, y: 6 }, b: { opacity: 1, y: 0 } }} className="col-span-2 rounded-[20px] border border-line bg-raised/70 px-3.5 pb-3 pt-3.5 max-[760px]:col-span-1">
+                <h2 className="mb-1.5 flex items-center gap-2 px-1 text-[13px] font-semibold"><Sparkles className="h-3.5 w-3.5 text-accent" />Used most</h2>
+                <div className="grid gap-x-1 gap-y-3 [grid-template-columns:repeat(8,minmax(0,1fr))] max-[760px]:[grid-template-columns:repeat(4,minmax(0,1fr))]">
+                  {most.map((t) => <Tile key={t.id} t={t} hue={t.hue} onOpen={onOpen} />)}
+                </div>
+              </motion.section>
+            )}
             {favTools.length > 0 && (
               <motion.section variants={{ a: { opacity: 0, y: 6 }, b: { opacity: 1, y: 0 } }} className="col-span-2 rounded-[20px] border border-line bg-raised/70 px-3.5 pb-3 pt-3.5 max-[760px]:col-span-1">
                 <h2 className="mb-1.5 flex items-center gap-2 px-1 text-[13px] font-semibold"><Star className="h-3.5 w-3.5 fill-current text-warn" />Favourites</h2>
@@ -237,24 +252,28 @@ export function Hub({ me, phones, peers, selected, groups, onOpen, onGo, onConne
                 {g.id === 'tv' ? (
                   <div className="grid h-full gap-3.5 [grid-template-columns:minmax(0,2fr)_minmax(0,3fr)]">
                     <Group g={g} cols={2} onOpen={onOpen} />
-                    <Group g={byId.soon} cols={3} onOpen={onOpen} />
+                    <Group g={byId.home} cols={4} onOpen={onOpen} />
                   </div>
                 ) : g.id === 'phone' ? (
                   <div className="flex h-full flex-col gap-3.5">
-                    <div className="flex-1"><Group g={g} cols={cols} onOpen={onOpen} /></div>
+                    <div className="flex-1"><Group g={phone ? { ...g, tools: g.tools.filter((t) => !ON_STAGE.includes(t.id)) } : g} cols={phone ? 4 : cols} onOpen={onOpen} /></div>
                     <Group g={byId.remote} cols={4} onOpen={onOpen} />
                     <MonitorCard t={byId.pc.tools[0]} hue={byId.pc.hue} onOpen={onOpen} />
                   </div>
                 ) : <Group g={g} cols={cols} onOpen={onOpen} />}
               </motion.div>
             ))}
+            {phone && <motion.div className="min-w-0" variants={{ a: { opacity: 0, y: 6 }, b: { opacity: 1, y: 0 } }}><MicCard phone={phone} /></motion.div>}
+            {phone && <motion.div className="min-w-0" variants={{ a: { opacity: 0, y: 6 }, b: { opacity: 1, y: 0 } }}><RecentCalls phone={phone} /></motion.div>}
           </motion.div>
         )}
 
         {/* at a glance */}
         <aside className="min-w-0 space-y-3.5">
           {update && <UpdateCard update={update} />}
-          {phone ? <PhoneGlance phone={phone} onOpen={() => onGo('phone')} /> : <ConnectCard onConnect={onConnect} />}
+          {!phone && <ConnectCard onConnect={onConnect} />}
+          {phone && <ControlsCard phone={phone} toast={toast} />}
+          {phone && <CameraCard phone={phone} toast={toast} />}
           {phone && <LatestNotifs phone={phone} onAll={() => onGo('phone')} />}
           <GharGlance onOpen={() => onGo('ghar')} toast={toast} />
           <HisabGlance onOpen={() => onGo('hisab')} />
@@ -290,34 +309,59 @@ function greeting() {
   return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
-function PhoneGlance({ phone, onOpen }) {
-  const s = phone.status || {};
-  const stats = [
-    ['Battery', s.battery != null ? `${s.battery}%` : '—', s.charging],
-    ['Notifications', String(phone.notifs?.length || 0)],
-    ['Android', s.android || '—'],
+// How often each tool was opened on this PC (older use counts less): the ones used most come first on Home.
+const usedNow = () => { try { return JSON.parse(localStorage.getItem('dw_used') || '{}') || {}; } catch { return {}; } };
+export function countUse(id) {
+  const u = usedNow();
+  for (const k in u) u[k] = Math.round(u[k] * 97) / 100;
+  u[id] = (u[id] || 0) + 1;
+  try { localStorage.setItem('dw_used', JSON.stringify(u)); } catch { /* private storage off */ }
+}
+
+// Already big buttons on the stage, so not again in the group below it.
+const ON_STAGE = ['mirror', 'screen2', 'camera', 'find'];
+
+// The phone, on top of Home: how it is, everything you do with it most, and what it's playing.
+function PhoneStage({ phone, phones, onSelect, onPick, onCall, onOpen, toast }) {
+  const s = phone.status || {}, all = Object.values(phones);
+  const actions = [
+    ...phoneActions({ phone, onPick, onCall, toast }),
+    { Icon: Camera, label: 'Take photo', onClick: () => api.cameraTake(phone.id, 'photo').catch((e) => toast(err(e), 'error')) },
   ];
   return (
-    <button onClick={onOpen} className="no-drag block w-full rounded-[20px] border border-line bg-raised/70 p-4 text-left transition hover:border-line-strong">
-      <div className="flex items-center gap-3">
-        <ToolIcon Icon={Smartphone} hue={HUE.phone} size={42} />
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-semibold">{phone.name}</div>
-          <div className="flex items-center gap-1.5 text-[11.5px] text-muted">
-            <span className="h-1.5 w-1.5 rounded-full bg-good" /> Connected <ShieldCheck className="ml-1 h-3 w-3 text-good" /> Encrypted
+    <section className="hub-band stage relative mt-5 overflow-hidden rounded-[26px] p-4">
+      <div className="relative z-[1] grid items-center gap-5 [grid-template-columns:200px_minmax(0,1fr)_270px] max-[1080px]:[grid-template-columns:190px_minmax(0,1fr)]">
+        <button onClick={onOpen} title="Open My phone" className="no-drag flex min-w-0 items-center gap-4 rounded-2xl p-1.5 text-left transition hover:bg-white/[0.05]">
+          <PhoneArt battery={s.battery} charging={s.charging} small />
+          <span className="min-w-0 flex-1">
+            <span className="line-clamp-2 font-display text-[17px] font-semibold leading-tight">{phone.name}</span>
+            <span className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-muted"><span className="h-1.5 w-1.5 rounded-full bg-good" />Connected</span>
+            <span className="mt-1 flex items-center gap-1.5 text-[11.5px] text-muted"><ShieldCheck className="h-3 w-3 text-good" />Encrypted</span>
+          </span>
+        </button>
+        <div>
+          {all.length > 1 && (
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {all.map((p) => (
+                <button key={p.id} onClick={() => onSelect(p.id)} className={`no-drag h-7 rounded-full px-3 text-[12px] font-medium transition ${p.id === phone.id ? 'bg-white/15 text-white' : 'text-muted hover:text-white'}`}>{p.name}</button>
+              ))}
+            </div>
+          )}
+          <div className="grid grid-cols-4 gap-1.5">
+            {actions.map(({ Icon, label, sub, onClick, on }) => (
+              <button key={label} onClick={onClick} title={sub || label}
+                className="no-drag group flex min-w-0 flex-col items-center gap-2 rounded-2xl px-1 py-2.5 transition hover:bg-white/[0.07] active:scale-[.97]">
+                <span className={`grid h-11 w-11 place-items-center rounded-[15px] transition-transform duration-150 group-hover:-translate-y-0.5 ${on ? 'bg-[#7ff0d2] text-[#12142e]' : 'bg-white/[0.09] text-[#7ff0d2]'}`}>
+                  <Icon className={`h-[21px] w-[21px] ${on ? 'animate-pulse' : ''}`} />
+                </span>
+                <span className="w-full truncate text-center text-[12px] font-medium text-white">{label}</span>
+              </button>
+            ))}
           </div>
         </div>
-        <ChevronRight className="h-4 w-4 text-faint" />
+        <div className="min-w-0 max-[1080px]:col-span-2"><MediaCard phone={phone} /></div>
       </div>
-      <div className="mt-3.5 grid grid-cols-3 gap-2">
-        {stats.map(([k, v, ch]) => (
-          <div key={k} className="rounded-xl bg-[var(--line)] px-2.5 py-2">
-            <div className="truncate text-[10.5px] text-faint">{k}</div>
-            <div className="flex items-center gap-1 text-[15px] font-semibold tabular">{ch && <BatteryCharging className="h-3.5 w-3.5 text-good" />}{v}</div>
-          </div>
-        ))}
-      </div>
-    </button>
+    </section>
   );
 }
 

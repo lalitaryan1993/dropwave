@@ -25,7 +25,7 @@
       dark: { bg: '#13110d', panel: '#1f1b14e6', raised: '#27221a', line: 'rgba(255,220,160,.08)', line2: 'rgba(255,220,160,.16)', fg: '#f3ead9', muted: '#bcae94', faint: '#847760', accent: '#ffa31a', accent2: '#ffcc33', dot: 'rgba(255,200,110,.1)' },
     },
   };
-  const STYLES = [['aurora', 'Aurora'], ['petal', 'Petal'], ['ink', 'Ink'], ['dots', 'Dots']];
+  const STYLES = [['aurora', 'Glass'], ['petal', 'Petal'], ['ink', 'Ink'], ['dots', 'Dots']];
   const ACCENTS = [
     ['auto', 'Style', null, null],
     ['violet', 'Violet', ['#6d5dfc', '#19b5d8'], ['#8b7dff', '#2cc8ea']],
@@ -38,6 +38,59 @@
     ['mono', 'Mono', ['#18181b', '#52525b'], ['#f4f4f5', '#a1a1aa']],
   ];
   const darkNow = (l) => (l.mode === 'dark' ? true : l.mode === 'light' ? false : matchMedia('(prefers-color-scheme: dark)').matches);
+
+  // Glass: soft light in your accent colours behind everything, and see-through cards with a bright
+  // edge over it. The light is smooth, so cards need no blur of their own (scrolling stays quick);
+  // only what floats over moving content (bars, sheets, messages) really blurs it.
+  const GLASS = ['aurora', 'petal'];
+  const G = 'html[data-glass]';
+  const on = (list) => list.trim().split(/\s*,\s*/).map((x) => `${G} ${x}`).join(', ');
+  const CARDS = on(`.card, .group, .connrow, .pcard, .ptile, .pstat, .vault, .offer, .p2pcard, .dcard:not(.hot), .drop, .item, .msg, .bub.in, .target,
+    .st-list, .st-dev, .st-tog, .st-upd, .st-notes, .st-seg button, .deck .g button, .rtabs, .rbtns button, .rkeys button, .prow, .mini,
+    .xf-stat, .xf-card, .xf-list, .xf-place, .xf-tile, .dwr-g, .dwr-note, .dwr-it, .dwg-ph, .dwg-items, .dwg-seg, .dwg-add,
+    .dwb-card, .dwb-row, .dwb-mini div, .dwb-empty, .dwb-money, .dwh-card, .dwh-today, .dwh-bill, .dwh-empty, .dwh-big button, .dwx-big, .dwx-doc, .dwc .dwc-act,
+    .tile:not(.cat *), .tray, .opt, .move, .notice, .list, .how div, .face, .np-card, .other, .tips div, .rb, .vol, .app, .k, .dwl-styles button, .dwl-fonts button, .dwgd-lang button`);
+  const GLASS_CSS = `
+    ${G} { --edge:rgba(255,255,255,.13); --shine:rgba(255,255,255,.2); --drop:rgba(2,4,14,.55); --solid:#171b2c;
+      --sheen:linear-gradient(165deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 42%, rgba(255,255,255,.045));
+      --panel:rgba(255,255,255,.055) !important; --raised:rgba(255,255,255,.075) !important; --line:rgba(255,255,255,.1) !important; --line2:rgba(255,255,255,.18) !important; --faint:#939ab6 !important;
+      --mesh:radial-gradient(75% 40% at 8% 0%, color-mix(in oklab, var(--accent) 44%, transparent), transparent 72%), radial-gradient(60% 34% at 104% 30%, color-mix(in oklab, var(--accent2) 30%, transparent), transparent 72%),
+        radial-gradient(64% 34% at -8% 68%, color-mix(in oklab, var(--accent2) 20%, transparent), transparent 72%), radial-gradient(80% 42% at 100% 104%, color-mix(in oklab, var(--accent) 40%, transparent), transparent 72%),
+        linear-gradient(180deg, color-mix(in oklab, var(--accent) 17%, transparent), color-mix(in oklab, var(--accent2) 10%, transparent) 55%, color-mix(in oklab, var(--accent) 15%, transparent)); }
+    ${G}[data-style="petal"] { --solid:#2a1622; --faint:#b08c9b !important; }
+    html[data-glass="light"] { --edge:rgba(255,255,255,.85); --shine:#fff; --drop:rgba(50,46,110,.28); --solid:#ffffff;
+      --sheen:linear-gradient(165deg, rgba(255,255,255,.75), rgba(255,255,255,.18) 48%, rgba(255,255,255,.42));
+      --panel:rgba(255,255,255,.5) !important; --raised:rgba(255,255,255,.62) !important; --line:rgba(20,24,40,.09) !important; --line2:rgba(20,24,40,.16) !important; --faint:#686e87 !important; }
+    html[data-glass="light"][data-style="petal"] { --solid:#fffafa; --faint:#8a6370 !important; }
+    ${G} { background:var(--bg); }
+    ${G} body { background:transparent; }
+    ${G} body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:var(--mesh), var(--bg); }
+    ${on('.remote, .set-page, .dwb, .dwc, .dwx, .dwg, .dwh, .dwr, .dwgd')} { background:var(--mesh), var(--bg); }
+    ${CARDS} { background-image:var(--sheen); border-color:var(--edge); -webkit-backdrop-filter:none; backdrop-filter:none;
+      box-shadow:inset 0 1px 0 var(--shine), 0 16px 32px -24px var(--drop); }
+    ${G} .pad { border-color:var(--edge); box-shadow:inset 0 1px 0 var(--shine), 0 16px 32px -24px var(--drop); }
+    ${G} .cat { border-color:var(--edge); -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:inset 0 1px 0 var(--shine), 0 16px 32px -24px var(--drop);
+      background:radial-gradient(260px 150px at 0% 0%, color-mix(in oklab, var(--tone) 20%, transparent), transparent 76%), var(--sheen), var(--panel); }
+    ${on('.cat .tiles .pbtn > svg, .cat .tiles .pbtn.primary > svg')} { background:linear-gradient(160deg, color-mix(in oklab, var(--tone) 30%, transparent), color-mix(in oklab, var(--tone) 13%, transparent)); box-shadow:inset 0 1px 0 color-mix(in oklab, var(--shine) 80%, transparent); }
+    html[data-glass="dark"] .cat .tiles .pbtn > svg { color:color-mix(in oklab, var(--tone) 62%, white); }
+    ${G} .band { background:radial-gradient(440px 270px at 0% 0%, color-mix(in oklab, var(--accent) 56%, transparent), transparent 76%), radial-gradient(400px 280px at 100% 112%, color-mix(in oklab, var(--accent2) 42%, transparent), transparent 76%), #12152e;
+      border-bottom:1px solid rgba(255,255,255,.14); }
+    ${G} .qa i { background:linear-gradient(160deg, rgba(255,255,255,.22), rgba(255,255,255,.07)); border-color:rgba(255,255,255,.14); box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 12px 22px -14px rgba(0,0,0,.6); }
+    ${on('.btn.primary, .sendbtn, .dwl-done, .dmedia .tr button.pl, .rtabs button.on, .scanfab i')} { box-shadow:inset 0 1px 0 rgba(255,255,255,.42), 0 12px 24px -12px var(--accent); }
+    ${G} .scanfab i { background:linear-gradient(160deg, #3be0bb, #12b590); box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 14px 28px -10px rgba(24,199,160,.75); }
+    ${G} .pcard .pbtn.primary.wide { min-height:46px; color:var(--fg); background:color-mix(in oklab, var(--accent) 24%, transparent); border:1px solid color-mix(in oklab, var(--accent) 46%, transparent); box-shadow:inset 0 1px 0 color-mix(in oklab, var(--shine) 70%, transparent); }
+    /* Floating: real frosted glass */
+    ${on('.tabbar, .toast, .menu, .tab[data-tab="chat"] .textbox, .xf-sheet > div, .dwl-body, .dwb-scrim > div, .dwh-scrim > div, .dwx-sheet > div, .dwn > div')} { background:color-mix(in oklab, var(--solid) 66%, transparent); background-image:var(--sheen);
+      -webkit-backdrop-filter:blur(26px) saturate(180%); backdrop-filter:blur(26px) saturate(180%); border-color:var(--edge); box-shadow:inset 0 1px 0 var(--shine), 0 -14px 40px -22px var(--drop); }
+    ${on('.xf-sheet > div, .dwl-body, .dwb-scrim > div, .dwh-scrim > div, .dwx-sheet > div, .dwn > div')} { background-color:color-mix(in oklab, var(--solid) 82%, transparent); }
+    ${G} .tabbar { left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom)); padding:6px; border:1px solid var(--edge); border-radius:28px; box-shadow:inset 0 1px 0 var(--shine), 0 20px 40px -18px var(--drop); }
+    ${G} .tab[data-tab="chat"] .textbox { bottom:calc(94px + env(safe-area-inset-bottom)); }
+    ${G} .toast { bottom:calc(96px + env(safe-area-inset-bottom)); }
+    ${G} .wrap { padding-bottom:calc(112px + env(safe-area-inset-bottom)); }
+    ${on('.dwr-ft')} { background:transparent; }
+    ${on('.row.dragging')} { background-color:var(--solid); }
+    @media (prefers-reduced-transparency: reduce) { ${on('.tabbar, .toast, .menu, .textbox, .xf-sheet > div, .dwl-body, .dwb-scrim > div, .dwh-scrim > div, .dwx-sheet > div, .dwn > div')} { background-color:var(--solid); -webkit-backdrop-filter:none; backdrop-filter:none; } }
+  `;
 
   // Fonts and a few shared rules every page gets.
   const base = document.currentScript?.src ? document.currentScript.src.replace(/[^/]*$/, '') : '';
@@ -80,6 +133,7 @@
     .dwl-fonts button.on { border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in oklab, var(--accent) 28%, transparent); }
     .dwl-fonts b { display:block; font-size:26px; font-weight:780; letter-spacing:-.03em; line-height:1.1; } .dwl-fonts span { font-size:12.5px; color:var(--faint); }
   `;
+  css.textContent += GLASS_CSS;
   document.head.appendChild(css);
 
   function apply(l = get(), animate = false) {
@@ -92,6 +146,7 @@
     const dark = darkNow(l);
     h.dataset.scheme = dark ? 'dark' : 'light';
     h.style.colorScheme = dark ? 'dark' : 'light';
+    if (GLASS.includes(l.style)) h.dataset.glass = dark ? 'dark' : 'light'; else delete h.dataset.glass;
     // Forced light/dark: write the style's surface tokens on <html> (beats the pages' media queries).
     const keys = ['bg', 'panel', 'raised', 'line', 'line2', 'fg', 'muted', 'faint', 'accent', 'accent2', 'good', 'bad', 'dot', 'glow', 'a1', 'a2', 'sunk'];
     keys.forEach((k) => h.style.removeProperty('--' + k));
@@ -132,6 +187,8 @@
     requestAnimationFrame(() => sheet.classList.add('open'));
   }
   function close() { sheet?.classList.remove('open'); }
+  // For Back: true when it closed something.
+  function back() { if (!sheet?.classList.contains('open')) return false; close(); return true; }
   function set(patch) { const l = { ...get(), ...patch }; save(l); apply(l, true); render(); try { navigator.vibrate?.(8); } catch {} document.dispatchEvent(new CustomEvent('dwlook', { detail: l })); }
   function render() {
     const l = get();
@@ -164,5 +221,5 @@
     b.querySelectorAll('[data-motion]').forEach((x) => (x.onclick = () => set({ motion: x.dataset.motion })));
   }
 
-  window.DWLook = { apply, open, close, get };
+  window.DWLook = { apply, open, close, back, get };
 })();

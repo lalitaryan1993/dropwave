@@ -432,6 +432,25 @@ function appWindowStart(phoneId, pkg, label) {
   return true;
 }
 
+// ---- the phone's second screen (over adb): see screen2.cjs ----
+const screen2 = require('./screen2.cjs').createSecondScreen({
+  usb: () => usb, web: () => web, clipboard,
+  // The phone's own switch for showing its screen here counts for this screen too.
+  blocked: () => ((phoneHub?.list() || []).some((p) => p.status?.off?.includes('mirror')) ? 'Showing the screen is off in DropWave › Privacy on the phone. Turn it on there.' : ''),
+  open: (hash) => {
+    const w = new BrowserWindow({
+      width: 1280, height: 800, minWidth: 640, minHeight: 440,
+      backgroundColor: '#07080d', title: 'Second screen · DropWave Hub', icon: iconPath(),
+      titleBarStyle: 'hidden', titleBarOverlay: { color: '#07080d', symbolColor: '#e6e8f0', height: 40 },
+      webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false },
+    });
+    if (DEV_URL) w.loadURL(`${DEV_URL}#${hash}`);
+    else w.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { hash });
+    w.webContents.on('will-navigate', (e) => e.preventDefault());
+    return w;
+  },
+});
+
 // ---- "DropWave Camera": the phone's camera as a Windows 11 webcam (Zoom, Meet, Teams…) ----
 // dwcam.exe adds the camera while it runs and gets the pictures from the webcam window.
 const vcamDir = () => (app.isPackaged ? path.join(process.resourcesPath, 'vcam') : path.join(__dirname, '..', 'build', 'vcam'));
@@ -1173,6 +1192,7 @@ function registerIpc() {
     // An app window: ask the helper for a fresh key frame right away.
     for (const [id, win] of mirrorWins) if (win === w && appWins.has(id)) web?.mirrorSend(id, { t: 'refresh' });
   });
+  screen2.ipc(ipcMain);
   ipcMain.handle('appwin:start', (_e, phoneId, pkg, label) => appWindowStart(String(phoneId), String(pkg), String(label || '')));
   ipcMain.handle('mirror:stop', (_e, id) => phoneHub.mirrorStop(String(id)));
   // ---- game capture (phone screen window) ----
@@ -1586,7 +1606,7 @@ app.whenReady().then(async () => {
   registerIpc();
   await startEngine();
   usb = new UsbLink({ dir: app.getPath('userData'), ports: () => (web ? [web.port, web.tlsInfo?.port] : []) });
-  usb.on('status', (st) => push('usb', st));
+  usb.on('status', (st) => { push('usb', st); screen2.push('usb', st); });
   usb.on('connected', (d) => console.log('[usb] phone connected', d.serial, d.model));
   await startWeb();
   printShop.begin();
@@ -1602,7 +1622,7 @@ app.whenReady().then(async () => {
   monitor.begin();
 });
 
-app.on('before-quit', () => { quitting = true; ownWifi.stop(); monitor?.stop(); vcamStop(); controlOn = false; remoteInput.stop(); phoneHub?.stop(); usb?.stop(); ghar?.stop(); });
+app.on('before-quit', () => { quitting = true; screen2.stop(); ownWifi.stop(); monitor?.stop(); vcamStop(); controlOn = false; remoteInput.stop(); phoneHub?.stop(); usb?.stop(); ghar?.stop(); });
 app.on('will-quit', (e) => {
   if (engine || web) {
     e.preventDefault();

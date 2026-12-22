@@ -523,6 +523,7 @@
   $$('#seg button').forEach((b) => (b.onclick = () => { if (b.dataset.v === 'send' && rstate !== 'idle' && rstate !== 'done') return toast('Finish or cancel receiving first'); buzz(); setView(b.dataset.v); }));
   $('#histBtn').onclick = () => setView(view === 'hist' ? 'send' : 'hist');
   const goBack = async () => {
+    if (window.DWLook?.back()) return;
     if ($('#sheet').classList.contains('open')) return closeSheet();
     if (view === 'hist') return setView('send');
     if (state.running) { await DW.p2pStop({ clear: false }); }

@@ -36,7 +36,7 @@ import { FilesView } from './files.jsx';
 import { ContactsView } from './contacts.jsx';
 import { AppsView } from './apps.jsx';
 import { CallBanner } from './phonecalls.jsx';
-import { Hub, useTools, ToolIcon } from './hub.jsx';
+import { Hub, useTools, ToolIcon, countUse } from './hub.jsx';
 import { TransfersView } from './transfers.jsx';
 
 // DropWave's page in the Microsoft Store (the Store copy updates from there).
@@ -55,7 +55,7 @@ const ACCENTS = [
 
 // Looks (Settings > Appearance > Style). Each works in light and dark; preview = [light bg, dark bg, card].
 const STYLES = [
-  ['aurora', 'Aurora', 'Soft glow, the DropWave classic', ['#f5f6fa', '#0b0d14', '#6d5dfc']],
+  ['aurora', 'Glass', 'See-through cards over soft light', ['#f5f6fa', '#0b0d14', '#6d5dfc']],
   ['frost', 'Frost', 'See-through, over your Windows backdrop', ['#dfe6f2', '#1c2230', '#8fb3e8']],
   ['petal', 'Petal', 'Soft and colourful', ['#fff3f4', '#170c13', '#e5486e']],
   ['ink', 'Ink', 'Black on paper, no glow', ['#f3f0e8', '#121212', '#1d1b16']],
@@ -316,6 +316,8 @@ export default function App() {
           run: () => api.phoneCmd(ph.id, { type: 'ring', on: !ph.ringing }).catch((e) => toast(cleanErr(e), 'error')) },
         { id: `mirror-${ph.id}`, title: `Show ${ph.name}’s screen`, hint: 'See and control the phone in a window', Icon: MonitorSmartphone, group: ph.name, keywords: 'mirror cast screen',
           run: () => api.mirrorStart(ph.id).catch((e) => toast(cleanErr(e), 'error')) },
+        { id: `screen2-${ph.id}`, title: `Second screen for ${ph.name}`, hint: 'Phone apps on this monitor while the phone stays free', Icon: MonitorSmartphone, group: ph.name, keywords: 'extend extended monitor desktop display dex second',
+          run: () => api.screenOpen(ph.name).catch((e) => toast(cleanErr(e), 'error')) },
         { id: `photo-${ph.id}`, title: `Take a photo with ${ph.name}`, hint: 'Lands on this PC and in the clipboard', Icon: Camera, group: ph.name, keywords: 'camera scan picture continuity',
           run: () => api.cameraTake(ph.id, 'photo').catch((e) => toast(cleanErr(e), 'error')) },
         { id: `webcam-${ph.id}`, title: `Use ${ph.name} as a webcam`, hint: 'Live camera in a window, front or back', Icon: Camera, group: ph.name, keywords: 'webcam camera video call live',
@@ -340,7 +342,7 @@ export default function App() {
       return n;
     });
   }, [view]);
-  const openTool = (t) => { if (t.go) setView(t.go); else t.run?.(); };
+  const openTool = (t) => { countUse(t.id); if (t.go) setView(t.go); else t.run?.(); };
 
   if (!state) return <div className="aurora h-full" />;
 
@@ -431,7 +433,7 @@ export default function App() {
                data-view={view}>
                 <PageGuard name={view}>
                 {view === 'home' && (
-                  <Hub me={state.me} phones={phones} peers={peers} selected={homePhone} groups={groups} onOpen={openTool} onGo={setView}
+                  <Hub me={state.me} phones={phones} peers={peers} selected={homePhone} onSelect={setHomePhone} onPick={pick} onCall={startCall} groups={groups} onOpen={openTool} onGo={setView}
                     onConnect={openConnect} onPalette={() => setPalette(true)} printNew={printNew}
                     update={update.state === 'ready' || update.state === 'downloading' ? update : null} toast={toast} />
                 )}
@@ -931,6 +933,9 @@ function Settings({ peers = [], state, update, chooseDir, checkSignal, appUpdate
           <Row label="Show the guide" hint="What DropWave can do, in a minute">
             <Button variant="soft" onClick={onGuide}><BookOpen className="h-4 w-4" /> Open</Button>
           </Row>
+          <Row label="Developer" hint="Lalit Aryan makes DropWave Hub">
+            <Button variant="soft" onClick={() => api.openLink('https://lalitaryan.com/')}><ExternalLink className="h-4 w-4" /> lalitaryan.com</Button>
+          </Row>
           <Row label="Start with Windows" hint="Run quietly in the tray so others can always send to you">
             <Toggle on={s.autoStart} set={(v) => update({ autoStart: v })} />
           </Row>
@@ -1028,7 +1033,7 @@ function Card({ title, children }) {
 }
 
 // USB cable: adb reverse makes the phone's 127.0.0.1 reach this PC, for when Wi-Fi is slow or missing.
-function UsbRows({ on, set }) {
+export function UsbRows({ on, set }) {
   const [st, setSt] = useState(null);
   const [code, setCode] = useState('');
   const [addr, setAddr] = useState('');

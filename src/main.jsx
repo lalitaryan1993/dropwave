@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App.jsx';
 import { MirrorApp } from './mirror.jsx';
+import { SecondScreen } from './screen2.jsx';
 import { WebcamApp } from './webcam.jsx';
 import { CallWindow } from './phonecalls.jsx';
 import { ViewerWindow } from './viewerwindow.jsx';
@@ -22,6 +23,6 @@ window.addEventListener('drop', (e) => e.preventDefault());
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {location.hash.includes('mirror=') ? <MirrorApp /> : location.hash.includes('webcam=') ? <WebcamApp /> : location.hash.includes('callwin=') ? <CallWindow /> : location.hash.includes('viewer=') ? <ViewerWindow /> : location.hash.includes('docs=') ? <Suspense fallback={null}><DocsApp /></Suspense> : <App />}
+    {location.hash.includes('screen2=') ? <SecondScreen /> : location.hash.includes('mirror=') ? <MirrorApp /> : location.hash.includes('webcam=') ? <WebcamApp /> : location.hash.includes('callwin=') ? <CallWindow /> : location.hash.includes('viewer=') ? <ViewerWindow /> : location.hash.includes('docs=') ? <Suspense fallback={null}><DocsApp /></Suspense> : <App />}
   </StrictMode>,
 );

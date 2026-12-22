@@ -7,6 +7,18 @@
      DWNews.open(version), close(), isOpen() */
 (function () {
   const LIST = [
+    { version: '1.17.2',
+      phone: [
+        ['look', '#6d5dfc', 'A new glass look', 'The tools you use most come first on Home, and Send to another phone is right there.'],
+        ['disc', '#0ea37a', 'Storage rescue', 'Copy big videos and chat media to the PC, check every copy, then free the space.'],
+        ['live', '#e5304a', 'Go live (beta)', 'Stream the camera or a game to YouTube, Twitch and others. Needs the internet.'],
+        ['screens', '#0ea5e9', 'Second screen', 'Your phone’s apps on the PC, while the phone stays free. Open it from the PC.'],
+      ],
+      pc: [
+        ['look', '#6d5dfc', 'A new glass look', 'Your phone’s controls, music and calls are now on Home, with the tools you use most.'],
+        ['screens', '#0ea5e9', 'Second screen', 'Your phone’s apps in a window here, with mouse and keyboard, while the phone stays free.'],
+        ['disc', '#0ea37a', 'Storage rescue', 'The phone copies big videos here, checks every copy, then frees its space.'],
+      ] },
     { version: '1.17.1',
       phone: [
         ['wifi', '#0ea37a', 'Send without a router', 'The PC makes its own Wi-Fi. Scan its code and send, no internet needed.'],
@@ -33,6 +45,10 @@
     bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     pause: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
     gear: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+    look: '<path d="m12 3 1.9 5.1L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path d="M19 16v4M17 18h4"/>',
+    disc: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.900 4.900 4.300 4.300M14.800 14.800l4.300 4.300M14.800 9.200l4.300-4.300M4.900 19.100l4.300-4.300"/>',
+    live: '<path d="M7.800 16.200a6 6 0 0 1 0-8.400M16.200 7.800a6 6 0 0 1 0 8.400M4.900 19.100a10 10 0 0 1 0-14.200M19.100 4.900a10 10 0 0 1 0 14.200"/><circle cx="12" cy="12" r="2"/>',
+    screens: '<rect x="2" y="3" width="14" height="11" rx="2"/><path d="M6 18h4"/><rect x="14" y="9" width="8" height="12" rx="2"/>',
     chart: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;

@@ -202,7 +202,7 @@
     // ---------- sending ----------
     let noLane = false; // that port didn't answer once: not tried again until the app is opened anew
     // files: File[] ; to: { id, name, pc } ; purpose: '' | 'print' | 'scan'
-    async function upload(files, to, purpose = '') {
+    async function upload(files, to, purpose = '', onJob = null) {
       const job = {
         id: '', dir: 'out', to, purpose, files, names: files.map((f) => f.webkitRelativePath || f.name),
         sizes: files.map((f) => f.size), total: files.reduce((a, f) => a + f.size, 0), have: files.map(() => 0),
@@ -210,6 +210,7 @@
         speed: { t: Date.now(), b: 0, bps: 0 },
       };
       jobs.unshift(job);
+      onJob?.(job);
       badge(); renderNow();
       picture(job);
       return run(job);
@@ -221,7 +222,7 @@
         if (!job.id) {
           job.state = to.pc && !purpose ? 'asking' : 'starting'; paint(job);
           const r = await api('/api/batch', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ from: myId, to: to.id, purpose, chunked: true, lane: !!APP && !noLane, files: job.names.map((name, i) => ({ name, size: job.sizes[i] })) }) });
+            body: JSON.stringify({ from: myId, to: to.id, purpose, chunked: true, lane: !!APP && !noLane, files: job.names.map((name, i) => ({ name, size: job.sizes[i], ...(job.files[i].mtime ? { mtime: job.files[i].mtime } : {}) })) }) });
           const j = await r.json().catch(() => ({}));
           if (!r.ok) { job.state = r.status === 403 ? 'declined' : 'failed'; job.error = j.error || 'Could not start the transfer'; return end(job, false); }
           if (j.lane) { const u = new URL(BASE); u.port = j.lane; job.lane = u.origin; if (j.near) { job.far = u.origin; u.hostname = j.near; job.lane = u.origin; } } // a port just for the files (faster past antivirus programs)
@@ -569,6 +570,7 @@
     async function makePicture(job) {
       const f = job.files[0], name = job.names[0];
       if (job.dir === 'in') return APP?.thumb ? APP.thumb(job.uri) : '';
+      if (f?.thumb) return f.thumb();
       if (f?.lazy) return APP?.thumb ? APP.thumb(f.path) : '';
       const kind = kindOf(name, f?.type || '');
       if (!['image', 'video'].includes(kind)) return '';
@@ -910,7 +912,7 @@
     }
 
     return {
-      upload, offer, offerReady, offerClosed, offerHold, alive, hold, closed, show, saveAll, save,
+      upload, cancelJob: cancel, retryJob: retry, offer, offerReady, offerClosed, offerHold, alive, hold, closed, show, saveAll, save,
       saveOne: (o, i) => save(received.find((x) => x.key === `${o.id}:${i}`) || { url: o.files[i].url, name: base(o.files[i].name), type: o.files[i].type, sha: '' }),
       openOffer: (o, i) => { const list = received.filter((r) => r.sid === o.id); const n = list.findIndex((r) => r.i === i); if (n >= 0) openItem(list, n); },
       busy: () => jobs.some(live), sending: () => jobs.some((j) => !j.native && live(j)), stats, ios: IOS, zipFor: (id) => zips.get(id), howTo: iosHowTo,

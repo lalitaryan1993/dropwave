@@ -15,9 +15,16 @@ class LiveLogicTest {
         assertEquals("rtmps://live-api-s.facebook.com:443/rtmp/FB-1?s_bl=1&a=b", LiveLogic.endpoint("rtmps://live-api-s.facebook.com:443/rtmp/", "FB-1?s_bl=1&a=b"))
         assertEquals("srt://h:9000", LiveLogic.endpoint("srt://h:9000", ""))
     }
+    /** The Play build: nothing unencrypted over the internet, but a receiver at home is fine. */
+    @Test fun playStreamsOnlyEncrypted() {
+        for (u in listOf("rtmps://a.rtmps.youtube.com/live2", "rtmp://192.168.1.5/live", "RTMP://10.0.0.2/live", "rtmp://172.20.1.1/live", "rtmp://obs-pc.local/live", "srt://127.0.0.1:9000")) assertNull(u, LiveLogic.problem(u, "k", true))
+        for (u in listOf("rtmp://live.twitch.tv/app", "srt://host.example:9000", "rtmp://8.8.8.8/live", "rtmp://172.32.1.1/live", "rtmp://192.168.1.5.example.com/live", "rtmp://localhost.example/live", "rtmp://10.0.0/live")) {
+            assertNotNull(u, LiveLogic.problem(u, "k", true)); if ("10.0.0/" !in u) assertNull(u, LiveLogic.problem(u, "k"))
+        }
+    }
     /** What the streaming library makes of our addresses is what the platform receives. */
     @Test fun platformsGetTheRightAppAndKey() {
-        for ((url, key, app) in listOf(Triple("rtmps://a.rtmps.youtube.com/live2", "ab12-cd34", "live2"), Triple("rtmp://live.twitch.tv/app", "live_1_x", "app"), Triple("rtmps://live-api-s.facebook.com:443/rtmp/", "FB-1-0-Ab?s_bl=1&s_sw=0", "rtmp"))) {
+        for ((url, key, app) in listOf(Triple("rtmps://a.rtmps.youtube.com/live2", "ab12-cd34", "live2"), Triple("rtmps://ingest.global-contribute.live-video.net:443/app", "live_1_x", "app"), Triple("rtmps://live-api-s.facebook.com:443/rtmp/", "FB-1-0-Ab?s_bl=1&s_sw=0", "rtmp"))) {
             val p = com.pedro.common.UrlParser.parse(LiveLogic.endpoint(url, key), arrayOf("rtmp", "rtmps"))
             assertEquals(app, p.getAppName()); assertEquals(key, p.getStreamName())
         }

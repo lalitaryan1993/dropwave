@@ -1,7 +1,7 @@
 {
   "name": "dropwave-android",
   "private": true,
-  "version": "1.17.2",
+  "version": "1.17.3",
   "description": "DropWave for Android",
   "scripts": {
     "sync": "node build-www.cjs && npx cap sync android",

@@ -6,7 +6,7 @@
   const PLACES = {
     youtube: { name: 'YouTube', color: '#e62117', mark: 'Y', url: 'rtmps://a.rtmps.youtube.com/live2', where: 'https://www.youtube.com/live_dashboard', help: 'YouTube Studio, Go live, Stream: copy the stream key. The first time, YouTube can take up to 24 hours to switch live streaming on.' },
     facebook: { name: 'Facebook', color: '#1877f2', mark: 'f', url: 'rtmps://live-api-s.facebook.com:443/rtmp/', where: 'https://www.facebook.com/live/producer', help: 'Facebook Live Producer, Streaming software: copy the stream key.' },
-    twitch: { name: 'Twitch', color: '#9146ff', mark: 'T', url: 'rtmp://live.twitch.tv/app', where: 'https://dashboard.twitch.tv/settings/stream', help: 'Twitch dashboard, Settings, Stream: copy the primary stream key.' },
+    twitch: { name: 'Twitch', color: '#9146ff', mark: 'T', url: 'rtmps://ingest.global-contribute.live-video.net:443/app', where: 'https://dashboard.twitch.tv/settings/stream', help: 'Twitch dashboard, Settings, Stream: copy the primary stream key.' },
     instagram: { name: 'Instagram', color: '#d62976', mark: 'I', url: '', where: 'https://www.instagram.com', help: 'On a computer: Instagram, Create, Live video. Copy the stream URL and the key. The key is new every time.' },
     kick: { name: 'Kick', color: '#1f9d2f', mark: 'K', url: '', where: 'https://dashboard.kick.com', help: 'Kick creator dashboard, Stream key: copy both the stream URL and the key.' },
     tiktok: { name: 'TikTok', color: '#25232f', mark: 't', url: '', where: 'https://www.tiktok.com/live/producer', help: 'TikTok gives a server URL and key only to some accounts. If yours has one, paste both here.' },

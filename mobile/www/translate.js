@@ -60,6 +60,7 @@
     'Paste the stream key': 'Stream key पेस्ट करें',
     'The stream key has a space in it. Copy it again.': 'Stream key में खाली जगह है। फिर से कॉपी करें।',
     'The server address starts with rtmps://, rtmp:// or srt://': 'सर्वर का पता rtmps://, rtmp:// या srt:// से शुरू होता है',
+    'This address is not encrypted. Use one that starts with rtmps://': 'यह पता एन्क्रिप्टेड नहीं है। rtmps:// से शुरू होने वाला पता डालें।',
     'The server address is not complete. Copy it again.': 'सर्वर का पता अधूरा है। फिर से कॉपी करें।',
     'Up to 4 at the same time': 'एक साथ 4 तक',
     'Quality and settings': 'क्वालिटी और सेटिंग',

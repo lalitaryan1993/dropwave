@@ -91,6 +91,7 @@ If you let Google generate a new app signing key instead, the Play install and t
 "Collected" means data that leaves the device to the developer or a third party ([Data safety](https://support.google.com/googleplay/android-developer/answer/10787469)). DropWave Hub has no server. Files, notifications, contacts, photos, the clipboard, screen, camera and mic go only to the user's own paired PC, phone or TV on their own network, which the user starts. That is not collection by the developer. What does leave the device is Google's own SDKs inside the app:
 
 - **ML Kit** (document scanner, and the barcode reader bundled in the app) sends device info (maker, model, OS) for diagnostics and a per-scan session id ([ML Kit data disclosure](https://developers.google.com/ml-kit/android-data-disclosure)).
+- **Go live** (since 1.17.3 on Play) sends the camera or screen picture and the sound to the services the user picked. The Play build streams over the internet only to `rtmps://` addresses (`LiveLogic.problem`), so "encrypted in transit" stays true.
 - **Google Cast** is used for "Show on TV".
 - **Dictation and TV voice search** use Android's speech service (the Google app). Audio goes from that service, not from DropWave.
 
@@ -100,13 +101,14 @@ Answers:
 |---|---|
 | Does your app collect or share any of the required user data types? | **Yes**: the diagnostics collected by Google's ML Kit SDK |
 | Data types | **App info and performance › Diagnostics** (and *Device or other IDs*, for the ML Kit session id) |
-| Collected / shared | Collected; **not shared** |
+| Go live: **Photos and videos › Videos** and **Audio › Voice or sound recordings** | Collected (it leaves the device), **not shared** (the user starts it and picks the service), not ephemeral, **optional**, purpose **App functionality** |
+| Collected / shared (diagnostics) | Collected; **not shared** |
 | Processed ephemerally? | No |
 | Required or optional | Required (part of the scanners) |
 | Purpose | **Analytics** (the SDK's own diagnostics) |
 | Encrypted in transit | **Yes** (HTTPS) |
 | Can users request deletion? | No account and no developer server, so nothing is held by the developer. Say so in the form |
-| Everything else (location, personal info, messages, photos, audio, files, contacts, calendar, app activity, web history) | **Not collected.** It stays on the device or goes only to the user's own devices on their network. Photos, audio and contacts are handled on-device, or sent device to device at the user's request |
+| Everything else (location, personal info, messages, photos, audio, files, contacts, calendar, app activity, web history) | **Not collected.** It stays on the device or goes only to the user's own devices on their network. Apart from Go live, photos, audio and contacts are handled on-device, or sent device to device at the user's request |
 | Independent security review | No |
 | Privacy policy URL | `https://github.com/lalitaryan1993/dropwave/blob/main/PRIVACY.md` (updated for the Play build in this change) |
 

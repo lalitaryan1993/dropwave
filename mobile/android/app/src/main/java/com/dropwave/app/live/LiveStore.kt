@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import com.dropwave.app.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -62,9 +63,12 @@ class LiveStore(private val ctx: Context) {
     fun targets(): List<Target> {
         val a = runCatching { JSONArray(prefs.getString("targets", "[]")) }.getOrDefault(JSONArray())
         return (0 until a.length()).map { a.getJSONObject(it) }.map {
-            Target(it.getString("id"), it.getString("kind"), it.getString("name"), it.getString("url"), open(it.optString("key")), it.optBoolean("on", true))
+            val url = it.getString("url").let { u -> if (u == "rtmp://live.twitch.tv/app") TWITCH else u } // (test versions saved the unencrypted one)
+            Target(it.getString("id"), it.getString("kind"), it.getString("name"), url, open(it.optString("key")), it.optBoolean("on", true) && allowed(url))
         }
     }
+    /** The Play build streams over the internet only encrypted. */
+    private fun allowed(url: String) = LiveLogic.problem(url, "x", BuildConfig.PLAY) == null
     private fun save(list: List<Target>) {
         val a = JSONArray()
         for (t in list) a.put(JSONObject().put("id", t.id).put("kind", t.kind).put("name", t.name).put("url", t.url).put("key", seal(t.key)).put("on", t.on))
@@ -80,7 +84,7 @@ class LiveStore(private val ctx: Context) {
         val typed = o.optString("key").trim()
         // A saved key goes only to the server it was saved for.
         val key = typed.ifEmpty { if (old != null && old.url == url) old.key else "" }
-        LiveLogic.problem(url, key)?.let { throw IllegalArgumentException(it) }
+        LiveLogic.problem(url, key, BuildConfig.PLAY)?.let { throw IllegalArgumentException(it) }
         val t = Target(old?.id ?: UUID.randomUUID().toString(), o.optString("kind", "custom").take(20), o.optString("name").trim().take(40).ifEmpty { "My server" }, url, key, true)
         if (i >= 0) list[i] = t else {
             if (list.size >= 12) throw IllegalArgumentException("That’s a lot of platforms. Remove one first.")
@@ -91,6 +95,7 @@ class LiveStore(private val ctx: Context) {
     fun remove(id: String) = save(targets().filter { it.id != id })
     fun turn(id: String, on: Boolean) {
         val list = targets()
+        if (on) list.find { it.id == id }?.let { t -> LiveLogic.problem(t.url, "x", BuildConfig.PLAY)?.let { throw IllegalArgumentException(it) } }
         if (on && list.count { it.on && it.id != id } >= LiveLogic.MAX_TARGETS) throw IllegalArgumentException("Up to ${LiveLogic.MAX_TARGETS} at the same time")
         save(list.map { if (it.id == id) it.copy(on = on) else it })
     }
@@ -117,6 +122,7 @@ class LiveStore(private val ctx: Context) {
     }.getOrDefault("") // (restored to another phone: the key has to be pasted again)
 
     companion object {
+        private const val TWITCH = "rtmps://ingest.global-contribute.live-video.net:443/app"
         private const val ALIAS = "dropwave-live"
         private const val DEFAULTS = """{"portrait":true,"height":720,"fps":30,"kbps":2500,"auto":true,"record":true,"look":"none","steady":true,
             "title":"","sub":"","corner":"bottom","micGain":1.0,"gameGain":1.0,"link":"","chat":false,"wait":5,"bubble":false,"logo":false}"""

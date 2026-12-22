@@ -8,15 +8,25 @@ object LiveLogic {
     const val MAX_TARGETS = 4
     private val SCHEMES = setOf("rtmp", "rtmps", "srt")
 
-    /** Null when the address is fine, else what to tell the user. */
-    fun problem(url: String, key: String): String? {
+    /** Null when the address is fine, else what to tell the user. [encrypted]: over the internet only rtmps (the Play build promises it). */
+    fun problem(url: String, key: String, encrypted: Boolean = false): String? {
         val u = runCatching { URI(url.trim()) }.getOrNull()
         if (u == null || u.scheme?.lowercase() !in SCHEMES || u.host.isNullOrBlank()) return "The server address starts with rtmps://, rtmp:// or srt://"
+        if (encrypted && u.scheme.lowercase() != "rtmps" && !atHome(u.host)) return "This address is not encrypted. Use one that starts with rtmps://"
         if (u.scheme.lowercase() == "srt") return if (u.port <= 0) "An SRT address needs a port, like srt://host:9000" else null
         if (key.isBlank()) return "Paste the stream key"
         if (key.any { it.isWhitespace() }) return "The stream key has a space in it. Copy it again."
         if (u.path.isNullOrBlank() || u.path == "/") return "The server address is not complete. Copy it again."
         return null
+    }
+
+    /** An address on the user's own network. Only literal addresses and .local names: anything else could be on the internet. */
+    fun atHome(host: String): Boolean {
+        val h = host.lowercase()
+        if (h == "localhost" || h.endsWith(".local")) return true
+        val p = h.split('.').map { it.toIntOrNull() ?: return false }
+        if (p.size != 4 || p.any { it !in 0..255 }) return false
+        return p[0] == 10 || p[0] == 127 || (p[0] == 192 && p[1] == 168) || (p[0] == 172 && p[1] in 16..31) || (p[0] == 169 && p[1] == 254)
     }
 
     fun isSrt(url: String) = url.trim().startsWith("srt:", true)

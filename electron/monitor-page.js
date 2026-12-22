@@ -140,9 +140,9 @@
     if (act === 'folder') { mon.act('folder', key); return; }
     if (!act) return;
     busy = key; rowNote = null; paintPanel();
-    const r = await mon.act(act, key); busy = '';
-    if (!r.ok) rowNote = { t: why(r) };
-    else if (act === 'slow') { const a = S?.apps?.find((x) => x.k === key); if (a) a.slow = a.slow ? 0 : 1; } else { if (S?.apps) S.apps = S.apps.filter((a) => a.k !== key); sel = ''; }
+    const r = await mon.act(act, key), here = sel === key; if (busy === key) busy = ''; // (another app may have been picked meanwhile)
+    if (!r.ok) { if (here) rowNote = { t: why(r) }; }
+    else if (act === 'slow') { const a = S?.apps?.find((x) => x.k === key); if (a) a.slow = a.slow ? 0 : 1; } else { if (S?.apps) S.apps = S.apps.filter((a) => a.k !== key); if (here) sel = ''; }
     paintPanel();
   });
   // The list doesn't move under the mouse while one of its buttons is being pressed.

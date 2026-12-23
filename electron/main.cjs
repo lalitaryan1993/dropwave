@@ -434,7 +434,7 @@ function appWindowStart(phoneId, pkg, label) {
 
 // ---- the phone's second screen (over adb): see screen2.cjs ----
 const screen2 = require('./screen2.cjs').createSecondScreen({
-  usb: () => usb, web: () => web, clipboard,
+  usb: () => usb, web: () => web, clipboard, main: () => (win && !win.isDestroyed() ? win.webContents : null),
   // The phone's own switch for showing its screen here counts for this screen too.
   blocked: () => ((phoneHub?.list() || []).some((p) => p.status?.off?.includes('mirror')) ? 'Showing the screen is off in DropWave › Privacy on the phone. Turn it on there.' : ''),
   open: (hash) => {
@@ -1193,6 +1193,20 @@ function registerIpc() {
     for (const [id, win] of mirrorWins) if (win === w && appWins.has(id)) web?.mirrorSend(id, { t: 'refresh' });
   });
   screen2.ipc(ipcMain);
+  // Broken-screen kit (broken.cjs). Only the main window may use it.
+  const kit = new (require('./broken.cjs').BrokenKit)({ adb: () => usb?.adb, devices: () => usb?.devices || [], file: path.join(app.getPath('userData'), 'broken.json'), saveDir: () => settings.rescueDir || settings.saveDir });
+  kit.on('job', (j) => push('broken-job', j));
+  for (const [name, fn] of Object.entries({
+    status: () => kit.status(), lock: () => kit.lock(), look: () => kit.look(), open: (o) => kit.open(o || {}), stay: (on) => kit.stayReady(!!on), options: () => kit.devOptions(), save: () => kit.save(),
+    choose: async () => {
+      const r = await dialog.showOpenDialog(win, { title: 'Copy the phone to', defaultPath: kit.place().dir, properties: ['openDirectory', 'createDirectory'] });
+      if (r.canceled || !r.filePaths[0]) return kit.place();
+      settings.rescueDir = r.filePaths[0]; save('settings.json', settings);
+      return kit.moved();
+    },
+    pause: () => kit.pause(),
+    folder: () => { const dir = kit.view()?.dir; if (dir && fs.existsSync(dir)) return shell.openPath(dir); throw new Error('Nothing is copied yet.'); },
+  })) ipcMain.handle(`broken:${name}`, (e, arg) => { if (!win || win.isDestroyed() || e.sender !== win.webContents) throw new Error('Not allowed'); return fn(arg); });
   ipcMain.handle('appwin:start', (_e, phoneId, pkg, label) => appWindowStart(String(phoneId), String(pkg), String(label || '')));
   ipcMain.handle('mirror:stop', (_e, id) => phoneHub.mirrorStop(String(id)));
   // ---- game capture (phone screen window) ----

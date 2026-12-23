@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Gauge,
-  Radar as RadarIcon, History, Settings as SettingsIcon, FolderOpen, Plus, Trash2, Sun, Moon, MonitorSmartphone,
+  LifeBuoy, Radar as RadarIcon, History, Settings as SettingsIcon, FolderOpen, Plus, Trash2, Sun, Moon, MonitorSmartphone,
   ShieldCheck, X, Pencil, Check, ArrowUpRight, ArrowDownLeft, Inbox, UploadCloud, QrCode, RefreshCw,
   Stethoscope, Loader2, Info, AlertTriangle, Sparkles, RotateCw, MessagesSquare, House, Command, BellRing,
   Send, FolderUp, ClipboardCopy, Phone, Video, MessageSquare, Smartphone, Palette, Download, Images, MessageSquareText, FolderTree,
@@ -19,6 +19,7 @@ import { WhatsNew, hasNews, newsDue } from './news.jsx';
 import { OwnWifiBar } from './ownwifi.jsx';
 import { PageGuard } from './guard.jsx';
 import { MonitorView, MonitorSettings } from './monitor.jsx';
+import { BrokenView } from './broken.jsx';
 import { BillsView } from './bills.jsx';
 import { KitView, openKit } from './kit.jsx';
 import { KIT_TOOLS } from './kit/tools.js';
@@ -278,6 +279,7 @@ export default function App() {
       go('ghar', 'Family: intercom and family board', Megaphone, '“Food is ready” on every screen; one shopping list for the family'),
       go('hisab', 'Daily register: milk, maid, newspaper', NotebookPen, 'Mark the days from the phone, print the month’s bill here'),
       go('bills', 'Bills and recharges: reminders', ReceiptIndianRupee, 'Electricity, recharges, rent, EMIs: reminded before the date'),
+      go('broken', 'Broken-screen kit: open a phone with a dead screen', LifeBuoy, 'Unlock it from here and copy everything to this PC'),
       go('monitor', 'PC monitor: RAM, network speed, apps', Gauge, 'A small window on your desktop; close heavy apps from it'),
       go('kit', 'File tools: PDF, photos, ZIP, QR', Wrench, 'Merge and compress PDFs, shrink photos, make QR codes, all offline'),
       ...KIT_TOOLS.map((t) => ({ id: `kit-${t.id}`, title: t.name, hint: t.sub, Icon: t.Icon, group: 'File tools', keywords: t.keys, run: () => openKit(setView, t.id) })),
@@ -455,6 +457,7 @@ export default function App() {
                 {view === 'tv' && <TvView toast={toast} />}
                 {view === 'print' && <PrintShopView toast={toast} />}
                 {view === 'collect' && <CollectView toast={toast} />}
+                {view === 'broken' && <BrokenView settings={state.settings} update={updateSettings} toast={toast} />}
                 {view === 'monitor' && <MonitorView settings={state.settings} />}
                 {view === 'exam' && <ExamView toast={toast} onConnect={openConnect} phone={phones[homePhone] || Object.values(phones)[0] || null} />}
                 {view === 'ghar' && <GharView toast={toast} />}
@@ -507,7 +510,7 @@ export default function App() {
   );
 }
 
-const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'monitor', 'kit'];
+const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'monitor', 'broken', 'kit'];
 
 function RailButton({ on, label, badge, onClick, children }) {
   return (

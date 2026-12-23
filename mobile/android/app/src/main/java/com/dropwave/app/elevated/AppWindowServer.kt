@@ -94,9 +94,9 @@ object AppWindowServer {
         else thread(name = "dw-appwin-start") { sh("am start --display $displayId -f 0x18000000 -n $comp") }
 
         refresher = {
-            // Ask for a key frame and make the display draw again (a still app produces no new frames).
+            // Ask for a key frame. Making the display draw again shows as a black flash, so only while nothing came yet.
             runCatching { codec.setParameters(android.os.Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) }) }
-            runCatching { vd.surface = null; vd.surface = surface }
+            if (lastOut == 0L) runCatching { vd.surface = null; vd.surface = surface }
         }
         thread(name = "dw-appwin-input") { input(base, key, token, from) }
         thread(name = "dw-appwin-watch", isDaemon = true) {

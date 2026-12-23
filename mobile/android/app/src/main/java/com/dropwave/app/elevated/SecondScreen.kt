@@ -41,15 +41,17 @@ import kotlin.concurrent.thread
  * it runs as Android's shell user through adb, and streams in the same frame format; frames of type 7 are
  * JSON messages (apps, icons, what is open, copied text).
  *
- *   app_process / com.dropwave.app.elevated.SecondScreen <base> <key> <token> <from> <w> <h> <dpi>
+ *   app_process / com.dropwave.app.elevated.SecondScreen <base> <key> <token> <from> <w> <h> <dpi> [phone]
+ *
+ * With "phone" it shows the phone's own screen instead (the broken-screen kit): same stream, touches go to display 0.
  */
 object SecondScreen {
     private data class Size(val w: Int, val h: Int, val dpi: Int)
     @Volatile private var stopping = false
     @Volatile private var size = Size(1280, 720, 160)
     @Volatile private var redraw = true
-    @Volatile private var lastOut = 0L
     private var displayId = -1
+    private var phone = false // the phone's own screen, not an extra one
     private lateinit var ctx: Context
     private lateinit var out: DataOutputStream
 
@@ -65,6 +67,7 @@ object SecondScreen {
     fun main(args: Array<String>) {
         if (args.size < 7) { System.err.println("usage: <base> <key> <token> <from> <w> <h> <dpi>"); return }
         val (base, key, token, from) = args
+        phone = args.getOrNull(7) == "phone"
         size = sizeOf(args[4].toInt(), args[5].toInt(), args[6].toInt())
         Looper.prepareMainLooper()
         ctx = FakeContext.create()
@@ -79,7 +82,7 @@ object SecondScreen {
 
         val dm = DisplayManager::class.java.getDeclaredConstructor(Context::class.java).newInstance(ctx)
         var vd: VirtualDisplay? = null
-        thread(name = "dw-screen-watch", isDaemon = true) { watch() }
+        if (!phone) thread(name = "dw-screen-watch", isDaemon = true) { watch() }
         try {
             // One turn per picture size: a new window size means a new encoder, on the same display, so apps stay open.
             while (!stopping) {
@@ -90,12 +93,12 @@ object SecondScreen {
                 frame(3, 0, ByteBuffer.allocate(8).putInt(s.w).putInt(s.h).array())
                 val v = vd
                 if (v == null) {
-                    vd = dm.createVirtualDisplay("DropWave screen", s.w, s.h, s.dpi, surface, FLAGS)
-                    displayId = vd.display.displayId
-                    prepare()
+                    vd = if (phone) copyOfPhone(s, surface) else dm.createVirtualDisplay("DropWave screen", s.w, s.h, s.dpi, surface, FLAGS)
+                    displayId = if (phone) 0 else vd.display.displayId
+                    if (phone) tell(JSONObject().put("open", JSONArray()).put("phone", true)) else prepare()
                     println("display $displayId"); System.out.flush()
                     thread(name = "dw-screen-input") { input(base, key, token, from) }
-                    thread(name = "dw-screen-apps", isDaemon = true) { sendApps() }
+                    if (!phone) thread(name = "dw-screen-apps", isDaemon = true) { sendApps() }
                 } else { v.resize(s.w, s.h, s.dpi); v.surface = surface }
                 pump(codec, vd!!, surface, s)
                 runCatching { vd.surface = null }
@@ -117,6 +120,13 @@ object SecondScreen {
         (1 shl 6) /* SUPPORTS_TOUCH */ or (1 shl 8) /* DESTROY_CONTENT_ON_REMOVAL */ or
         (if (Build.VERSION.SDK_INT >= 33) (1 shl 10) or (1 shl 11) or (1 shl 12) or (1 shl 13) else 0) /* TRUSTED, OWN_DISPLAY_GROUP, ALWAYS_UNLOCKED, TOUCH_FEEDBACK_DISABLED */ or
         (if (Build.VERSION.SDK_INT >= 34) (1 shl 14) else 0) /* OWN_FOCUS */
+
+    /** A picture of display 0. Android keeps this for its shell user (screen recording over adb works the same way). */
+    private fun copyOfPhone(s: Size, surface: Surface): VirtualDisplay {
+        val i = Int::class.javaPrimitiveType
+        return DisplayManager::class.java.getMethod("createVirtualDisplay", String::class.java, i, i, i, Surface::class.java)
+            .invoke(null, "DropWave phone", s.w, s.h, 0, surface) as VirtualDisplay
+    }
 
     private fun prepare() {
         // Apps that insist on being upright get a fair share of the wide screen instead of turning it.
@@ -153,15 +163,20 @@ object SecondScreen {
     private fun pump(codec: MediaCodec, vd: VirtualDisplay, surface: Surface, s: Size) {
         val info = MediaCodec.BufferInfo()
         var buf = ByteArray(256 * 1024)
-        lastOut = SystemClock.uptimeMillis()
+        val began = SystemClock.uptimeMillis()
+        var wanted = 0L // since when the PC waits for a key frame
         // Apps draw themselves again after a new size: ask for that picture instead of waiting for the next change.
-        val again = ArrayDeque(listOf(250L, 700L, 1400L).map { lastOut + it })
+        val again = ArrayDeque(listOf(250L, 700L, 1400L).map { began + it })
         while (!stopping && size == s) {
-            // Ask for a key frame and make the display draw again (a still screen produces no new frames).
             if (again.isNotEmpty() && SystemClock.uptimeMillis() > again.first()) { again.removeFirst(); redraw = true }
-            if (redraw || SystemClock.uptimeMillis() - lastOut > 2000) {
-                redraw = false; lastOut = SystemClock.uptimeMillis()
+            if (redraw) {
+                redraw = false; if (wanted == 0L) wanted = SystemClock.uptimeMillis()
                 runCatching { codec.setParameters(android.os.Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) }) }
+            }
+            // Taking the surface away for a moment makes the display draw again, but it also shows as a black flash:
+            // only when the key frame doesn't come by itself (a still screen, on an encoder that repeats nothing).
+            if (wanted != 0L && SystemClock.uptimeMillis() - wanted > 700) {
+                wanted = 0L
                 runCatching { vd.surface = null; vd.surface = surface }
             }
             val i = codec.dequeueOutputBuffer(info, 20_000)
@@ -172,7 +187,7 @@ object SecondScreen {
                 continue
             }
             if (i < 0) continue
-            lastOut = SystemClock.uptimeMillis()
+            if (info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0) wanted = 0L
             if (info.size > 0) {
                 val bb = codec.getOutputBuffer(i)!!
                 if (buf.size < info.size) buf = ByteArray(info.size * 2)
@@ -270,20 +285,76 @@ object SecondScreen {
     private val setDisplay by lazy { InputEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType) }
     private fun inject(e: InputEvent) {
         // Without a display it would land on the phone's own screen: rather nothing at all.
-        if (displayId <= 0 || runCatching { setDisplay.invoke(e, displayId) }.isFailure) return
+        if (displayId < 0 || (displayId == 0 && !phone) || runCatching { setDisplay.invoke(e, displayId) }.isFailure) return
         runCatching { injectM?.invoke(im, e, 0 /* async */) }
     }
 
     private var downAt = 0L
     private var held = false
-    private fun pointer(action: Int, x: Float, y: Float, source: Int, wheelX: Float = 0f, wheelY: Float = 0f) {
+    @Synchronized private fun pointer(action: Int, x: Float, y: Float, source: Int) {
         val mouse = source == InputDevice.SOURCE_MOUSE
         val p = MotionEvent.PointerProperties().apply { id = 0; toolType = if (mouse) MotionEvent.TOOL_TYPE_MOUSE else MotionEvent.TOOL_TYPE_FINGER }
-        val c = MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = if (action == MotionEvent.ACTION_UP || mouse) 0f else 1f; this.size = 1f; setAxisValue(MotionEvent.AXIS_HSCROLL, wheelX); setAxisValue(MotionEvent.AXIS_VSCROLL, wheelY) }
+        val c = MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = if (action == MotionEvent.ACTION_UP || mouse) 0f else 1f; this.size = 1f }
         val now = SystemClock.uptimeMillis()
         val e = MotionEvent.obtain(if (mouse) now else downAt, now, action, 1, arrayOf(p), arrayOf(c), 0, 0, 1f, 1f, 0, 0, source, 0)
         inject(e); e.recycle()
     }
+
+    /**
+     * The mouse wheel as a finger: many phone apps know no mouse wheel (or drop a touchpad's small steps), but every
+     * app knows a swipe. The finger follows the wheel, and lifts while still moving a little, so pages that turn
+     * one by one turn, and lists only glide on a short way.
+     */
+    private val swipe = object {
+        private var left = 0f; private var across = false
+        private var ax = 0f; private var ay = 0f // where the mouse is
+        private var fx = 0f; private var fy = 0f // where the finger is
+        private var last = 0L; private var running = false
+        @Volatile var on = false; private set
+
+        @Synchronized fun wheel(x: Float, y: Float, dx: Float, dy: Float) {
+            if (dx == 0f && dy == 0f) return
+            val side = if (on && maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy)) < .5f) across else kotlin.math.abs(dx) > kotlin.math.abs(dy)
+            if (side != across) { lift(); left = 0f; across = side }
+            val d = (if (across) -dx else dy) * NOTCH * size.dpi / 160f
+            if (left * d < 0) left = 0f // turned round
+            left += d; ax = x; ay = y; last = SystemClock.uptimeMillis()
+            if (!running) { running = true; thread(name = "dw-screen-wheel", isDaemon = true) { while (!stopping && tick()) Thread.sleep(8) } }
+        }
+        @Synchronized fun stop() { left = 0f; lift() }
+
+        private fun lift() { if (on) { pointer(MotionEvent.ACTION_UP, fx, fy, InputDevice.SOURCE_TOUCHSCREEN); on = false } }
+        @Synchronized private fun tick(): Boolean {
+            val dp = size.dpi / 160f; val far = (if (across) size.w else size.h).toFloat()
+            if (left == 0f) {
+                if (SystemClock.uptimeMillis() - last < 24) return true // a touchpad's next step is on its way
+                lift(); running = false; return false
+            }
+            if (!on) {
+                fx = ax; fy = ay
+                // Room to move: a swipe that starts at the edge would leave the screen (or be the system's own gesture).
+                val from = (if (across) ax else ay).coerceIn(if (left < 0) far * .3f else far * .08f, if (left > 0) far * .7f else far * .92f)
+                if (across) fx = from else fy = from
+                downAt = SystemClock.uptimeMillis(); on = true
+                pointer(MotionEvent.ACTION_DOWN, fx, fy, InputDevice.SOURCE_TOUCHSCREEN)
+                // At once far enough to be a swipe: whatever comes next, letting go can never count as a tap.
+                val first = Math.signum(left) * (SLOP * dp + 1)
+                if (across) fx += first else fy += first
+                pointer(MotionEvent.ACTION_MOVE, fx, fy, InputDevice.SOURCE_TOUCHSCREEN)
+                return true
+            }
+            val step = Math.signum(left) * minOf(kotlin.math.abs(left), maxOf(kotlin.math.abs(left) * .22f, 3.2f * dp))
+            left -= step
+            if (across) fx += step else fy += step
+            pointer(MotionEvent.ACTION_MOVE, fx, fy, InputDevice.SOURCE_TOUCHSCREEN)
+            val at = if (across) fx else fy
+            if (left != 0f && (at < far * .05f || at > far * .95f)) lift() // out of room: take hold again
+            return true
+        }
+    }
+    private const val NOTCH = 110f // dp for one step of a mouse wheel
+    private const val SLOP = 8f // dp
+
     private fun key(code: Int, meta: Int = 0) {
         val now = SystemClock.uptimeMillis()
         for (a in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) inject(KeyEvent(now, now, a, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD))
@@ -301,13 +372,15 @@ object SecondScreen {
         val x = (ev.optDouble("x", 0.0).coerceIn(0.0, 1.0) * (s.w - 1)).toFloat(); val y = (ev.optDouble("y", 0.0).coerceIn(0.0, 1.0) * (s.h - 1)).toFloat()
         val touch = InputDevice.SOURCE_TOUCHSCREEN
         when (ev.optString("t")) {
-            "down" -> { if (held) pointer(MotionEvent.ACTION_CANCEL, x, y, touch); held = true; downAt = SystemClock.uptimeMillis(); pointer(MotionEvent.ACTION_DOWN, x, y, touch) }
+            "down" -> { swipe.stop(); if (held) pointer(MotionEvent.ACTION_CANCEL, x, y, touch); held = true; downAt = SystemClock.uptimeMillis(); pointer(MotionEvent.ACTION_DOWN, x, y, touch) }
             "move" -> if (held) pointer(MotionEvent.ACTION_MOVE, x, y, touch)
             "up" -> if (held) { held = false; pointer(MotionEvent.ACTION_UP, x, y, touch) }
-            "hover" -> pointer(MotionEvent.ACTION_HOVER_MOVE, x, y, InputDevice.SOURCE_MOUSE)
-            "wheel" -> pointer(MotionEvent.ACTION_SCROLL, x, y, InputDevice.SOURCE_MOUSE, ev.optDouble("dx", 0.0).toFloat(), ev.optDouble("dy", 0.0).toFloat())
+            "hover" -> if (!swipe.on) pointer(MotionEvent.ACTION_HOVER_MOVE, x, y, InputDevice.SOURCE_MOUSE)
+            "wheel" -> if (!held) swipe.wheel(x, y, ev.optDouble("dx", 0.0).toFloat(), ev.optDouble("dy", 0.0).toFloat())
             "key" -> key(ev.optInt("c"), ev.optInt("m"))
             "back" -> key(KeyEvent.KEYCODE_BACK)
+            "home" -> key(KeyEvent.KEYCODE_HOME)
+            "recent" -> key(KeyEvent.KEYCODE_APP_SWITCH)
             "text" -> {
                 val str = ev.optString("s")
                 // Letters the virtual keyboard has no key for (Hindi, emoji) go in by pasting.

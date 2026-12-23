@@ -3,7 +3,7 @@
 // next), and on the right the phone at a glance: battery, its latest notifications, the print counter.
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Gauge,
+import { Gauge, LifeBuoy,
   Search, Bell, Images, MessageSquareText, Contact, LayoutGrid, FolderTree, MonitorSmartphone, AppWindow, Video, Camera, BellRing,
   Send, MessagesSquare, FolderOpen, History, Plus, Tv, Cast, Printer, Store, MousePointer2, Grid2x2Plus, Mic, Power,
   Heart, PartyPopper, FileSignature, Eraser, Megaphone, ListTodo, NotebookPen, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, ShieldCheck, Stethoscope, Sparkles, RotateCw,
@@ -47,6 +47,7 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
         { id: 'files', name: 'Phone files', Icon: FolderTree, go: 'files', keys: 'storage folder' },
         { id: 'mirror', name: 'Phone screen', Icon: MonitorSmartphone, run: needPhone((p) => api.mirrorStart(p.id)), keys: 'mirror cast control' },
         { id: 'screen2', name: 'Second screen', Icon: AppWindow, run: () => api.screenOpen(phone?.name || ''), keys: 'extend extended monitor desktop display dex big screen mouse keyboard' },
+        { id: 'broken', name: 'Broken-screen kit', Icon: LifeBuoy, go: 'broken', keys: 'broken cracked smashed dead black screen phone toot gaya tuta display recover rescue data unlock usb debugging' },
         { id: 'webcam', name: 'Webcam', Icon: Video, run: needPhone((p) => api.webcamStart(p.id, false)), keys: 'camera video call meet zoom' },
         { id: 'camera', name: 'Take photo', Icon: Camera, run: needPhone((p) => api.cameraTake(p.id, 'photo')), keys: 'camera scan picture document' },
         { id: 'find', name: phone?.ringing ? 'Stop ringing' : 'Find phone', Icon: BellRing, run: needPhone((p) => api.phoneCmd(p.id, { type: 'ring', on: !p.ringing })), keys: 'ring lost silent' },

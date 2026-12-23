@@ -4,10 +4,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutGrid, ArrowLeft, Columns2, Square, Maximize2, Minimize2, Search, X, Lock, Loader2, MonitorSmartphone, ArrowDownToLine, Smartphone, RefreshCw, ZoomIn } from 'lucide-react';
 import { api } from './lib.js';
-import '../electron/capture-core.js';
+import { drawScreen } from './screen-video.js';
 import { UsbRows } from './App.jsx';
 
-const C = window.DWCapture;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(`dw_s2_${k}`)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(`dw_s2_${k}`, JSON.stringify(v)); } catch {} };
 const errText = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
@@ -38,39 +37,12 @@ function Pane({ id, active, onActive, zoom, info, launcher, apps, icons, onState
 
   // ---------- picture ----------
   useEffect(() => {
-    let dec = null, config = null, needKey = true, gone = false;
-    const make = () => {
-      if (dec && dec.state !== 'closed') dec.close();
-      dec = new VideoDecoder({
-        output: (f) => {
-          const c = canvas.current;
-          if (c) { if (c.width !== f.displayWidth || c.height !== f.displayHeight) { c.width = f.displayWidth; c.height = f.displayHeight; } c.getContext('2d', { alpha: false, desynchronized: true }).drawImage(f, 0, 0); }
-          f.close(); setSt((s) => (s.state === 'on' ? s : { state: 'on' }));
-        },
-        error: () => { needKey = true; send({ t: 'refresh' }); if (!gone && config) make(); },
-      });
-      dec.configure({ codec: C.codecFrom(config), optimizeForLatency: true, hardwareAcceleration: 'prefer-hardware' });
-      needKey = true;
-    };
-    const frame = (m) => {
-      if (m.pane !== id) return;
-      const b = m.data instanceof Uint8Array ? m.data : new Uint8Array(m.data);
-      if (m.type === 1) { config = b.slice(); make(); return; }
-      if ((m.type !== 0 && m.type !== 2) || dec?.state !== 'configured') return;
-      if (m.type === 2) {
-        const both = new Uint8Array(config.length + b.length); both.set(config); both.set(b, config.length);
-        dec.decode(new EncodedVideoChunk({ type: 'key', timestamp: m.pts, data: both })); needKey = false;
-      } else if (!needKey) {
-        if (dec.decodeQueueSize > 8) { needKey = true; send({ t: 'refresh' }); return; }
-        dec.decode(new EncodedVideoChunk({ type: 'delta', timestamp: m.pts, data: b }));
-      }
-    };
     // An empty screen draws nothing, so the phone's first word about what is open is what says it is up.
-    const offs = [api.onScreenFrame(frame), api.onScreenInfo((m) => { if (m.pane === id && m.open) setSt((x) => (x.state === 'on' ? x : { state: 'on' })); }), api.onScreenState((m) => { if (m.pane === id) setSt({ state: m.state, error: m.error }); })];
+    const offs = [drawScreen(id, canvas, () => setSt((x) => (x.state === 'on' ? x : { state: 'on' }))), api.onScreenInfo((m) => { if (m.pane === id && m.open) setSt((x) => (x.state === 'on' ? x : { state: 'on' })); }), api.onScreenState((m) => { if (m.pane === id) setSt({ state: m.state, error: m.error }); })];
     // After a tick: React's development double-mount would otherwise start it twice.
     const t = setTimeout(start, 30);
-    return () => { gone = true; clearTimeout(t); offs.forEach((f) => f()); if (dec && dec.state !== 'closed') dec.close(); api.screenStop(id); };
-  }, [id, start, send]);
+    return () => { clearTimeout(t); offs.forEach((f) => f()); api.screenStop(id); };
+  }, [id, start]);
 
   // The phone's screen follows the window: apps lay themselves out again, like on a resized monitor.
   useEffect(() => {

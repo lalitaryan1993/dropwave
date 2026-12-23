@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 
 const CLS = 'com.dropwave.app.elevated.SecondScreen';
 const PANES = ['a', 'b'];
+const PHONE = 'phone'; // the phone's own screen, shown in the main window (broken-screen kit)
 const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
 
 /** What went wrong on the phone, in words for the user. */
@@ -17,13 +18,14 @@ function reason(err) {
 
 /**
  * @param {{ usb: () => any, web: () => any, open: (hash: string) => Electron.BrowserWindow, clipboard: Electron.Clipboard,
- *   blocked?: () => string }} o
+ *   blocked?: () => string, main?: () => Electron.WebContents | null }} o
  */
 function createSecondScreen(o) {
   let win = null;
   const panes = new Map(); // 'a' | 'b' -> { id, token, child, w, h, dpi }
   const push = (ch, m) => { if (win && !win.isDestroyed()) win.webContents.send(ch, m); };
-  const state = (pane, s) => push('screen-state', { pane, ...s });
+  const tell = (pane, ch, m) => { if (pane !== PHONE) return push(ch, m); const c = o.main?.(); if (c && !c.isDestroyed()) c.send(ch, m); };
+  const state = (pane, s) => tell(pane, 'screen-state', { pane, ...s });
 
   function stop(pane) {
     const p = panes.get(pane);
@@ -34,7 +36,7 @@ function createSecondScreen(o) {
   }
 
   function start(pane, size) {
-    if (!PANES.includes(pane)) throw new Error('Unknown pane');
+    if (!PANES.includes(pane) && pane !== PHONE) throw new Error('Unknown pane');
     const web = o.web(), usb = o.usb(), d = usb?.ready();
     if (!web || !d) return { need: 'phone' };
     const no = o.blocked?.();
@@ -47,15 +49,17 @@ function createSecondScreen(o) {
       clientId: p.id, loopback: true,
       onFrame: (type, pts, data) => {
         if (!mine()) return;
-        if (type !== 7) return push('screen-frame', { pane, type, pts, data });
+        if (type !== 7) return tell(pane, 'screen-frame', { pane, type, pts, data });
         let m; try { m = JSON.parse(data.toString('utf8')); } catch { return; }
+        // An older app on the phone doesn't know "phone" and makes an empty extra screen instead.
+        if (pane === PHONE && m.open && !m.phone) { stop(pane); return state(pane, { state: 'off', error: 'Update DropWave on the phone to see its screen here. Copying works without it.' }); }
         if (typeof m.copied === 'string') o.clipboard.writeText(m.copied);
-        push('screen-info', { pane, ...m, copied: m.copied != null });
+        tell(pane, 'screen-info', { pane, ...m, copied: m.copied != null });
       },
       onEnd: () => { if (mine()) { stop(pane); state(pane, { state: 'off', error: reason(err) }); } },
     });
     let err = '';
-    p.child = usb.helper(d.serial, CLS, [`http://127.0.0.1:${web.port}`, web.appKey(), token, p.id, p.w, p.h, p.dpi]);
+    p.child = usb.helper(d.serial, CLS, [`http://127.0.0.1:${web.port}`, web.appKey(), token, p.id, p.w, p.h, p.dpi, ...(pane === PHONE ? ['phone'] : [])]);
     panes.set(pane, p);
     const log = (b) => { if (process.env.DROPWAVE_DEBUG) console.log('[screen2]', String(b).trim()); };
     p.child.stderr.on('data', (b) => { err = (err + b).slice(-1500); log(b); });
@@ -84,15 +88,15 @@ function createSecondScreen(o) {
     return true;
   }
 
-  const own = (sender) => !!win && !win.isDestroyed() && win.webContents === sender;
+  const own = (sender, pane) => (pane === PHONE ? o.main?.() === sender : !!win && !win.isDestroyed() && win.webContents === sender);
   return {
-    open, push, stop: () => PANES.forEach(stop),
+    open, push, stop: () => [...PANES, PHONE].forEach(stop),
     ipc(ipcMain) {
-      const guard = (f) => (e, ...a) => { if (!own(e.sender)) throw new Error('Not the second screen window'); return f(...a); };
+      const guard = (f) => (e, ...a) => { if (!own(e.sender, String(a[0]))) throw new Error('Not the second screen window'); return f(...a); };
       ipcMain.handle('screen:open', (_e, name) => open(String(name || '')));
       ipcMain.handle('screen:start', guard((pane, size) => start(String(pane), size)));
       ipcMain.handle('screen:stop', guard((pane) => stop(String(pane))));
-      ipcMain.on('screen:send', (e, pane, ev) => { if (own(e.sender)) send(String(pane), ev); });
+      ipcMain.on('screen:send', (e, pane, ev) => { if (own(e.sender, String(pane))) send(String(pane), ev); });
     },
   };
 }

@@ -7,6 +7,16 @@
      DWNews.open(version), close(), isOpen() */
 (function () {
   const LIST = [
+    { version: '1.17.4',
+      phone: [
+        ['screens', '#0ea5e9', 'Second screen scrolls', 'Phone apps in the window on the PC now scroll with the mouse wheel and no longer flicker.'],
+      ],
+      pc: [
+        ['mic', '#0d9488', 'Talk to DropWave (beta)', 'Say it in Hindi or English, hands free. An extra module: install it only if you want it.'],
+        ['bot', '#6d5dfc', 'AI apps', 'Let Claude, Cursor or VS Code use DropWave on this PC. Off until you turn it on.'],
+        ['ring', '#2f6bff', 'Broken-screen kit (beta)', 'A phone with a dead screen: use it from here with a mouse, and copy its files out.'],
+        ['look', '#0ea37a', 'More on Home', 'Reply to notifications, see what moved between devices, and find every PC tool.'],
+      ] },
     { version: '1.17.2',
       phone: [
         ['look', '#6d5dfc', 'A new glass look', 'The tools you use most come first on Home, and Send to another phone is right there.'],
@@ -49,6 +59,9 @@
     disc: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.900 4.900 4.300 4.300M14.800 14.800l4.300 4.300M14.800 9.200l4.300-4.300M4.900 19.100l4.300-4.300"/>',
     live: '<path d="M7.800 16.200a6 6 0 0 1 0-8.400M16.200 7.800a6 6 0 0 1 0 8.400M4.900 19.100a10 10 0 0 1 0-14.200M19.100 4.900a10 10 0 0 1 0 14.200"/><circle cx="12" cy="12" r="2"/>',
     screens: '<rect x="2" y="3" width="14" height="11" rx="2"/><path d="M6 18h4"/><rect x="14" y="9" width="8" height="12" rx="2"/>',
+    mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
+    bot: '<rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 4v4M8.500 13v2M15.500 13v2"/>',
+    ring: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.500"/><path d="m5.700 5.700 3.800 3.800M14.500 14.500l3.800 3.800M14.500 9.500l3.800-3.800M5.700 18.300l3.800-3.800"/>',
     chart: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;

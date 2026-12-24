@@ -74,6 +74,10 @@ contextBridge.exposeInMainWorld('dropwave', {
   screenStart: (pane, size) => ipcRenderer.invoke('screen:start', pane, size),
   screenStop: (pane) => ipcRenderer.invoke('screen:stop', pane),
   screenSend: (pane, ev) => ipcRenderer.send('screen:send', pane, ev),
+  // Files the user pasted or dropped: their paths, or the bytes of a picture that is only in the clipboard.
+  screenGive: async (pane, files) => ipcRenderer.invoke('screen:give', pane, await Promise.all(files.map(async (f) => webUtils.getPathForFile(f.file) || { name: f.name, data: await f.file.arrayBuffer() }))),
+  screenCancel: (pane) => ipcRenderer.invoke('screen:cancel', pane),
+  onScreenFiles: on('screen-files'),
   onScreenFrame: on('screen-frame'),
   onScreenState: on('screen-state'),
   onScreenInfo: on('screen-info'),

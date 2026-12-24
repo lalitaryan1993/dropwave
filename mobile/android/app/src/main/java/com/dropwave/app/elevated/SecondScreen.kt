@@ -1,6 +1,7 @@
 package com.dropwave.app.elevated
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -11,6 +12,7 @@ import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -24,6 +26,7 @@ import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
+import android.webkit.MimeTypeMap
 import com.dropwave.app.Payment
 import org.json.JSONArray
 import org.json.JSONObject
@@ -129,6 +132,7 @@ object SecondScreen {
     }
 
     private fun prepare() {
+        tell(JSONObject().put("can", JSONArray().put("files"))) // the PC may paste files here
         // Apps that insist on being upright get a fair share of the wide screen instead of turning it.
         sh("cmd window set-ignore-orientation-request -d $displayId true")
         // You type with the PC's keyboard: the phone's own keyboard must not pop up, here or on the phone.
@@ -258,7 +262,7 @@ object SecondScreen {
             val here = runCatching { tasks().filter { it.display == displayId } }.onFailure { if (!failed) { failed = true; println("tasks ${it.cause ?: it}"); System.out.flush() } }.getOrNull() ?: continue
             // A payment app that another app opened here goes to the phone's own screen: it is never shown on the PC.
             here.filter { Payment.isPaymentApp(it.pkg) }.forEach { move(it, 0); note("payment", it.pkg) }
-            val now = JSONObject().put("open", JSONArray().apply { here.filterNot { Payment.isPaymentApp(it.pkg) }.forEach { put(JSONObject().put("id", it.id).put("pkg", it.pkg)) } })
+            val now = JSONObject().put("open", JSONArray().apply { here.filterNot { Payment.isPaymentApp(it.pkg) || it.pkg == "android" }.forEach { put(JSONObject().put("id", it.id).put("pkg", it.pkg)) } })
             if (now.toString() != before) { before = now.toString(); tell(now) }
         }
     }
@@ -365,6 +369,87 @@ object SecondScreen {
         runCatching { clip.setPrimaryClip(ClipData.newPlainText("DropWave", s)) }.onFailure { println("clip ${it.cause ?: it}"); return }
         Thread.sleep(60); key(KeyEvent.KEYCODE_PASTE)
     }
+
+    // ---------- files from the PC ----------
+
+    private val BOX = java.io.File("/storage/emulated/0/Download/DropWave")
+    private class Given(val uris: List<Uri>, val type: String)
+    private val given = object : LinkedHashMap<String, Given>() { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Given>?) = size > 10 }
+
+    // Apps for posting photos and videos take no paste at all: a file for them opens their own "new post" straight away.
+    private val POSTING = setOf("com.instagram.android", "com.instagram.barcelona", "com.google.android.youtube", "com.facebook.katana", "com.facebook.lite",
+        "com.snapchat.android", "com.zhiliaoapp.musically", "com.ss.android.ugc.trill", "com.pinterest", "com.sharechat", "in.mohalla.sharechat", "in.mohalla.video", "com.linkedin.android")
+
+    /** The app you see here (Android's own "Open with" window is not one). */
+    private fun inFront() = tasks().firstOrNull { it.display == displayId && it.pkg != "android" }?.pkg
+
+    /** Runs a program with these exact arguments (no shell in between, so a file's name is only ever a name). */
+    private fun run(vararg cmd: String): String = runCatching {
+        val p = ProcessBuilder(*cmd).redirectErrorStream(true).start()
+        p.inputStream.bufferedReader().readText().also { p.waitFor() }
+    }.getOrDefault("")
+
+    private fun typeOf(name: String) = runCatching { MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) }.getOrNull()
+        ?: java.net.URLConnection.guessContentTypeFromName(name) ?: "application/octet-stream"
+
+    /** The phone's own address for a file (the gallery's), which other apps can be allowed to read. */
+    private fun addressOf(f: java.io.File): Uri? {
+        val said = run("content", "call", "--uri", "content://media", "--method", "scan_file", "--arg", f.path)
+        Regex("content://media/[\\w/]+/\\d+").find(said)?.let { return Uri.parse(it.value) }
+        val row = run("content", "query", "--uri", "content://media/external/file", "--projection", "_id", "--where", "_data='${f.path.replace("'", "''")}'")
+        val id = Regex("_id=(\\d+)").find(row)?.groupValues?.get(1) ?: return null.also { println("no address: ${said.take(300)} / ${row.take(300)}"); System.out.flush() }
+        val kind = when (typeOf(f.name).substringBefore('/')) { "image" -> "images/media"; "video" -> "video/media"; "audio" -> "audio/media"; else -> "file" }
+        return Uri.parse("content://media/external/$kind/$id")
+    }
+
+    /** Files the PC has put in our box: give them their names, then paste them into the app that is open here. */
+    private fun files(id: String, names: List<String>) {
+        if (!Regex("\\w+").matches(id)) return
+        val from = java.io.File(BOX, ".dw-$id")
+        val put = names.mapIndexed { i, n ->
+            val clean = n.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trimStart('.').ifBlank { "file" }
+            val ext = clean.substringAfterLast('.', "").let { if (it.isEmpty() || it.length > 10) "" else ".$it" }
+            val stem = clean.removeSuffix(ext).take(100)
+            var to = java.io.File(BOX, stem + ext); var k = 2
+            while (to.exists()) to = java.io.File(BOX, "$stem ($k)$ext").also { k++ }
+            if (java.io.File(from, "$i").renameTo(to)) to else null
+        }
+        from.deleteRecursively()
+        val uris = put.mapNotNull { f -> f?.let { addressOf(it) } }
+        val answer = JSONObject().put("id", id)
+        if (uris.isEmpty() || uris.size < names.size) return tell(JSONObject().put("files", answer.put("error", true)))
+        val types = put.map { typeOf(it!!.name) }.distinct()
+        given[id] = Given(uris, types.singleOrNull() ?: types.map { it.substringBefore('/') }.distinct().singleOrNull()?.let { "$it/*" } ?: "*/*")
+        val app = inFront() ?: ""
+        // Chats take one pasted photo or video, but not documents, and of several only the first: those go through Share.
+        if ((app in POSTING || uris.size > 1 || !types.all { it.startsWith("image/") || it.startsWith("video/") }) && share(id))
+            return tell(JSONObject().put("files", answer.put("app", app).put("shared", true)))
+        val ok = app != "" && !Payment.isPaymentApp(app) && runCatching {
+            clip.setPrimaryClip(ClipData(ClipDescription("DropWave", types.toTypedArray()), ClipData.Item(uris[0])).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } })
+            Thread.sleep(80); key(KeyEvent.KEYCODE_PASTE)
+        }.onFailure { println("file clip ${it.cause ?: it}"); System.out.flush() }.isSuccess
+        tell(JSONObject().put("files", answer.put("app", app).put("pasted", ok)))
+    }
+
+    /** For apps that take no pasted files: the same files through Android's own Share, straight to that app. */
+    private fun share(id: String, say: Boolean = false): Boolean {
+        val g = given[id] ?: return false
+        val app = inFront() ?: return false
+        if (Payment.isPaymentApp(app)) { note("payment", app); return false }
+        val i = Intent(if (g.uris.size > 1) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND).setType(g.type).setPackage(app)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (g.uris.size > 1) i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(g.uris)) else i.putExtra(Intent.EXTRA_STREAM, g.uris[0])
+        i.clipData = ClipData(ClipDescription("DropWave", arrayOf(g.type)), ClipData.Item(g.uris[0])).apply { g.uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
+        val r = runCatching {
+            val am = service("activity", "android.app.IActivityManager")
+            val m = am.javaClass.methods.first { it.name == "startActivityAsUser" && it.parameterCount == 11 }
+            val opts = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle()
+            m.invoke(am, null, "com.android.shell", i, g.type, null, null, 0, 0, null, opts, -2 /* the user in front */) as Int
+        }.onFailure { println("share ${it.cause ?: it}"); System.out.flush() }.getOrDefault(-1)
+        if (r < 0 && say) note("noshare", app)
+        return r >= 0
+    }
+
     private fun copied() = runCatching { clip.primaryClip?.getItemAt(0)?.text?.toString() }.getOrNull()
 
     private fun handle(ev: JSONObject) {
@@ -387,6 +472,8 @@ object SecondScreen {
                 KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(str.toCharArray())?.forEach { inject(it) } ?: paste(str)
             }
             "paste" -> paste(ev.optString("s"))
+            "files" -> { val n = ev.optJSONArray("names") ?: return; thread { runCatching { files(ev.optString("id"), List(n.length()) { n.optString(it) }) }.onFailure { println("files $it"); System.out.flush(); tell(JSONObject().put("files", JSONObject().put("id", ev.optString("id")).put("error", true))) } } }
+            "share" -> share(ev.optString("id"), true)
             "copy", "cut" -> { val old = copied(); key(if (ev.optString("t") == "copy") KeyEvent.KEYCODE_COPY else KeyEvent.KEYCODE_CUT); for (i in 1..8) { Thread.sleep(60); val c = copied(); if (c != null && c != old) { tell(JSONObject().put("copied", c.take(200_000))); break } } }
             "open" -> open(ev.optString("pkg"))
             "front" -> front(ev.optInt("id"))

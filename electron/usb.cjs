@@ -198,6 +198,19 @@ class UsbLink extends EventEmitter {
     return spawn(this.adb, ['-s', serial, 'shell', cmd], { windowsHide: true });
   }
 
+  /** Copy one file to the phone. hold(child) gets the running adb, to cancel it. */
+  push(serial, file, to, hold) {
+    return new Promise((resolve) => {
+      const c = spawn(this.adb, ['-s', serial, 'push', file, to], { windowsHide: true });
+      let err = ''; hold?.(c);
+      c.stdout.on('data', () => {}); c.stderr.on('data', (b) => { err = (err + b).slice(-800); });
+      c.on('error', (e) => resolve({ ok: false, err: e.message }));
+      c.on('close', (code) => resolve({ ok: code === 0, err: err.trim() }));
+    });
+  }
+  /** A fixed command of ours on the phone (never with text from outside in it). */
+  sh(serial, cmd, ms) { return run(this.adb, ['-s', serial, 'shell', cmd], ms); }
+
   // Google's platform-tools (adb) into our own folder, only when the user asks for it.
   async download() {
     if (this.downloading) return this.status();

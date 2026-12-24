@@ -13,7 +13,7 @@ const PORT = 48331;
 
 // Raw phone screens: page + query + script to reach the screen. All rendered in play mode.
 const SCREENS = [
-  { name: '1-home', page: 'index.html', q: 'x=1', wait: 1200, run: 'document.querySelector(".cat.soon").remove(); document.querySelector("#vaultAdd").remove(); document.querySelector("#scanhint").textContent = "Open DropWave on your PC first. Your phone and PC must be on the same Wi-Fi."' },
+  { name: '1-home', page: 'index.html', q: 'x=1', wait: 1200, run: 'document.querySelector(".cat.soon")?.remove(); document.querySelector("#vaultAdd")?.remove(); const h = document.querySelector("#scanhint"); if (h) h.textContent = "Open DropWave on your PC first. Your phone and PC must be on the same Wi-Fi."' },
   { name: '2-music-library', page: 'music.html', q: 'playing=1' },
   { name: '3-music-now-playing', page: 'music.html', q: 'playing=1', run: '__music.openNP()' },
   { name: '4-phone-to-phone', page: 'p2p.html', q: 'x=1', wait: 1500, run: 'window.scrollTo(0, 250)' },

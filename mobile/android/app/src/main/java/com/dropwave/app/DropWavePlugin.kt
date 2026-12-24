@@ -1365,7 +1365,9 @@ class DropWavePlugin : Plugin() {
         TvHost.pageReady = true
         // Stay ready while another app is on the TV.
         runCatching { context.startForegroundService(Intent(context, KeepAliveService::class.java).putExtra("tvhost", true)) }
-        activity.runOnUiThread { activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        // The family board stays on the TV. Google Play's TV rules want the screensaver to be allowed when
+        // nothing plays, so that version keeps the TV awake only while a screen is showing (tvAwake).
+        if (!BuildConfig.PLAY) activity.runOnUiThread { activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
         call.resolve(JSObject().put("name", TvHost.name(context)).put("port", TvHost.PORT))
     }
 
@@ -1374,9 +1376,22 @@ class DropWavePlugin : Plugin() {
 
     /** The family board the PC last sent to this TV (JSON text), or null. */
     @PluginMethod
-    fun tvLibPcs(call: PluginCall) = call.resolve(JSObject().put("pcs", TvLib.pcs(context)).put("recent", TvLib.recent(context)))
+    fun tvLibPcs(call: PluginCall) = call.resolve(JSObject().put("pcs", TvLib.pcs(context)).put("recent", TvLib.recent(context))
+        // Google Play's version may not open the TV's files (Android 11+) or install apps: the page doesn't offer them.
+        .put("noFiles", BuildConfig.PLAY && android.os.Build.VERSION.SDK_INT >= 30).put("noInstall", BuildConfig.PLAY))
 
     // ---- DropWave TV: file manager and app manager ----
+    /** A PC's or phone's screen is on the TV page (on) or gone (off). */
+    @PluginMethod
+    fun tvAwake(call: PluginCall) {
+        val on = call.getBoolean("on", false) == true || !BuildConfig.PLAY
+        activity.runOnUiThread {
+            val f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            if (on) activity.window.addFlags(f) else activity.window.clearFlags(f)
+        }
+        call.resolve()
+    }
+
     @PluginMethod
     fun tvFilesRoots(call: PluginCall) = call.resolve(TvFiles.roots(context))
 

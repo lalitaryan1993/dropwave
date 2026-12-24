@@ -19,6 +19,7 @@ class MainActivity : BridgeActivity() {
         // On a TV, open the TV screen straight away. (index.html also sends a TV there, but only
         // after building the whole phone page, which a slow TV shows for several seconds.)
         if (isTv()) {
+            if (android.os.Build.VERSION.SDK_INT >= 27) setTurnScreenOn(true) // a screen or announcement arrives while the screensaver is on
             bridge.webView.setBackgroundColor(0xFF07080D.toInt()) // dark while it loads, not a white flash
             bridge.webView.loadUrl(bridge.localUrl.trimEnd('/') + "/tvhome.html")
         }

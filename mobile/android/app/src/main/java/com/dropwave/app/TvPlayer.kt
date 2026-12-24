@@ -98,6 +98,25 @@ class TvPlayerActivity : Activity() {
     private lateinit var view: PlayerView
     private lateinit var note: TextView
     private lateinit var title: TextView
+    private lateinit var song: TextView // music: its name, drifting slowly (no picture burnt into the TV)
+    private var resumeOnReturn = true   // it was playing when the screensaver or another app came up
+    private val drift = object : Runnable {
+        override fun run() {
+            val x = (Math.random() * 2 - 1) * view.width * 0.2; val y = (Math.random() * 2 - 1) * view.height * 0.16
+            song.animate().translationX(x.toFloat()).translationY(y.toFloat()).setDuration(9000).start()
+            ui.postDelayed(this, 9000)
+        }
+    }
+
+    /** The TV stays awake only while something plays: paused or stopped, its screensaver may come. */
+    private fun awake() {
+        val p = player
+        val on = p != null && p.playWhenReady && (p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING)
+        view.keepScreenOn = on
+        ui.removeCallbacks(drift)
+        if (on && song.visibility == View.VISIBLE) ui.post(drift)
+    }
+
     private var item = JSONObject()
     private val ui = Handler(Looper.getMainLooper())
     private val save = object : Runnable { override fun run() { remember(); ui.postDelayed(this, 5000) } }
@@ -109,7 +128,8 @@ class TvPlayerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        if (android.os.Build.VERSION.SDK_INT >= 27) setTurnScreenOn(true) // sent from the PC while the screensaver is on
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -121,7 +141,6 @@ class TvPlayerActivity : Activity() {
             controllerAutoShow = false
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
             setKeepContentOnPlayerReset(true)
-            keepScreenOn = true
         }
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
         title = TextView(this).apply {
@@ -136,6 +155,11 @@ class TvPlayerActivity : Activity() {
             background = GradientDrawable().apply { cornerRadius = dp(14f).toFloat(); setColor(0xD90A0C14.toInt()) }
         }
         root.addView(note, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = dp(72f); marginStart = dp(40f); marginEnd = dp(40f) })
+        song = TextView(this).apply {
+            setTextColor(Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; maxWidth = dp(520f); gravity = Gravity.CENTER; visibility = View.GONE
+        }
+        root.addView(song, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         setContentView(root)
         view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> title.visibility = v })
         start(intent)
@@ -156,7 +180,8 @@ class TvPlayerActivity : Activity() {
         val url = item.optString("url")
         if (!url.startsWith("http://") && !url.startsWith("file:///")) { finish(); return }
         if (item.optString("key").isBlank()) item.put("key", url.substringBefore("?k="))
-        title.text = item.optString("title", "Video"); noteBusy = 0
+        title.text = item.optString("title", "Video"); noteBusy = 0; resumeOnReturn = true
+        song.text = title.text; song.visibility = if (item.optString("kind") == "audio") View.VISIBLE else View.GONE
         val subs = item.optJSONArray("subs") ?: JSONArray()
         val cfgs = (0 until subs.length()).mapNotNull { i ->
             val s = subs.optJSONObject(i) ?: return@mapNotNull null
@@ -172,7 +197,9 @@ class TvPlayerActivity : Activity() {
                 pl.trackSelectionParameters = pl.trackSelectionParameters.buildUpon()
                     .setPreferredTextLanguages("en", "hi").setSelectUndeterminedTextLanguage(true).build()
                 pl.addListener(object : Player.Listener {
+                    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = awake()
                     override fun onPlaybackStateChanged(state: Int) {
+                        awake()
                         if (state == Player.STATE_ENDED) { remember(); finish() }
                         // "Loading…" only when it takes a moment (not for every jump), and never over another message.
                         ui.removeCallbacks(showLoading)
@@ -208,6 +235,16 @@ class TvPlayerActivity : Activity() {
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val p = player
+        // The remote's own play / pause keys, whatever has focus.
+        if (p != null && e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
+            val play = when (e.keyCode) {
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> !p.playWhenReady
+                KeyEvent.KEYCODE_MEDIA_PLAY -> true
+                KeyEvent.KEYCODE_MEDIA_PAUSE -> false
+                else -> null
+            }
+            if (play != null) { if (play) { p.play(); say("▶", 800) } else { p.pause(); view.showController() }; return true }
+        }
         // Left / right always jump 10 s (hold to keep going), unless the bottom buttons (subtitles, settings) have focus.
         val onBottom = currentFocus?.id.let { it == androidx.media3.ui.R.id.exo_subtitle || it == androidx.media3.ui.R.id.exo_settings }
         if (p != null && e.action == KeyEvent.ACTION_DOWN && !onBottom) {
@@ -228,8 +265,8 @@ class TvPlayerActivity : Activity() {
         return super.dispatchKeyEvent(e)
     }
 
-    override fun onPause() { super.onPause(); remember(); player?.pause() }
-    override fun onResume() { super.onResume(); if (player?.playbackState == Player.STATE_READY) player?.play() }
+    override fun onPause() { super.onPause(); remember(); resumeOnReturn = player?.playWhenReady == true; player?.pause() }
+    override fun onResume() { super.onResume(); if (resumeOnReturn && player?.playbackState.let { it == Player.STATE_READY || it == Player.STATE_BUFFERING }) player?.play() }
     override fun onDestroy() {
         ui.removeCallbacksAndMessages(null); remember()
         player?.release(); player = null

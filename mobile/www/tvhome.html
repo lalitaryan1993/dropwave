@@ -105,6 +105,7 @@
   .bhead .cnt { margin-left:auto; font-size:1.15vw; color:var(--faint); white-space:nowrap; }
   .grid { display:grid; grid-template-columns:repeat(5,1fr); grid-auto-rows:max-content; gap:2.6vh 1.6vw; padding:2vh 6vw 8vh; height:80vh; overflow:hidden; align-content:start; }
   .grid .tile { width:auto; }
+  .shelf .tile { width:16.4vw; } /* its words stay clear of the bottom 5%, which some TVs cut off */
   .gmsg { grid-column:1/-1; padding:10vh 0; text-align:center; font-size:1.6vw; color:var(--muted); line-height:1.6; }
   .gmsg b { display:block; color:var(--fg); font-size:2vw; margin-bottom:1vh; }
   .keys { position:fixed; bottom:3vh; left:6vw; right:6vw; display:flex; gap:2.4vw; font-size:1vw; color:var(--faint); }
@@ -175,6 +176,7 @@
     pc = null;
     const v = $('#v'); v.srcObject = null;
     document.body.classList.remove('live');
+    DW?.tvAwake?.({ on: false })?.catch?.(() => {});
     if (note) pill(note);
   }
 
@@ -192,6 +194,7 @@
         const v = $('#v');
         if (v.srcObject !== ev.streams[0]) { v.srcObject = ev.streams[0]; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }
         document.body.classList.add('live');
+        DW?.tvAwake?.({ on: true })?.catch?.(() => {});
         pill(`Showing ${from}`, 3000);
       };
       // The picture must start: if nothing decodes in a few seconds, say so instead of a stuck icon.
@@ -283,7 +286,7 @@
   const ROOT = { Videos: ['video', '#ff8a4c', '#e83e8c'], Movies: ['video', '#ff5f6d', '#c33cff'], Music: ['audio', '#2fbf87', '#1aa0c8'], Photos: ['photo', '#f0b43c', '#e8663a'], Downloads: ['folder', '#6d5dfc', '#2cc8ea'] };
   const nice = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? Math.round(n / 1e6) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
   const clockT = (ms) => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} h ${m} min` : `${Math.max(1, m)} min`; };
-  let pcs = {}, recent = [], shelf = [], fi = 0;
+  let pcs = {}, recent = [], shelf = [], fi = 0, noInstall = false;
   let view = null; // { pc, root, path, items, i, title }
   const q = (o) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
   const api = (pc, what, o) => `${pc.url}/lib/${what}?${q({ k: pc.key, ...o })}`;
@@ -301,9 +304,11 @@
       if (!ok) { shelf.push({ t: 'off', pc }); continue; }
       for (const rt of roots) shelf.push({ t: 'root', pc, rt });
     }
-    shelf.push({ t: 'files' }, { t: 'apps' });
+    noInstall = !!r.noInstall;
+    if (!r.noFiles) shelf.push({ t: 'files' });
+    shelf.push({ t: 'apps' });
     document.body.classList.add('haslib');
-    $('#shelfH').textContent = recent.length ? 'Continue watching' : list.length ? 'Your PC, files and apps' : 'Files and apps on this TV';
+    $('#shelfH').textContent = recent.length ? 'Continue watching' : list.length ? (r.noFiles ? 'Your PC and apps' : 'Your PC, files and apps') : r.noFiles ? 'Apps on this TV' : 'Files and apps on this TV';
     fi = Math.min(fi, Math.max(0, shelf.length - 1));
     drawShelf();
   }
@@ -450,7 +455,7 @@
     if (!path) view.items = r.roots.map((d) => ({ type: 'drive', name: d.name, path: d.path, usb: d.usb, total: d.total, free: d.free }));
     drawGrid();
     if (!path) return;
-    try { view.items = (await DW.tvFilesList({ path })).items; view.err = ''; } catch (e) { view.err = e.message; }
+    try { view.items = (await DW.tvFilesList({ path })).items.filter((x) => !(noInstall && x.type === 'apk')); view.err = ''; } catch (e) { view.err = e.message; }
     view.loading = false; drawGrid();
   }
   function drawFiles() {

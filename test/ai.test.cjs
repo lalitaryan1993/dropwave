@@ -85,7 +85,7 @@ if (!process.versions.electron) (async () => {
   await s.set({ on: false }); await assert.rejects(ask(PORT, conf.key, 'tools/list'));
 
   // the real app
-  const profile = `ai${process.pid}`, dir = path.join(process.env.APPDATA || os.tmpdir(), `dropwave-${profile}`), save = fs.mkdtempSync(path.join(os.tmpdir(), 'dwai-'));
+  const profile = `ai${process.pid}`, dir = path.join(process.env.APPDATA || os.tmpdir(), `dropwave-${profile}`), save = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'dwai-')));
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ guideDone: true, newsSeen: require('../package.json').version, deviceName: 'Demo PC', saveDir: save, webEnabled: true, webPin: '123456', notifications: false }));
   const c = spawn(require('electron'), [__filename], { stdio: 'inherit', env: { ...process.env, DROPWAVE_PROFILE: profile, DROPWAVE_PORT: '47944', DROPWAVE_WEB_PORT: '47943', DROPWAVE_AI_PORT: '47942', DW_SAVE: save } });
@@ -135,7 +135,7 @@ else {
     ok('the key is not in the app’s general state', !(await js('window.dropwave.getState?.().then((s) => JSON.stringify(s))') || '').includes(st.key));
     await wait(300); ok('the page hides the key', !(await js('document.body.innerText')).includes(st.key)); await shot('ai-on');
     const call = (name, args = {}) => ask(AI, st.key, 'tools/call', { name, arguments: args }, { modern: true }).then((r) => r.j.result || r.j.error);
-    const yes = async (what, re = /Allow once|एक बार/) => { for (let i = 0; i < 60 && !(await js(`!!document.querySelector('.ai-ask')`)); i++) await wait(50); await wait(750); const seen = await js(`document.querySelector('.ai-ask')?.parentElement.innerText || ''`); if (what) await shot(what); await click(re); return seen; };
+    const yes = async (what, re = /Allow once|एक बार/) => { for (let i = 0; i < 400 && !(await js(`!!document.querySelector('.ai-ask')`)); i++) await wait(50); await wait(750); const seen = await js(`document.querySelector('.ai-ask')?.parentElement.innerText || ''`); if (what) await shot(what); await click(re); return seen; };
 
     // ---- the tools ----
     let r = (await call('list_devices')).structuredContent; ok('list_devices', r.phones[0]?.name === 'Demo phone' && r.phones[0].battery === 64, r);

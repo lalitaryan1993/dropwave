@@ -1,6 +1,15 @@
 # DropWave Hub changelog
 
-What each release added. The newest release is in the [README](README.md#-new-in-1173-go-live-second-screen-storage-rescue); every download and its checksums are on the [releases page](https://github.com/lalitaryan1993/dropwave/releases).
+What each release added. The newest release is in the [README](README.md#-new-in-1174-talk-to-dropwave-ai-apps-broken-screen-kit); every download and its checksums are on the [releases page](https://github.com/lalitaryan1993/dropwave/releases).
+
+## 1.17.4: talk to DropWave, AI apps, broken-screen kit
+
+- **Talk to DropWave (beta):** say "DropWave, find my phone" from across the room, in Hindi, Hinglish or English. It runs on the PC without the internet, and it is an extra module: nothing is installed until you press Install, the page says whether your PC is up to it, and one button removes it again.
+- **AI apps:** Claude, Cursor, VS Code and other apps that speak MCP can use DropWave on this PC. Off until you turn it on, and it asks before each action unless you give full permission.
+- **Broken-screen kit (beta):** use a phone whose screen is dead from the PC, and copy its files out.
+- **Home on the PC:** reply to notifications, see what moved between devices, and every PC tool in one card.
+- **Second screen:** scrolls with the mouse wheel and no longer flickers.
+- **DropWave Hub TV:** a page to install it straight on the TV: [dropwave.lalitaryan.com/tv](https://dropwave.lalitaryan.com/tv/).
 
 ## 1.17.3: encrypted live streams
 

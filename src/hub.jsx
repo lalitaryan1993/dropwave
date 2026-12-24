@@ -1,13 +1,13 @@
 // Home: DropWave as a set of everyday tools. A search that filters every tool, four quick actions,
 // the tools in groups (phone on PC, send & share, TV, shop & paperwork, phone as remote, coming
 // next), and on the right the phone at a glance: battery, its latest notifications, the print counter.
-import { useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Gauge, LifeBuoy,
   Search, Bell, Images, MessageSquareText, Contact, LayoutGrid, FolderTree, MonitorSmartphone, AppWindow, Video, Camera, BellRing,
   Send, MessagesSquare, FolderOpen, History, Plus, Tv, Cast, Printer, Store, MousePointer2, Grid2x2Plus, Mic, Power,
   Heart, PartyPopper, FileSignature, Eraser, Megaphone, ListTodo, NotebookPen, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, ShieldCheck, Stethoscope, Sparkles, RotateCw,
-  ReceiptIndianRupee, Star,
+  ReceiptIndianRupee, Star, Bot,
 } from 'lucide-react';
 import { api, timeAgo } from './lib.js';
 import { Avatar } from './components.jsx';
@@ -16,7 +16,7 @@ import { HisabGlance } from './hisab.jsx';
 import { BillsGlance } from './bills.jsx';
 import { KIT_TOOLS, KIT_GROUPS } from './kit/tools.js';
 import { DropAnything, openKit, useFavourites } from './kit.jsx';
-import { PhoneArt, MediaCard, phoneActions } from './home.jsx';
+import { PhoneArt, MediaCard, phoneActions, NotifRow, TimelineCard } from './home.jsx';
 import { ControlsCard, CameraCard, MicCard } from './phonetools.jsx';
 import { RecentCalls } from './phonecalls.jsx';
 
@@ -80,6 +80,8 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
       ] },
       { id: 'pc', name: 'This PC', hue: HUE.pc, tools: [
         { id: 'monitor', name: 'PC monitor', Icon: Gauge, go: 'monitor', keys: 'ram memory cpu network speed internet task manager clean boost fast slow hang close apps widget floating' },
+        { id: 'voice', name: 'Talk to DropWave', Icon: Mic, go: 'voice', keys: 'voice command speak mic hey hands free bolo awaaz alexa assistant' },
+        { id: 'ai', name: 'AI apps', Icon: Bot, go: 'ai', keys: 'mcp claude cursor vs code chatgpt agent assistant connect ai' },
       ] },
       { id: 'kit', name: 'File tools', hue: HUE.kit, tools: KIT_TOOLS.map((t) => ({
         id: `kit-${t.id}`, kit: t.id, name: t.name, Icon: t.Icon, hue: KIT_GROUPS.find((g) => g.id === t.group).hue, run: () => openKit(onGo, t.id), keys: `${t.sub} ${t.keys}`,
@@ -130,20 +132,30 @@ function Group({ g, cols, onOpen }) {
   );
 }
 
-function MonitorCard({ t, hue, onOpen }) {
+// What this PC itself can do. Rows, not tiles: these names alone do not say what you get.
+const PC_SUB = { monitor: 'RAM, network speed and heavy apps, always in sight', voice: 'Say it, and your phone or TV does it', ai: 'Let Claude, Cursor or VS Code use DropWave', check: 'Phone or TV not showing up? Find out why' };
+function PcCard({ tools, hue, onOpen }) {
+  const [voice, setVoice] = useState(null);
+  useEffect(() => { api.voiceState().then(setVoice).catch(() => {}); return api.onVoice(setVoice); }, []);
+  const tag = (id) => (id !== 'voice' || !voice ? null : !voice.pack.asr ? 'Extra module' : voice.on ? 'On' : null);
   return (
-    <button onClick={() => onOpen(t)} className="no-drag flex w-full items-center gap-3.5 rounded-[20px] border border-line bg-raised/70 p-4 text-left transition hover:border-line-strong">
-      <ToolIcon Icon={t.Icon} hue={hue} />
-      <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-semibold">{t.name}</span>
-        <span className="block text-[12px] leading-snug text-muted">RAM, network speed and heavy apps, always in sight</span>
-      </span>
-      <ChevronRight className="h-4 w-4 shrink-0 text-faint" />
-    </button>
+    <section data-pc style={{ '--h': hue }} className="hue-card rounded-[20px] border border-line bg-raised/70 px-2 pb-2 pt-3.5">
+      <h2 className="mb-1 flex items-center gap-2 px-2.5 text-[13px] font-semibold"><span className="h-2 w-2 rounded-[3px]" style={{ background: hue }} />This PC</h2>
+      <div className="grid gap-x-2 gap-y-0.5 [grid-template-columns:repeat(2,minmax(0,1fr))] max-[760px]:[grid-template-columns:minmax(0,1fr)]">{tools.map((t) => (
+        <button key={t.id} onClick={() => onOpen(t)} className="no-drag flex w-full items-center gap-3 rounded-2xl p-2 text-left outline-none transition hover:bg-[var(--line)] focus-visible:bg-[var(--line)]">
+          <ToolIcon Icon={t.Icon} hue={hue} size={40} />
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2 text-[13px] font-semibold"><span className="truncate">{t.name}</span>{tag(t.id) && <span className={`shrink-0 rounded-md px-1.5 py-px text-[10.5px] font-semibold ${tag(t.id) === 'On' ? 'bg-good/15 text-good' : 'bg-[var(--line)] text-muted'}`}>{tag(t.id)}</span>}</span>
+            <span className="block text-[11.5px] leading-snug text-muted">{PC_SUB[t.id]}</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-faint" />
+        </button>
+      ))}</div>
+    </section>
   );
 }
 
-export function Hub({ me, phones, peers, selected, onSelect, onPick, onCall, groups, onOpen, onGo, onConnect, onPalette, printNew, update, toast }) {
+export function Hub({ me, phones, peers, timeline, history, selected, onSelect, onPick, onCall, groups, onOpen, onGo, onConnect, onPalette, printNew, update, toast }) {
   const [q, setQ] = useState('');
   const input = useRef(null);
   const phone = phones[selected] || Object.values(phones)[0] || null;
@@ -245,8 +257,9 @@ export function Hub({ me, phones, peers, selected, onSelect, onPick, onCall, gro
             {[
               [byId.phone, 5, 'col-span-1 row-span-2 max-[760px]:row-span-1'],
               [byId.share, 5, ''],
-              [byId.work, 4, ''],
+              [byId.work, 5, ''],
               [byId.tv, 2, 'col-span-2 max-[760px]:col-span-1'],
+              [byId.pc, 2, 'col-span-2 max-[760px]:col-span-1'],
               [byId.kit, 7, 'col-span-2 max-[760px]:col-span-1'],
             ].map(([g, cols, cls]) => (
               <motion.div key={g.id} className={cls} variants={{ a: { opacity: 0, y: 6 }, b: { opacity: 1, y: 0 } }}>
@@ -259,9 +272,8 @@ export function Hub({ me, phones, peers, selected, onSelect, onPick, onCall, gro
                   <div className="flex h-full flex-col gap-3.5">
                     <div className="flex-1"><Group g={phone ? { ...g, tools: g.tools.filter((t) => !ON_STAGE.includes(t.id)) } : g} cols={phone ? 4 : cols} onOpen={onOpen} /></div>
                     <Group g={byId.remote} cols={4} onOpen={onOpen} />
-                    <MonitorCard t={byId.pc.tools[0]} hue={byId.pc.hue} onOpen={onOpen} />
                   </div>
-                ) : <Group g={g} cols={cols} onOpen={onOpen} />}
+                ) : g.id === 'pc' ? <PcCard tools={[...byId.pc.tools, byId.setup.tools.find((t) => t.id === 'check')]} hue={byId.pc.hue} onOpen={onOpen} /> : <Group g={g} cols={cols} onOpen={onOpen} />}
               </motion.div>
             ))}
             {phone && <motion.div className="min-w-0" variants={{ a: { opacity: 0, y: 6 }, b: { opacity: 1, y: 0 } }}><MicCard phone={phone} /></motion.div>}
@@ -275,7 +287,8 @@ export function Hub({ me, phones, peers, selected, onSelect, onPick, onCall, gro
           {!phone && <ConnectCard onConnect={onConnect} />}
           {phone && <ControlsCard phone={phone} toast={toast} />}
           {phone && <CameraCard phone={phone} toast={toast} />}
-          {phone && <LatestNotifs phone={phone} onAll={() => onGo('phone')} />}
+          {phone && <LatestNotifs phone={phone} onAll={() => onGo('phone')} toast={toast} />}
+          {(history.length > 0 || timeline.length > 0) && <TimelineCard timeline={timeline} history={history} onSeeAll={() => onGo('activity')} max={4} />}
           <GharGlance onOpen={() => onGo('ghar')} toast={toast} />
           <HisabGlance onOpen={() => onGo('hisab')} />
           <BillsGlance onOpen={() => onGo('bills')} />
@@ -366,32 +379,17 @@ function PhoneStage({ phone, phones, onSelect, onPick, onCall, onOpen, toast }) 
   );
 }
 
-function LatestNotifs({ phone, onAll }) {
+function LatestNotifs({ phone, onAll, toast }) {
   const list = (phone.notifs || []).slice(0, 4);
-  const [copied, setCopied] = useState(null);
   return (
-    <section className="rounded-[20px] border border-line bg-raised/70 p-4">
-      <div className="mb-1 flex items-center justify-between">
+    <section data-notifs className="rounded-[20px] border border-line bg-raised/70 p-3">
+      <div className="mb-2 flex items-center justify-between px-1">
         <h3 className="text-[13px] font-semibold">From your phone</h3>
         <button onClick={onAll} className="no-drag text-[11.5px] font-medium text-accent hover:underline">See all</button>
       </div>
-      {list.length === 0 ? (
-        <p className="py-3 text-[12.5px] text-muted">No notifications. You’re all caught up.</p>
-      ) : list.map((n) => (
-        <div key={n.key} className="flex items-center gap-2.5 border-t border-line py-2.5 first-of-type:border-0">
-          <Avatar id={n.pkg || n.app} name={n.app || '?'} size={30} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[12.5px] font-semibold">{n.title || n.app}</div>
-            <div className="truncate text-[11.5px] text-muted">{n.text || timeAgo(n.time)}</div>
-          </div>
-          {n.code && (
-            <button onClick={async () => { await api.writeClipboard(n.code); setCopied(n.key); setTimeout(() => setCopied(null), 1500); }}
-              className="no-drag flex h-7 items-center gap-1 rounded-lg bg-accent/12 px-2 text-[11px] font-semibold text-accent">
-              {copied === n.key ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}{n.code}
-            </button>
-          )}
-        </div>
-      ))}
+      {!list.length ? (
+        <p className="px-1 py-2 text-[12.5px] text-muted">{phone.status?.notifAccess === false ? 'Turn on notification access on the phone' : 'No notifications. You’re all caught up.'}</p>
+      ) : <div className="space-y-2"><AnimatePresence initial={false}>{list.map((n) => <NotifRow key={n.key} phone={phone} n={n} toast={toast} />)}</AnimatePresence></div>}
     </section>
   );
 }

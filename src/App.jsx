@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Gauge,
-  LifeBuoy, Radar as RadarIcon, History, Settings as SettingsIcon, FolderOpen, Plus, Trash2, Sun, Moon, MonitorSmartphone,
+  LifeBuoy, Bot, Mic, Radar as RadarIcon, History, Settings as SettingsIcon, FolderOpen, Plus, Trash2, Sun, Moon, MonitorSmartphone,
   ShieldCheck, X, Pencil, Check, ArrowUpRight, ArrowDownLeft, Inbox, UploadCloud, QrCode, RefreshCw,
   Stethoscope, Loader2, Info, AlertTriangle, Sparkles, RotateCw, MessagesSquare, House, Command, BellRing,
   Send, FolderUp, ClipboardCopy, Phone, Video, MessageSquare, Smartphone, Palette, Download, Images, MessageSquareText, FolderTree,
@@ -19,6 +19,8 @@ import { WhatsNew, hasNews, newsDue } from './news.jsx';
 import { OwnWifiBar } from './ownwifi.jsx';
 import { PageGuard } from './guard.jsx';
 import { MonitorView, MonitorSettings } from './monitor.jsx';
+import { AiView, AiAsk } from './ai.jsx';
+import { VoiceView, VoicePill } from './voice.jsx';
 import { BrokenView } from './broken.jsx';
 import { BillsView } from './bills.jsx';
 import { KitView, openKit } from './kit.jsx';
@@ -280,6 +282,8 @@ export default function App() {
       go('hisab', 'Daily register: milk, maid, newspaper', NotebookPen, 'Mark the days from the phone, print the month’s bill here'),
       go('bills', 'Bills and recharges: reminders', ReceiptIndianRupee, 'Electricity, recharges, rent, EMIs: reminded before the date'),
       go('broken', 'Broken-screen kit: open a phone with a dead screen', LifeBuoy, 'Unlock it from here and copy everything to this PC'),
+      go('voice', 'Talk to DropWave: voice commands', Mic, 'Say “DropWave, find my phone”, without touching anything'),
+      go('ai', 'AI apps: let Claude, Cursor or VS Code use DropWave', Bot, 'Off until you turn it on; asks you before it sends or changes anything'),
       go('monitor', 'PC monitor: RAM, network speed, apps', Gauge, 'A small window on your desktop; close heavy apps from it'),
       go('kit', 'File tools: PDF, photos, ZIP, QR', Wrench, 'Merge and compress PDFs, shrink photos, make QR codes, all offline'),
       ...KIT_TOOLS.map((t) => ({ id: `kit-${t.id}`, title: t.name, hint: t.sub, Icon: t.Icon, group: 'File tools', keywords: t.keys, run: () => openKit(setView, t.id) })),
@@ -372,6 +376,7 @@ export default function App() {
         <span className="font-display text-[14px] font-semibold tracking-tight">DropWave Hub</span>
         <span className="ml-2 rounded-md border border-line px-1.5 py-px text-[10.5px] text-faint">v{state.version}</span>
         <span className="ml-auto" />
+        <VoicePill onOpen={() => setView('voice')} />
         <RemotePill remote={remote} />
         <button onClick={() => setPalette(true)}
           className="no-drag flex h-8 w-[260px] items-center gap-2 rounded-xl border border-line bg-raised/60 px-3 text-[12.5px] text-faint transition hover:border-line-strong hover:text-muted max-[900px]:w-auto">
@@ -435,7 +440,7 @@ export default function App() {
                data-view={view}>
                 <PageGuard name={view}>
                 {view === 'home' && (
-                  <Hub me={state.me} phones={phones} peers={peers} selected={homePhone} onSelect={setHomePhone} onPick={pick} onCall={startCall} groups={groups} onOpen={openTool} onGo={setView}
+                  <Hub me={state.me} phones={phones} peers={peers} timeline={timeline} history={history} selected={homePhone} onSelect={setHomePhone} onPick={pick} onCall={startCall} groups={groups} onOpen={openTool} onGo={setView}
                     onConnect={openConnect} onPalette={() => setPalette(true)} printNew={printNew}
                     update={update.state === 'ready' || update.state === 'downloading' ? update : null} toast={toast} />
                 )}
@@ -459,6 +464,8 @@ export default function App() {
                 {view === 'collect' && <CollectView toast={toast} />}
                 {view === 'broken' && <BrokenView settings={state.settings} update={updateSettings} toast={toast} />}
                 {view === 'monitor' && <MonitorView settings={state.settings} />}
+                {view === 'ai' && <AiView />}
+                {view === 'voice' && <VoiceView language={state.settings.language} onAi={() => setView('ai')} />}
                 {view === 'exam' && <ExamView toast={toast} onConnect={openConnect} phone={phones[homePhone] || Object.values(phones)[0] || null} />}
                 {view === 'ghar' && <GharView toast={toast} />}
                 {view === 'hisab' && <HisabView toast={toast} />}
@@ -477,7 +484,7 @@ export default function App() {
                 )}
                 {view === 'chats' && <ChatsView peers={peers} list={chatList} selected={chatPeer} onSelect={setChatPeer} />}
                 {view === 'activity' && <TransfersView activeList={activeList} history={history} onClear={async () => setHistory(await api.clearHistory())} onSend={() => setView('nearby')} />}
-                {view === 'settings' && <Settings peers={peers} state={state} update={updateSettings} chooseDir={async () => setState(await api.chooseSaveDir())} checkSignal={checkSignal} appUpdate={update} setAppUpdate={setUpdate} onNews={() => setNews(true)} onGuide={() => setGuide(true)} />}
+                {view === 'settings' && <Settings onAi={() => setView('ai')} peers={peers} state={state} update={updateSettings} chooseDir={async () => setState(await api.chooseSaveDir())} checkSignal={checkSignal} appUpdate={update} setAppUpdate={setUpdate} onNews={() => setNews(true)} onGuide={() => setGuide(true)} />}
                 </PageGuard>
               </motion.div>
             </AnimatePresence>
@@ -496,6 +503,7 @@ export default function App() {
             onPhone={() => setShowPhone(true)}
           />
         )}
+        <AiAsk key="ai-ask" />
         {asks[0] && !pending[0] && <RemoteAskModal key={`ask-${asks[0].id}`} ask={asks[0]} />}
         {palette && <CommandPalette key="palette" commands={commands} onClose={() => setPalette(false)} />}
         {!pending[0] && !toSend && !(guide ?? !state.settings.guideDone) && (news || newsDue(state.version, state.settings.newsSeen)) && <WhatsNew key="news" version={state.version} onClose={() => { setNews(false); updateSettings({ newsSeen: state.version }); }} />}
@@ -510,7 +518,7 @@ export default function App() {
   );
 }
 
-const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'monitor', 'broken', 'kit'];
+const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'monitor', 'ai', 'voice', 'broken', 'kit'];
 
 function RailButton({ on, label, badge, onClick, children }) {
   return (
@@ -772,7 +780,7 @@ function UpdatesCard({ version, appUpdate, setAppUpdate }) {
   );
 }
 
-function Settings({ peers = [], state, update, chooseDir, checkSignal, appUpdate, setAppUpdate, onGuide, onNews }) {
+function Settings({ peers = [], state, update, chooseDir, checkSignal, appUpdate, setAppUpdate, onGuide, onNews, onAi }) {
   const s = state.settings;
   const [name, setName] = useState(s.deviceName);
   const [editing, setEditing] = useState(false);
@@ -935,6 +943,9 @@ function Settings({ peers = [], state, update, chooseDir, checkSignal, appUpdate
           </Row>}
           <Row label="Show the guide" hint="What DropWave can do, in a minute">
             <Button variant="soft" onClick={onGuide}><BookOpen className="h-4 w-4" /> Open</Button>
+          </Row>
+          <Row label="AI apps" hint="Let Claude, Cursor or VS Code on this PC use DropWave">
+            <Button variant="soft" onClick={onAi}><Bot className="h-4 w-4" /> Open</Button>
           </Row>
           <Row label="Developer" hint="Lalit Aryan makes DropWave Hub">
             <Button variant="soft" onClick={() => api.openLink('https://lalitaryan.com/')}><ExternalLink className="h-4 w-4" /> lalitaryan.com</Button>

@@ -48,6 +48,7 @@ function myAddressFor(tvHost) {
 }
 
 function setupTvLib({ app, settings, saveSettings, tvs, push, nativeImage }) {
+  let play = async () => ({ error: 'Not ready yet' });
   const conf = () => {
     const s = settings().tvLib || {};
     return { roots: Array.isArray(s.roots) ? s.roots : defaultRoots(app), tvs: s.tvs && typeof s.tvs === 'object' ? s.tvs : {}, one: s.one && typeof s.one === 'object' ? s.one : {} };
@@ -224,6 +225,7 @@ function setupTvLib({ app, settings, saveSettings, tvs, push, nativeImage }) {
     });
     // "Play on TV": a video or song from this PC, played by DropWave TV's own player.
     ipcMain.handle('tvlib:play', (_e, host, port, file) => playFile(host, port, file));
+    play = playFile;
     async function playFile(host, port, file) {
       const t = tvs().list().find((x) => x.host === host) || { host, port };
       const name = Object.keys(conf().tvs).find((n) => n === t.name);
@@ -243,7 +245,7 @@ function setupTvLib({ app, settings, saveSettings, tvs, push, nativeImage }) {
     }
   }
 
-  return { start, register, state, announce, PORT };
+  return { start, register, state, announce, PORT, play: (...a) => play(...a) };
 }
 
 module.exports = { setupTvLib, PORT };

@@ -14,7 +14,7 @@
 
 **Windows, one command:** `winget install dropwave`
 
-[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-v1.17.3-6d5dfc?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
+[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-v1.17.4-6d5dfc?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
 &nbsp;
 [![Get the Android app](https://img.shields.io/badge/Android%20app-APK-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
 &nbsp;
@@ -44,17 +44,17 @@
 ## 🚀 Install in 2 minutes
 
 ### 💻 On the Windows PC
-1. **Easiest:** get DropWave Hub from the [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct). No install warning, and the Store keeps it updated.<br />Or in Terminal / PowerShell: `winget install dropwave` (installs the Store version).<br />Or open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.17.3.exe`**.
+1. **Easiest:** get DropWave Hub from the [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct). No install warning, and the Store keeps it updated.<br />Or in Terminal / PowerShell: `winget install dropwave` (installs the Store version).<br />Or open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.17.4.exe`**.
 2. With the installer, Windows may show a blue box, **“Windows protected your PC”**: click **More info → Run anyway**. *([Why?](#trust))* The Store version never shows it.
 3. Click **Next → Install**. DropWave Hub opens and shows a QR code. It updates itself from then on.
 
 ### 📱 On the Android phone (Android 10+)
-1. On the phone, open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Android-1.17.3.apk`**. (Or send it from the PC with DropWave Hub.)
+1. On the phone, open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Android-1.17.4.apk`**. (Or send it from the PC with DropWave Hub.)
 2. Open the file. Android asks to **allow installs from this source** (Chrome / Files): turn it on, go back, tap **Install**.
 3. If **Play Protect** says it doesn't know the app: **More details → Install anyway**. *([Why?](#trust))*
 4. Open DropWave Hub. It finds your PC on the Wi-Fi by itself; enter the PIN shown on the PC once. Then, in **Privacy**, turn on only what you want to share.
 
-> 📺 **Android TV / Google TV (Android 9+):** install **`DropWave-TV-1.17.3.apk`** on the TV (for example with the Downloader app or from a USB stick). It opens as DropWave Hub TV and waits for a PC or phone screen.
+> 📺 **Android TV / Google TV (Android 9+):** on the TV, open **[dropwave.lalitaryan.com/tv](https://dropwave.lalitaryan.com/tv/)** in the free *Downloader* app and press **Download**. Or copy **`DropWave-TV-1.17.4.apk`** to a USB stick. It opens as DropWave Hub TV.
 
 > Phone and PC on the **same Wi-Fi**, no internet needed. **No router?** On the PC choose *Connect a phone › No Wi-Fi here*: the PC makes its own Wi-Fi. **More PCs?** Install on each, they find each other. **iPhones and smart TVs** need nothing: click **Phone or TV** on the PC and scan the QR code.
 
@@ -76,24 +76,24 @@ The warnings are about **where the app comes from, not about what it does**:
 - 🏠 **No server, no account, no tracking.** DropWave Hub only talks to your own devices on your Wi-Fi. It has no analytics and no ads. (Internet is used only for: update checks on GitHub, the TV remote's voice search (the phone's Google speech service), and, if you use phone apps over a USB cable, a one-time download of Google's official adb tool.)
 - 🔐 **Encrypted, and you're asked first.** A PIN to pair, *Accept* before every file, phones ask before they send, TLS 1.3 with pinned certificates, X25519 + AES-256-GCM between PCs.
 - 🎚️ **Nothing is shared until you switch it on.** Every permission on the phone has its own switch in *Privacy*, and you can turn everything off in one tap. Banking and UPI apps are never shown on the PC.
-- ✅ **Check your download is the real one.** Each release lists SHA-256 checksums (`SHA256SUMS.txt`). On Windows: `certutil -hashfile DropWave-Setup-1.17.3.exe SHA256`. Every DropWave Hub APK is signed with the same key, SHA-256 fingerprint:<br />`c4:86:10:41:ec:a6:7c:dd:b8:a1:21:93:8e:bf:a5:7b:7e:bd:86:b9:b7:4c:51:64:72:30:73:6f:82:dc:87:c2`<br /><sub>Android itself refuses an update signed with a different key, so a tampered APK can't replace yours.</sub>
+- ✅ **Check your download is the real one.** Each release lists SHA-256 checksums (`SHA256SUMS.txt`). On Windows: `certutil -hashfile DropWave-Setup-1.17.4.exe SHA256`. Every DropWave Hub APK is signed with the same key, SHA-256 fingerprint:<br />`c4:86:10:41:ec:a6:7c:dd:b8:a1:21:93:8e:bf:a5:7b:7e:bd:86:b9:b7:4c:51:64:72:30:73:6f:82:dc:87:c2`<br /><sub>Android itself refuses an update signed with a different key, so a tampered APK can't replace yours.</sub>
 
 </details>
 
-## 🆕 New in 1.17.3: go live, second screen, storage rescue
+## 🆕 New in 1.17.4: talk to DropWave, AI apps, broken-screen kit
 
 <table>
 <tr>
-<td width="50%" valign="top"><b>🔴 Go live from the phone (beta)</b><br />Stream the camera, or the game on the screen, to YouTube, Twitch and others at the same time. Scenes, a health check and a small stop button over the game. This one needs the internet.</td>
-<td width="50%" valign="top"><b>🖥️ The phone as a second screen</b><br />Open the phone's apps in a window on the PC, with mouse and keyboard, while the phone itself stays free.</td>
+<td width="50%" valign="top"><b>🎙️ Talk to DropWave (beta)</b><br />“DropWave, find my phone.” Hands free, in Hindi, Hinglish or English, on the PC itself and without the internet. An extra module: install it only if you want it.</td>
+<td width="50%" valign="top"><b>🤖 AI apps</b><br />Claude, Cursor, VS Code and other MCP apps can ring the phone, send files or play on the TV through DropWave. Off until you turn it on.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><b>💾 Storage rescue</b><br />See what fills the phone. Big photos and videos are copied to the PC and every copy is checked; only then are you asked to free the space.</td>
-<td width="50%" valign="top"><b>✨ A new glass look</b><br />On the phone and the PC, with the tools you use most first. Send to another phone is right on Home, and so are the phone’s controls, music and calls on the PC.</td>
+<td width="50%" valign="top"><b>🛟 Broken-screen kit (beta)</b><br />A phone with a dead screen, used from the PC with a mouse, and its files copied out.</td>
+<td width="50%" valign="top"><b>🏠 More on Home</b><br />Reply to notifications, see what moved between your devices, and find every PC tool in one card.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><b>📺 More on the TV</b><br />DropWave Hub TV plays movies (MKV, HEVC, subtitles, resume), opens the folders you share from the PC, and manages files, USB drives and apps.</td>
-<td width="50%" valign="top"><b>🎛️ One remote, more TVs (beta)</b><br />The phone’s TV remote now finds Samsung, LG and Roku TVs too, next to Android TV and Google TV.</td>
+<td width="50%" valign="top"><b>📺 Install it on the TV</b><br />Open <a href="https://dropwave.lalitaryan.com/tv/">dropwave.lalitaryan.com/tv</a> on the TV: movies, PC library, files and apps on Android TV and Google TV.</td>
+<td width="50%" valign="top"><b>🖥️ Second screen</b><br />The phone’s apps on the PC now scroll with the mouse wheel and no longer flicker.</td>
 </tr>
 </table>
 
@@ -491,4 +491,4 @@ Ideas and bug reports are welcome: [open an issue](https://github.com/lalitaryan
 
 ## License
 
-[MIT](LICENSE) © [Lalit Aryan](https://lalitaryan.com). App icon and installer artwork were generated with ChatGPT. The app font is Plus Jakarta Sans (SIL Open Font License).
+[MIT](LICENSE) © [Lalit Aryan](https://lalitaryan.com). App icon and installer artwork were generated with ChatGPT. The app font is Plus Jakarta Sans (SIL Open Font License). Voice: [Silero VAD](https://github.com/snakers4/silero-vad) (MIT) and [ONNX Runtime](https://onnxruntime.ai) (MIT) come with the PC app; the optional module downloads [Whisper Hindi2Hinglish Swift](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Swift) (Apache 2.0) and [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (OpenRAIL).

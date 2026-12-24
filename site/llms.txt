@@ -53,6 +53,7 @@ Devices talk only to each other on the local network. PIN pairing, Accept before
 - बिना इंटरनेट फ़ोन से लैपटॉप में फ़ाइल कैसे भेजें (Hindi): https://dropwave.lalitaryan.com/bina-internet-file-bheje/
 - Free Phone Link alternative for any Android, with an honest comparison: https://dropwave.lalitaryan.com/phone-link-alternative/
 - ShareIt and Xender alternative without ads (phone to phone offline): https://dropwave.lalitaryan.com/shareit-alternative/
+- Install DropWave Hub TV on Android TV or Google TV: https://dropwave.lalitaryan.com/tv/
 
 ## Links
 

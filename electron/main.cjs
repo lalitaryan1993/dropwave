@@ -28,6 +28,9 @@ const { setupHisab } = require('./hisab.cjs');
 const { setupBills } = require('./bills.cjs');
 const { setupKit } = require('./kit.cjs');
 const { Flow } = require('./flow.cjs');
+const { setupAi } = require('./ai.cjs');
+const { setupVoice } = require('./voice.cjs');
+const { createOrb } = require('./orb.cjs');
 const clip = require('./clip.cjs');
 const received = require('./received.cjs');
 // dwfile:// serves received files to the built-in viewer; must be registered before 'ready'.
@@ -143,6 +146,7 @@ function defaultSettings() {
 
 function newPin() { return String(crypto.randomInt(0, 1000000)).padStart(6, '0'); }
 
+let sendToDevice = null; // send files to a peer (set in registerIpc; the AI apps use it too)
 const allPeers = () => [...(engine ? engine.peerList() : []), ...(web ? web.clientList() : [])];
 
 function webInfo() {
@@ -195,7 +199,7 @@ function setupMonitor() {
 
 const publicState = () => ({
   // Never hand the private identity key (or the key store) to the UI.
-  settings: (({ identityKey: _k, knownKeys: _kk, ownWifi: _w, ...rest }) => ({ ...rest, monitor: cleanMonitor(rest.monitor) }))(settings),
+  settings: (({ identityKey: _k, knownKeys: _kk, ownWifi: _w, ai: _ai, ...rest }) => ({ ...rest, monitor: cleanMonitor(rest.monitor) }))(settings),
   me: {
     id: settings.deviceId, name: settings.deviceName, ips: localIPv4s().map((i) => i.address), port: engine?.port,
     platform: process.platform, fingerprint: engine?.fingerprint, mica: canMica(),
@@ -589,6 +593,62 @@ function showWindow() {
   win.focus();
 }
 
+// "AI apps": an AI program on this PC may use DropWave (ai.cjs has the tools, mcp.cjs the server). Off by default.
+let ai = null;
+function setupAiApps() {
+  const mine = (e) => { if (!win || e.sender !== win.webContents) throw new Error('Not allowed'); };
+  const peer = (d) => { const p = allPeers().find((x) => x.id === d.id); if (!p) throw new Error('That device is no longer online'); return p; };
+  ai = setupAi({
+    version: app.getVersion(), port: Number(process.env.DROPWAVE_AI_PORT) || undefined, dataDir: app.getPath('userData'),
+    settings: () => settings, saveSettings: (patch) => { Object.assign(settings, patch); save('settings.json', settings); },
+    push, peers: allPeers, phones: () => phoneHub, tvs: () => ghar.tvs, family: () => ghar, bills: () => bills,
+    received: () => received.listReceived(history.items),
+    sendFiles: (d, paths) => sendToDevice(peer(d), paths),
+    sendText: async (d, text) => { const p = peer(d); if (!p.web) return engine.sendText(p, text); if (!web?.sendText(p.id, text)) throw new Error('That device is no longer connected'); return undefined; },
+    playOnTv: async (t, file) => { const r = await tvlib.play(t.host, t.port, file); if (r.error) throw new Error(r.error); },
+    // The question waits under a minute, so it must be seen: the window comes up without taking the keyboard.
+    attention: (a) => { notify('An AI app is asking', `${a.client}: ${a.title}`); if (!win) createWindow(); else if (!win.isVisible()) win.showInactive(); win?.flashFrame(true); },
+  });
+  // Apps that start a program (Claude Desktop) run this small file. It stays at one place while DropWave's own folder can
+  // change with an update (the Store copy's does), so what the user pasted keeps working.
+  const starter = path.join(PROFILE ? app.getPath('userData') : path.join(os.homedir(), '.dropwave'), 'ai-bridge.cmd');
+  const writeStarter = () => { try {
+    fs.mkdirSync(path.dirname(starter), { recursive: true });
+    fs.writeFileSync(starter, `@echo off\r\nchcp 65001 >nul\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${process.execPath}" "${path.join(__dirname, 'mcp-bridge.cjs')}"\r\n`);
+  } catch (e) { console.error('[ai] starter', e.message); } };
+  const full = (s) => ({ ...s, starter });
+  ipcMain.handle('ai:state', (e) => { mine(e); return full(ai.state()); });
+  ipcMain.handle('ai:set', async (e, p) => { mine(e); if (p?.on) writeStarter(); await ai.server.set({ on: p?.on, personal: p?.personal, full: p?.full, newKey: p?.newKey === true }); return full(ai.state()); });
+  ipcMain.handle('ai:answer', (e, id, v) => { mine(e); ai.server.respond(String(id), v); });
+  if (settings.ai?.on) writeStarter();
+  ai.start();
+}
+
+// "Talk to DropWave": spoken commands, heard on this PC (voice.cjs). Off by default.
+let talk = null, orb = null;
+function setupTalk() {
+  const mine = (e) => { if (!win || e.sender !== win.webContents) throw new Error('Not allowed'); };
+  orb = createOrb({
+    get: () => settings.voice || {}, set: (p) => { settings.voice = { ...settings.voice, ...p }; save('settings.json', settings); },
+    voice: () => talk, dark: appDark, language: () => settings.language || 'en', open: () => { showWindow(); push('open-view', 'voice'); },
+  });
+  talk = setupVoice({
+    worker: () => require('electron').utilityProcess.fork(path.join(__dirname, 'voice-worker.cjs'), [], { serviceName: 'DropWave voice' }), ear: (m) => orb.ear(m),
+    dataDir: app.getPath('userData'), downloads: () => app.getPath('downloads'),
+    settings: () => settings, saveSettings: (patch) => { Object.assign(settings, patch); save('settings.json', settings); },
+    push: (c, v) => { push(c, v); if (c === 'voice') orb.state(v); if (c === 'voice') tray?.setToolTip(v.on && v.status !== 'off' ? 'DropWave Hub: listening for “DropWave”' : 'DropWave Hub'); },
+    ai: () => ai, phones: () => phoneHub, family: () => ghar, bills: () => bills,
+  });
+  ipcMain.handle('voice:state', (e) => { mine(e); return talk.state(); });
+  ipcMain.handle('voice:set', (e, p) => { mine(e); return talk.set(p); });
+  ipcMain.handle('voice:press', (e) => { mine(e); talk.press(); });
+  ipcMain.handle('voice:get', (e, what) => { mine(e); talk.get(what); });
+  ipcMain.handle('voice:remove', (e) => { mine(e); talk.remove(); });
+  ipcMain.handle('voice:cancel', (e) => { mine(e); talk.cancel(); });
+  ipcMain.handle('voice:help', (e, what) => { mine(e); shell.openExternal(what === 'mic' ? 'ms-settings:sound' : 'ms-settings:privacy-microphone'); });
+  talk.start();
+}
+
 function applyTheme() {
   nativeTheme.themeSource = settings.theme;
   if (win) {
@@ -935,7 +995,7 @@ function registerIpc() {
     if ('webEnabled' in patch) { if (settings.webEnabled) await startWeb(); else await stopWeb(); }
     if ('usb' in patch) { if (settings.usb) usb.start(); else await usb.stop(); }
     save('settings.json', settings);
-    if ('language' in patch || 'theme' in patch) monitor?.refresh();
+    if ('language' in patch || 'theme' in patch) { monitor?.refresh(); orb?.look(); }
     push('state', publicState());
     return publicState();
   });
@@ -974,7 +1034,7 @@ function registerIpc() {
   };
 
   // Computers get a direct TCP transfer; phones/TVs get download links in their browser.
-  const sendTo = async (peer, paths) => {
+  const sendTo = sendToDevice = async (peer, paths) => {
     const id = await sendToRaw(peer, paths);
     if (id) resend.set(id, { peerId: peer.id, paths: [...paths] });
     return id;
@@ -1562,7 +1622,7 @@ app.whenReady().then(async () => {
   try { vault = JSON.parse(fs.readFileSync(dataFile('vault.json'), 'utf8')); } catch { vault = []; }
   vault = (Array.isArray(vault) ? vault : Object.values(vault)).filter((x) => x && x.peer?.id && Date.now() - x.at < VAULT_KEEP);
   nativeTheme.themeSource = settings.theme;
-  nativeTheme.on('updated', () => { applyTheme(); monitor?.refresh(); push('state', publicState()); });
+  nativeTheme.on('updated', () => { applyTheme(); monitor?.refresh(); orb?.look(); push('state', publicState()); });
 
   if (!settings.webPin) { settings.webPin = newPin(); save('settings.json', settings); }
   phoneHub = new PhoneHub({
@@ -1616,6 +1676,8 @@ app.whenReady().then(async () => {
   hisab.register();
   bills = setupBills({ web: () => web, push, notify, settings: () => settings, load, save, onOpen: () => push('open-view', 'bills') });
   bills.register();
+  setupAiApps();
+  setupTalk();
   setupKit({ app }).register(); // File tools: save / read / temp for the tools that run in the page
   registerIpc();
   await startEngine();
@@ -1636,7 +1698,7 @@ app.whenReady().then(async () => {
   monitor.begin();
 });
 
-app.on('before-quit', () => { quitting = true; screen2.stop(); ownWifi.stop(); monitor?.stop(); vcamStop(); controlOn = false; remoteInput.stop(); phoneHub?.stop(); usb?.stop(); ghar?.stop(); });
+app.on('before-quit', () => { quitting = true; ai?.stop(); talk?.stop(); orb?.stop(); screen2.stop(); ownWifi.stop(); monitor?.stop(); vcamStop(); controlOn = false; remoteInput.stop(); phoneHub?.stop(); usb?.stop(); ghar?.stop(); });
 app.on('will-quit', (e) => {
   if (engine || web) {
     e.preventDefault();

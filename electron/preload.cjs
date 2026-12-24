@@ -78,6 +78,22 @@ contextBridge.exposeInMainWorld('dropwave', {
   onScreenState: on('screen-state'),
   onScreenInfo: on('screen-info'),
   onScreenFull: on('screen-full'),
+  // AI apps
+  aiState: () => ipcRenderer.invoke('ai:state'),
+  aiSet: (p) => ipcRenderer.invoke('ai:set', p),
+  aiAnswer: (id, v) => ipcRenderer.invoke('ai:answer', id, v),
+  onAi: on('ai'),
+  onAiAsk: on('ai-ask'),
+  // Talk to DropWave
+  voiceState: () => ipcRenderer.invoke('voice:state'),
+  voiceSet: (p) => ipcRenderer.invoke('voice:set', p),
+  voicePress: () => ipcRenderer.invoke('voice:press'),
+  voiceGet: (what) => ipcRenderer.invoke('voice:get', what),
+  voiceRemove: () => ipcRenderer.invoke('voice:remove'),
+  voiceCancel: () => ipcRenderer.invoke('voice:cancel'),
+  voiceHelp: (what) => ipcRenderer.invoke('voice:help', what),
+  onVoice: on('voice'),
+  onVoiceLevel: on('voice-level'),
   // broken-screen kit
   brokenStatus: () => ipcRenderer.invoke('broken:status'),
   brokenLock: () => ipcRenderer.invoke('broken:lock'),

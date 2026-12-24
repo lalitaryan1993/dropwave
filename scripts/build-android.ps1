@@ -20,4 +20,6 @@ Write-Host "Building the TV APK (-PtvBuild, Android 9)..."
 cmd /c ".\gradlew.bat assembleFullRelease -PtvBuild --no-daemon --console=plain 2>&1" | Select-Object -Last 12
 if ($LASTEXITCODE) { throw 'Gradle build failed' }
 Copy-Item $out "$root\release\DropWave-TV-$ver.apk" -Force
+# The same file under a name that never changes: dropwave.lalitaryan.com/tv links to it. Upload both.
+Copy-Item $out "$root\release\DropWave-TV.apk" -Force
 Write-Host "TV APK: $((Get-Item "$root\release\DropWave-TV-$ver.apk").Length) bytes"

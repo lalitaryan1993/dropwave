@@ -10,9 +10,11 @@ Everything DropWave shows or moves (files, notifications, SMS, call details, con
 
 ## When DropWave goes on the internet
 
-Only in these cases. Only the first one sends anything of yours, and only when you start it:
+Only in these cases. Only the first two send anything of yours, and only when you turn them on:
 
 - **Go live** (Android app): when you start a live stream, the camera or screen picture and the sound go from your phone straight to the services you chose (for example YouTube, Twitch, Facebook or an address you typed), and their privacy policies apply. If you show Twitch chat, the app connects to Twitch to read it. The stream keys you enter are stored on your phone and sent only to the service they belong to. Nothing goes through the developer.
+- **AI apps, and "Claude helps it understand"** (Windows app, both off until you turn them on): an AI app you connect yourself, such as Claude or Cursor, gets what it asks DropWave for (for example the names of your devices or received files), and with that switch on, the written words of a voice command that DropWave could not understand go to Claude through the Claude app on your PC. That AI company's privacy policy applies. Sound is never sent.
+- **Talk to DropWave** (Windows app, an optional module): when you install it, its speech files are downloaded once from Hugging Face. After that your voice is understood on the PC itself; sound is not saved or sent.
 - **Updates** (Windows app downloaded from GitHub): it checks GitHub Releases for a newer version. The Microsoft Store version is updated by the Store instead.
 - **USB connection**: the first time you use it, the PC app downloads Google's free Android platform tools from `dl.google.com`.
 - **Google parts of the Android app**:

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' blob:; worker-src blob:">
+<title>DropWave voice button</title>
+<style>
+  :root { --a: #6d5dfc; --b: #19b5d8; --ink: #14162b; --soft: #5b6078; --card: rgba(252, 252, 255, .96); --edge: rgba(30, 32, 70, .12); --out: cubic-bezier(.16, 1, .3, 1); }
+  .dark { --ink: #f3f4ff; --soft: #a9aecb; --card: rgba(24, 26, 46, .96); --edge: rgba(255, 255, 255, .13); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: transparent; font: 14px/1.35 "Segoe UI Variable Text", "Segoe UI", "Nirmala UI", sans-serif; user-select: none; -webkit-user-select: none; }
+  #all { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; } #all.in { opacity: 1; }
+
+  /* the button */
+  #orb { position: absolute; right: 0; top: 50%; width: 96px; height: 96px; margin-top: -48px; border: 0; padding: 0; background: none; cursor: pointer; outline: none; }
+  .left #orb { right: auto; left: 0; }
+  #ball { position: absolute; inset: 20px; border-radius: 50%; overflow: hidden; background: linear-gradient(140deg, var(--a), var(--b)); box-shadow: 0 6px 16px -4px rgba(40, 32, 130, .5), inset 0 0 0 1px rgba(255, 255, 255, .22); transition: transform .45s var(--out), filter .3s; }
+  #ball canvas { position: absolute; inset: 0; width: 56px; height: 56px; }
+  #ball::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(75% 55% at 50% 4%, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0)); }
+  #orb:hover #ball { transform: scale(1.07); } #orb:active #ball { transform: scale(.94); transition-duration: .12s; }
+  .hot #ball { transform: scale(1.1); }
+  .drag #ball { transform: scale(1.12); }
+  .bad #ball { filter: saturate(.35) brightness(.85); }
+  /* the ring: time left to speak, or work going on */
+  #ring { position: absolute; inset: 9px; width: 78px; height: 78px; transform: rotate(-90deg); opacity: 0; transition: opacity .25s; }
+  #ring circle { fill: none; stroke: url(#g); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 226; stroke-dashoffset: 0; }
+  .armed #ring { opacity: 1; } .armed #ring circle { animation: left var(--ms, 7000ms) linear forwards; }
+  .busy #ring { opacity: 1; animation: spin 1.1s linear infinite; } .busy #ring circle { stroke-dashoffset: 158; }
+  @keyframes left { to { stroke-dashoffset: 226; } } @keyframes spin { to { transform: rotate(270deg); } }
+  /* "I heard you" */
+  .wave { position: absolute; inset: 20px; border-radius: 50%; border: 2px solid var(--b); opacity: 0; }
+  .ping .wave { animation: ping .9s var(--out); } .ping .wave + .wave { animation-delay: .14s; border-color: var(--a); }
+  @keyframes ping { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.62); } }
+  .no #ball { animation: no .42s; } @keyframes no { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
+  /* the card beside it */
+  #card { position: absolute; top: 50%; right: 92px; max-width: 322px; min-width: 128px; padding: 11px 16px 12px; border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--edge), 0 10px 26px -10px rgba(16, 14, 60, .45); transform: translate(18px, -50%) scale(.92); transform-origin: 100% 50%; opacity: 0; visibility: hidden; transition: transform .38s var(--out), opacity .18s, visibility 0s .2s; }
+  .left #card { right: auto; left: 92px; transform: translate(-18px, -50%) scale(.92); transform-origin: 0 50%; }
+  .open #card { opacity: 1; visibility: visible; transform: translate(0, -50%) scale(1); transition: transform .42s var(--out), opacity .2s, visibility 0s; }
+  #small { font-size: 12.5px; color: var(--soft); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; } #small:empty { display: none; }
+  #big { font-size: 15.5px; font-weight: 600; letter-spacing: -.005em; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  #big.long { font-size: 13.5px; font-weight: 500; }
+  .swap #big, .swap #small { animation: up .34s var(--out); } @keyframes up { from { opacity: 0; transform: translateY(7px); } }
+  @media (prefers-reduced-motion: reduce) { .wave, .no #ball, .swap #big, .swap #small { animation: none !important; } #ball, #card { transition: opacity .15s; } }
+</style></head>
+<body><div id="all">
+  <div id="card" role="status" aria-live="polite"><div id="small"></div><div id="big"></div></div>
+  <button id="orb" aria-label="Talk to DropWave"><span class="wave"></span><span class="wave"></span>
+    <svg id="ring" viewBox="0 0 78 78" aria-hidden="true"><defs><linearGradient id="g"><stop stop-color="#8b7dff"/><stop offset="1" stop-color="#2cc8ea"/></linearGradient></defs><circle cx="39" cy="39" r="36"/></svg>
+    <span id="ball"><canvas width="112" height="112"></canvas></span></button>
+</div>
+<script>
+const $ = (id) => document.getElementById(id), all = $('all'), orb = $('orb'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+const T = { en: { hint: ['', 'Press, or say “DropWave”'], press: ['Press to talk', 'Then say what you want'], armed: ['Listening', 'Say what you want'], working: ['', 'On it'], thinking: ['', 'Claude is thinking'], starting: ['', 'Getting ready'], mic: ['', 'No microphone can be used'], denied: ['', 'Windows does not let DropWave use the microphone'], download: ['', 'The download stopped'], start: ['', 'The listener did not start'] },
+  hi: { hint: ['', 'दबाएँ, या “ड्रॉपवेव” बोलें'], press: ['बोलने के लिए दबाएँ', 'फिर अपना काम बोलें'], armed: ['सुन रहा है', 'अपना काम बोलें'], working: ['', 'कर रहा हूँ'], thinking: ['', 'Claude सोच रहा है'], starting: ['', 'तैयार हो रहा है'], mic: ['', 'कोई माइक नहीं मिला'], denied: ['', 'Windows माइक इस्तेमाल नहीं करने दे रहा'], download: ['', 'डाउनलोड रुक गया'], start: ['', 'सुनने वाला हिस्सा चालू नहीं हुआ'] } };
+let t = T.en, s = { status: 'starting' }, over = false, linger = 0, seen = '', shown = '', closeTimer = 0;
+
+// ---------- the wave inside ----------
+const cv = document.querySelector('canvas'), g = cv.getContext('2d');
+let amp = .16, goal = .16, speed = .6, level = 0, phase = 0, raf = 0, was = 0;
+const ACTIVE = ['armed', 'asking', 'working', 'thinking', 'speaking', 'starting'];
+function draw(now) {
+  const dt = Math.min(.05, (now - was) / 1000 || .016); was = now;
+  const st = s.status;
+  if (st === 'armed' || (s.voice && st === 'listening')) { goal = .16 + level * .84; speed = 1.5 + level * 2; level *= .93; }
+  else if (st === 'speaking') { goal = .42 + .3 * Math.abs(Math.sin(now / 170) * Math.sin(now / 410)); speed = 2.2; }
+  else if (st === 'working' || st === 'thinking' || st === 'starting') { goal = .26 + .1 * Math.sin(now / 300); speed = 1.5; }
+  else { goal = .16; speed = .6; }
+  amp += (goal - amp) * Math.min(1, dt * 11); phase += dt * speed * 3;
+  g.clearRect(0, 0, 112, 112);
+  for (const [k, a, w, o] of [[1, .55, 4, .38], [1.35, -.8, 4, .55], [1.1, 1, 6.5, 1]]) {
+    g.beginPath(); g.lineWidth = w; g.lineCap = 'round'; g.strokeStyle = `rgba(255,255,255,${o})`;
+    for (let x = 16; x <= 96; x += 2) { const u = (x - 56) / 40, y = 57 + Math.sin(u * 4.4 * k + phase * (a < 0 ? -1 : 1) + k) * 36 * amp * a * (1 - u * u) ** 1.5; x === 16 ? g.moveTo(x, y) : g.lineTo(x, y); }
+    g.stroke();
+  }
+  // At rest nothing moves, so it costs nothing; it comes alive when it is called or pointed at.
+  raf = !calm.matches && (ACTIVE.includes(st) || s.voice || over || linger > Date.now() || Math.abs(goal - amp) > .004) ? requestAnimationFrame(draw) : 0;
+}
+const wake = () => { if (!raf) { was = performance.now(); raf = requestAnimationFrame(draw); } };
+
+// ---------- what the card says ----------
+function card() {
+  const st = s.status, row = s.row, answer = row && row.reply && (st === 'speaking' || linger > Date.now());
+  if (s.error && t[s.error]) return over ? t[s.error] : null;
+  if (st === 'armed' || st === 'asking' || st === 'thinking') return t[st];
+  if (answer) return [row.said, row.reply];
+  if (st === 'working') return [row ? row.said : '', t.working[1]];
+  if (st === 'starting') return over ? t.starting : null;
+  return over ? (s.wake === false ? t.press : t.hint) : null;
+}
+function paint() {
+  const c = card(), key = c ? c.join('|') : '';
+  clearTimeout(closeTimer);
+  if (c) {
+    if (key !== shown) { $('small').textContent = c[0]; $('big').textContent = c[1]; $('big').className = c[1].length > 70 ? 'long' : ''; all.classList.remove('swap'); void all.offsetWidth; all.classList.add('swap'); shown = key; }
+    window.bridge.wide(true); all.classList.add('open');
+  } else { all.classList.remove('open'); shown = ''; closeTimer = setTimeout(() => window.bridge.wide(false), 260); }
+  wake();
+}
+const once = (c, ms) => { all.classList.remove(c); void all.offsetWidth; all.classList.add(c); setTimeout(() => all.classList.remove(c), ms); };
+function set(n) {
+  const old = s.status; s = n;
+  for (const [c, yes] of [['hot', ['armed', 'asking', 'speaking'].includes(n.status)], ['busy', ['working', 'thinking', 'starting'].includes(n.status)], ['bad', !!n.error]]) all.classList.toggle(c, yes);
+  if (n.status === 'armed' && old !== 'armed') { all.style.setProperty('--ms', `${n.armedMs}ms`); all.classList.add('armed'); once('ping', 1100); } else if (n.status !== 'armed') all.classList.remove('armed');
+  if (n.status === 'working' && old !== 'working' && old !== 'armed') once('ping', 1100);
+  if (old === 'speaking' && n.status !== 'speaking') { linger = Date.now() + 3200; setTimeout(paint, 3250); }
+  if (n.row && !n.row.ok && n.row.reply && seen !== n.row.id) { seen = n.row.id; once('no', 450); }
+  paint();
+}
+function look(v) { if (typeof v === 'string') v = { side: v }; if ('side' in v) all.classList.toggle('left', v.side === 'left'); if ('dark' in v) all.classList.toggle('dark', v.dark); if ('hindi' in v) { t = v.hindi ? T.hi : T.en; document.documentElement.lang = v.hindi ? 'hi' : 'en'; } }
+
+// ---------- press, drag, menu ----------
+let down = null;
+orb.addEventListener('pointerdown', (e) => { if (e.button) return; down = { x: e.screenX, y: e.screenY, moved: false }; orb.setPointerCapture(e.pointerId); });
+orb.addEventListener('pointermove', (e) => { if (down && !down.moved && Math.hypot(e.screenX - down.x, e.screenY - down.y) > 5) { down.moved = true; over = false; all.classList.add('drag'); paint(); window.bridge.drag(true); } });
+const up = (press) => { if (!down) return; if (down.moved) { all.classList.remove('drag'); window.bridge.drag(false); } else if (press) window.bridge.press(); down = null; };
+orb.addEventListener('pointerup', () => up(true)); orb.addEventListener('pointercancel', () => up(false));
+orb.addEventListener('pointerenter', () => { if (!down) { over = true; paint(); } }); orb.addEventListener('pointerleave', () => { over = false; paint(); });
+addEventListener('contextmenu', (e) => { e.preventDefault(); window.bridge.menu(); });
+
+window.bridge.onState(set); window.bridge.onSide(look);
+window.bridge.start().then((v) => { if (!v) return; look(v.look); if (v.state) set(v.state); draw(performance.now()); all.classList.add('in'); });
+
+// ---------- the ear: 32 ms at a time to the listener, and only while there is something to hear ----------
+const CHUNK = 512; let ctx = null, stream = null, wanted = { on: false }, using = '', mute = false, told = 0, said = 0, open = 0; const before = [];
+function chunk(x) {
+  let e = 0; for (const v of x) e += v * v;
+  const db = 10 * Math.log10(e / x.length + 1e-10), n = Math.round(Math.max(0, Math.min(100, (db + 58) * 2.4)));
+  if (s.voice || s.status === 'armed') level = Math.max(level, n / 70);
+  if (performance.now() - told > 140 && Math.abs(n - said) > 6) { told = performance.now(); said = n; window.bridge.tell({ t: 'level', v: n }); }
+  if (mute) return;
+  if (db > -58) open = 45; // a silent room costs nothing: the listener is asked only when there is a sound, and for 1.4 s after
+  if (!open) { before.push(x); if (before.length > 8) before.shift(); return; }
+  open--; while (before.length) window.bridge.tell({ t: 'sound', x: before.shift() }); window.bridge.tell({ t: 'sound', x });
+}
+const hush = (on) => { mute = on; before.length = 0; open = 0; window.bridge.tell({ t: 'cut' }); };
+/** Best for hearing you across the room: the PC's own microphone, or a USB one. A headset hears only its wearer, and
+ *  opening a Bluetooth one makes its music sound like a phone call; virtual ones hear nothing. */
+const rank = (l) => (/cable|virtual|stereo mix|voicemeeter|vb-audio|screen capture|droidcam|iriun|camo/i.test(l) ? -3 : /bluetooth|buds|airpods|head(set|phone)|hands-?free|earphone/i.test(l) ? -2 : /array|built-?in|internal|digital mic/i.test(l) ? 3 : 1);
+const names = async () => (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && !['default', 'communications'].includes(d.deviceId));
+const shut = () => { stream?.getTracks().forEach((t) => { t.onended = null; t.stop(); }); stream = null; ctx?.close(); ctx = null; before.length = 0; open = 0; using = ''; };
+let turn = 0;
+async function listen() {
+  const me = ++turn;
+  if (!wanted.on) { shut(); window.bridge.tell({ t: 'cut' }); return; }
+  try {
+    let list = await names();
+    if (list.length && !list[0].label) { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); list = await names(); }
+    const d = list.find((x) => x.label === wanted.mic) || [...list].sort((a, b) => rank(b.label) - rank(a.label))[0];
+    if (me !== turn) return;
+    if (!d) { shut(); window.bridge.tell({ t: 'nomic' }); return; }
+    if (d.deviceId !== using || !stream) {
+      shut(); const s = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: d.deviceId }, echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+      if (me !== turn) { s.getTracks().forEach((t) => t.stop()); return; }
+      stream = s; using = d.deviceId; s.getTracks()[0].onended = () => { using = ''; setTimeout(listen, 800); };
+      ctx = new AudioContext({ sampleRate: 16000 }); const c = ctx;
+      const url = URL.createObjectURL(new Blob([`registerProcessor('ear', class extends AudioWorkletProcessor { constructor() { super(); this.b = new Float32Array(${CHUNK}); this.n = 0; } process(i) { const x = i[0][0]; if (x) for (const v of x) { this.b[this.n++] = v; if (this.n === ${CHUNK}) { this.port.postMessage(this.b); this.b = new Float32Array(${CHUNK}); this.n = 0; } } return true; } })`], { type: 'text/javascript' }));
+      await c.audioWorklet.addModule(url); URL.revokeObjectURL(url); if (me !== turn) return;
+      const node = new AudioWorkletNode(c, 'ear', { numberOfOutputs: 0 }); node.port.onmessage = (e) => chunk(e.data); c.createMediaStreamSource(s).connect(node);
+    }
+    window.bridge.tell({ t: 'mic', name: d.label, list: list.map((x) => x.label) });
+  } catch (e) { if (me !== turn) return; shut(); window.bridge.tell({ t: 'nomic', why: e.name === 'NotAllowedError' ? 'denied' : '' }); setTimeout(() => { if (me === turn && wanted.on) listen(); }, 6000); }
+}
+navigator.mediaDevices.addEventListener('devicechange', () => { if (wanted.on) setTimeout(listen, 600); });
+
+// ---------- the mouth ----------
+let out = null, playing = null;
+const mouth = () => (out && out.state !== 'closed' ? out : (out = new AudioContext()));
+const finish = () => { if (!playing) return; playing = null; setTimeout(() => hush(false), 250); window.bridge.tell({ t: 'played' }); };
+function beep() { const c = mouth(), t = c.currentTime, v = c.createGain(); v.connect(c.destination); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.11, t + .02); v.gain.setValueAtTime(.11, t + .13); v.gain.exponentialRampToValueAtTime(.001, t + .3); for (const [f, at] of [[660, 0], [990, .09]]) { const o = c.createOscillator(); o.frequency.value = f; o.connect(v); o.start(t + at); o.stop(t + .32); } }
+window.bridge.onEar((m) => {
+  if ('on' in m) { wanted = { on: m.on, mic: m.mic }; listen(); }
+  if (m.beep && !s.voice) beep(); // never into the middle of what is being said
+  if (m.play) { hush(true); const c = mouth(), b = c.createBuffer(1, m.play.pcm.length, m.play.rate), s = c.createBufferSource(); b.copyToChannel(m.play.pcm, 0); s.buffer = b; s.connect(c.destination); playing = () => { s.onended = null; try { s.stop(); } catch {} }; s.onended = finish; s.start(); }
+  if (m.say) { hush(true); const u = new SpeechSynthesisUtterance(m.say), v = speechSynthesis.getVoices(); u.voice = v.find((x) => x.lang === 'en-IN') || v.find((x) => x.lang.startsWith('en')) || null; playing = () => speechSynthesis.cancel(); u.onend = u.onerror = finish; speechSynthesis.speak(u); }
+  if (m.hush && playing) { const p = playing; playing = null; p(); setTimeout(() => hush(false), 250); }
+});
+speechSynthesis.getVoices();
+</script></body></html>

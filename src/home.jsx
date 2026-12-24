@@ -359,7 +359,7 @@ function Notifications({ phone, toast }) {
   );
 }
 
-function NotifRow({ phone, n, toast }) {
+export function NotifRow({ phone, n, toast }) {
   const [replying, setReplying] = useState(null); // action index
   const [text, setText] = useState('');
   const [copied, setCopied] = useState(false);
@@ -386,7 +386,7 @@ function NotifRow({ phone, n, toast }) {
           <div className="mt-2 flex flex-wrap gap-1.5">
             {n.code && (
               <button onClick={copy} className="no-drag inline-flex h-8 items-center gap-1.5 rounded-lg grad-bg px-3 text-[12.5px] font-semibold text-white shadow-[0_6px_16px_-6px_var(--glow)] active:scale-95">
-                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copied ? 'Copied' : `Copy code ${n.code}`}
+                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copied ? 'Copied' : <><span>Copy code</span> <span data-no-translate>{n.code}</span></>}
               </button>
             )}
             {n.actions.map((a) => (
@@ -437,7 +437,7 @@ function RemoteCard({ phone }) {
 
 const TL_ICON = { 'clip-in': ClipboardPaste, 'clip-out': ClipboardCopy, ring: BellRing, remote: Keyboard, in: ArrowDownLeft, out: ArrowUpRight, missed: Phone, dial: Phone, backup: ArrowDownLeft };
 
-function TimelineCard({ timeline, history, onSeeAll }) {
+export function TimelineCard({ timeline, history, onSeeAll, max = 8 }) {
   useNow(30000);
   const items = useMemo(() => {
     const transfers = history.slice(0, 12).map((t) => ({
@@ -450,8 +450,8 @@ function TimelineCard({ timeline, history, onSeeAll }) {
       title: { 'clip-in': 'Clipboard from phone', 'clip-out': 'Clipboard to phone', ring: 'Find phone', remote: 'Touchpad', missed: 'Missed call', dial: 'Call from PC', backup: 'Photo backup' }[e.kind] || 'Event',
       sub: `${e.peer?.name ? `${e.peer.name} · ` : ''}${e.text || ''}`,
     }));
-    return [...transfers, ...events].sort((a, b) => b.at - a.at).slice(0, 8);
-  }, [timeline, history]);
+    return [...transfers, ...events].sort((a, b) => b.at - a.at).slice(0, max);
+  }, [timeline, history, max]);
   return (
     <section className="rounded-[22px] border border-line bg-raised/60 p-5">
       <div className="mb-3 flex items-center justify-between">

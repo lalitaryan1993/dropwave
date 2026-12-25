@@ -41,6 +41,7 @@ const remoteInput = new RemoteInput();
 let controlOn = false;
 let phoneHub = null;
 const diagnostics = require('./diagnostics.cjs');
+const { NetWatch } = require('./netwatch.cjs');
 
 // ---- profiles (lets two copies run on one PC for testing) ----
 const PROFILE = process.env.DROPWAVE_PROFILE;
@@ -99,6 +100,7 @@ let tvlib = null; // PC library on DropWave TV (tvlib.cjs)
 let hisab = null; // Roz ka hisab: milk, maid, newspaper register (hisab.cjs)
 let bills = null; // Bills and recharges with reminders (bills.cjs); never reads SMS
 let webError = null;
+let netWatch = null; // opens the ports and searches again when the network changes (netwatch.cjs)
 let usb = null; // USB cable link (adb reverse), started when settings.usb is on
 let quitting = false;
 const pendingRequests = new Map(); // requestId -> { resolve, request }
@@ -1512,13 +1514,24 @@ function registerIpc() {
   ipcMain.handle('shell:openSaveDir', () => { fs.mkdirSync(settings.saveDir, { recursive: true }); return shell.openPath(settings.saveDir); });
 
   // Network check: why devices can't see each other, with one-click (UAC) fixes.
+  // The search and the ports follow the network (netwatch.cjs): no restart after Private, a firewall yes or a new Wi-Fi.
   const diagCtx = () => ({
     exe: process.execPath, engineOk: !!engine?.server, webOk: !settings.webEnabled || !!web, peerCount: allPeers().length,
   });
   let lastChecks = [];
+  netWatch = new NetWatch({
+    trouble: () => lastChecks.some((c) => !c.ok && ['profile', 'firewall'].includes(c.id)),
+    changed: async () => { lastChecks = await diagnostics.runChecks(diagCtx()); push('net-checks', lastChecks); },
+    reopen: async () => {
+      await Promise.all([engine?.reopen(), web ? web.reopen() : startWeb(), tvlib?.reopen()]);
+      ghar?.reopen(); castHub?.reopen(); tvHub?.reopen();
+      push('state', publicState()); push('peers', allPeers());
+    },
+  });
   ipcMain.handle('diag:run', async () => (lastChecks = await diagnostics.runChecks(diagCtx())));
   ipcMain.handle('diag:fix', async (_e, id) => {
     const ok = await diagnostics.fix(String(id), diagCtx(), lastChecks.find((c) => c.id === id));
+    if (ok) await netWatch.now('fix').catch(() => {});
     lastChecks = await diagnostics.runChecks(diagCtx());
     return { ran: ok, checks: lastChecks };
   });
@@ -1689,6 +1702,8 @@ app.whenReady().then(async () => {
   collector.begin();
   ghar.start();
   if (settings.usb) usb.start();
+  netWatch.start();
+  require('electron').powerMonitor.on('resume', () => setTimeout(() => netWatch.now('awake').catch(() => {}), 4000)); // the Wi-Fi needs a moment
   const startupSend = pathsFromArgv(process.argv);
   if (startupSend.length) pendingSend = startupSend; // picked up by the UI via send:pending
   createWindow();
@@ -1698,7 +1713,7 @@ app.whenReady().then(async () => {
   monitor.begin();
 });
 
-app.on('before-quit', () => { quitting = true; ai?.stop(); talk?.stop(); orb?.stop(); screen2.stop(); ownWifi.stop(); monitor?.stop(); vcamStop(); controlOn = false; remoteInput.stop(); phoneHub?.stop(); usb?.stop(); ghar?.stop(); });
+app.on('before-quit', () => { quitting = true; netWatch?.stop(); ai?.stop(); talk?.stop(); orb?.stop(); screen2.stop(); ownWifi.stop(); monitor?.stop(); vcamStop(); controlOn = false; remoteInput.stop(); phoneHub?.stop(); usb?.stop(); ghar?.stop(); });
 app.on('will-quit', (e) => {
   if (engine || web) {
     e.preventDefault();

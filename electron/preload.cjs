@@ -240,6 +240,7 @@ contextBridge.exposeInMainWorld('dropwave', {
   onUpdate: on('update'),
   runChecks: () => ipcRenderer.invoke('diag:run'),
   fixCheck: (id) => ipcRenderer.invoke('diag:fix', id),
+  onNetChecks: on('net-checks'),
 
   printState: () => ipcRenderer.invoke('print:state'),
   printStart: (name) => ipcRenderer.invoke('print:start', name),

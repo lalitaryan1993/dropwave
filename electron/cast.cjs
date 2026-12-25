@@ -113,6 +113,8 @@ class CastHub extends EventEmitter {
   }
 
   // ----- discovery -----
+  /** The network changed: a search that is on starts again. */
+  reopen() { if (this.mdns?.length) this.find(true); }
   find(on) {
     clearInterval(this.findTimer);
     for (const s of this.mdns || []) try { s.close(); } catch {}

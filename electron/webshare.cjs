@@ -23,6 +23,7 @@ const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 const zlib = require('node:zlib');
 const { crc32: crc32js } = require('./zipstore.cjs');
+const { relisten } = require('./netwatch.cjs');
 const crc32 = zlib.crc32 || crc32js;
 
 /** This PC's network cards (MAC + broadcast address), so a paired phone can wake it later. Wired first. */
@@ -228,6 +229,9 @@ class WebShare extends EventEmitter {
       server.listen(port, '0.0.0.0', () => { server.off('error', reject); resolve(server); });
     });
   }
+
+  /** The network changed: listen again. Open connections go on. */
+  async reopen() { await Promise.all([relisten(this.server, this.port), relisten(this.tlsServer, this.tlsPort)]); }
 
   async stop() {
     clearInterval(this.timer);

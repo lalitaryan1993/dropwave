@@ -11,6 +11,7 @@ const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const { postTv } = require('./ghar.cjs');
+const { relisten } = require('./netwatch.cjs');
 
 const PORT = 47837;
 const VIDEO = new Set(['.mp4', '.m4v', '.mkv', '.webm', '.mov', '.avi', '.ts', '.m2ts', '.mpg', '.mpeg', '.wmv', '.flv', '.3gp']);
@@ -187,6 +188,7 @@ function setupTvLib({ app, settings, saveSettings, tvs, push, nativeImage }) {
       if (ok) sent.set(t.name, { host: t.host, at: Date.now() });
     }
   }
+  const reopen = () => relisten(server, PORT);
   let timer = null;
   function start() {
     if (!listening) { server.listen(PORT, '0.0.0.0'); listening = true; }
@@ -240,12 +242,12 @@ function setupTvLib({ app, settings, saveSettings, tvs, push, nativeImage }) {
       try { for (const n of fs.readdirSync(dir)) if (SUBS[path.extname(n).toLowerCase()] && n.toLowerCase().startsWith(stem + '.')) { const sid = idOf(path.join(dir, n)); oneOff.set(sid, path.join(dir, n)); subs.push({ url: `${base}/lib/one?k=${key}&id=${sid}`, mime: SUBS[path.extname(n).toLowerCase()], lang: n.slice(stem.length + 1, -path.extname(n).length) }); } } catch {}
       while (oneOff.size > 50) oneOff.delete(oneOff.keys().next().value);
       keepOne();
-      const ok = await postTv(t, '/play', { url: `${base}/lib/one?k=${key}&id=${id}`, title: path.basename(file, path.extname(file)), thumb: `${base}/lib/thumb?k=${key}&r=one&id=${id}`, subs, from: settings().deviceName || 'PC', key: `one:${file}` }, 8000);
+      const ok = await postTv(t, '/play', { url: `${base}/lib/one?k=${key}&id=${id}`, title: path.basename(file, path.extname(file)), kind: kindOf(ext.toLowerCase()), thumb: `${base}/lib/thumb?k=${key}&r=one&id=${id}`, subs, from: settings().deviceName || 'PC', key: `one:${file}` }, 8000);
       return ok ? { ok: true, name: path.basename(file) } : { error: 'The TV didn’t answer. Is DropWave TV open on it?' };
     }
   }
 
-  return { start, register, state, announce, PORT, play: (...a) => play(...a) };
+  return { start, reopen, register, state, announce, PORT, play: (...a) => play(...a) };
 }
 
 module.exports = { setupTvLib, PORT };

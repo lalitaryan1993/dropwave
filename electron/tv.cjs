@@ -119,6 +119,8 @@ class TvHub extends EventEmitter {
   list() { return { saved: this.saved(), found: [...this.found.values()].filter((f) => !this.data.tvs.some((t) => t.host === f.host)), active: this.sock ? this.host : null, state: this.state }; }
 
   // ----- discovery -----
+  /** The network changed: a search that is on starts again. */
+  reopen() { if (this.mdns?.length) this.find(true); }
   find(on) {
     clearInterval(this.findTimer);
     for (const s of this.mdns || []) try { s.close(); } catch {}

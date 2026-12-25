@@ -64,6 +64,8 @@ class TvFinder {
     if (gone) this.onChange?.(this.list());
   }
   list() { return [...this.tvs.values()].sort((a, b) => a.name.localeCompare(b.name)); }
+  /** The network changed: search on the cards there are now. */
+  reopen() { if (this.socks.length) { this.stop(); this.start(); } }
   stop() { clearInterval(this.timer); for (const s of this.socks) try { s.close(); } catch {} this.socks = []; }
 }
 
@@ -178,7 +180,7 @@ function setupGhar({ web, engine, push, notify, settings, load, save, focused })
     ipcMain.handle('ghar:findTvs', () => { tvs.ask(); return tvs.list(); });
   }
 
-  return { register, onPhone, onPeer, start: () => tvs.start(), stop: () => tvs.stop(), announce, change, state: stateFor, tvs };
+  return { register, onPhone, onPeer, start: () => tvs.start(), stop: () => tvs.stop(), reopen: () => tvs.reopen(), announce, change, state: stateFor, tvs };
 }
 
 module.exports = { setupGhar, TvFinder, postTv };

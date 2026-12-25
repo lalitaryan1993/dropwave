@@ -18,6 +18,7 @@ const { app, BrowserWindow, ipcMain, nativeTheme } = require('electron');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.on('browser-window-created', (_e, w) => { w.show = w.showInactive; w.focus = () => {}; w.on('show', () => w.setPosition(-9000, 60)); });
 app.setName('dropwave'); app.setPath('userData', path.join(app.getPath('appData'), 'dropwave'));
+require('../electron/ghar.cjs').TvFinder.prototype.start = () => {}; // never a real TV at home
 require(path.join(ROOT, 'electron', 'main.cjs'));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), bad = [], calls = [];
 const ok = (what, yes) => { if (yes) console.log(`ok  ${what}`); else { bad.push(what); console.log(`NO  ${what}`); } };
@@ -67,6 +68,17 @@ app.whenReady().then(async () => {
   for (const t of ['light', 'dark']) { await js(`window.dropwave.updateSettings({ theme: '${t}' })`); await wait(500); await shot(win, `home-${t}`); await js(`[...document.querySelectorAll('main *')].filter((e) => e.scrollHeight > e.clientHeight + 200 && /auto/.test(getComputedStyle(e).overflowY)).forEach((e) => e.scrollTo(0, 520))`); await wait(300); await shot(win, `home-${t}-2`); await js(`[...document.querySelectorAll('main *')].forEach((e) => { if (e.scrollTop) e.scrollTop = 0; })`); }
   win.setSize(980, 760); await wait(500); await shot(win, 'home-narrow');
   ok('nothing is cut off in a small window', await js(`(() => { const s = document.querySelector('.stage'); return [...s.querySelectorAll('button')].every((b) => b.getBoundingClientRect().right <= innerWidth); })()`));
+
+  // Windows hides a new PC (Public Wi-Fi): the page says so, and says when it is over. No restart.
+  const PUB = [{ id: 'profile', ok: false, title: '"Wi-Fi" is set to Public', detail: 'Windows hides this PC from other devices on Public networks. Switch it to Private if this is your home or office network.', fix: 'Make it Private' }];
+  for (const lang of ['en', 'hi']) {
+    await js(`window.dropwave.updateSettings({ language: '${lang}' })`); await wait(500);
+    win.webContents.send('net-checks', PUB); await wait(700); await shot(win, `net-public-${lang}`);
+    const t1 = await js(`document.body.innerText`); win.webContents.send('net-checks', [{ id: 'profile', ok: true, title: 'Network type is Private' }]); await wait(900); await shot(win, `net-private-${lang}`);
+    const t2 = await js(`document.body.innerText`);
+    ok(`Public, then Private: Home says both (${lang})`, lang === 'en' ? t1.includes('Make it Private') && t2.includes('can reach this PC now') && !t2.includes('Make it Private') : t1.includes('Public पर है') && t1.includes('इसे Private करें') && t2.includes('दोबारा चालू करने की ज़रूरत नहीं') && !/Windows hides|Looking for|can’t reach|Details/.test(t1 + t2));
+  }
+  await js(`window.dropwave.updateSettings({ language: 'en' })`); await wait(500);
 
   // The second screen: opened from Home, with a made-up phone answering.
   stub('usb:status', () => ({ devices: [{ state: 'device', reversed: true }] })); stub('screen:start', () => ({ ok: true })); stub('screen:stop');

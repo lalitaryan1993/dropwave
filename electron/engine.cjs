@@ -28,6 +28,7 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
+const { relisten } = require('./netwatch.cjs');
 const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 
@@ -298,7 +299,22 @@ class Engine extends EventEmitter {
 
   // ---------- discovery ----------
 
+  /** The network changed: search with a new socket, and listen again. Transfers go on. */
+  async reopen() {
+    if (!this.server) return;
+    const old = this.udp;
+    this.#openUdp();
+    try { old?.close(); } catch {}
+    await relisten(this.server, this.port);
+  }
+
   #startDiscovery() {
+    this.#openUdp();
+    this.timers.push(setInterval(() => this.#announce(), ANNOUNCE_MS));
+    this.timers.push(setInterval(() => this.#expirePeers(), 1000));
+  }
+
+  #openUdp() {
     const udp = dgram.createSocket({ type: 'udp4', reuseAddr: true });
     this.udp = udp;
     udp.on('error', (err) => this.emit('log', `UDP error: ${err.message}`));
@@ -321,10 +337,8 @@ class Engine extends EventEmitter {
     });
     udp.bind(this.discoveryPort, () => {
       try { udp.setBroadcast(true); } catch {}
-      this.#announce(true);
+      if (this.udp === udp) this.#announce(true);
     });
-    this.timers.push(setInterval(() => this.#announce(), ANNOUNCE_MS));
-    this.timers.push(setInterval(() => this.#expirePeers(), 1000));
   }
 
   #upsertPeer(p) {

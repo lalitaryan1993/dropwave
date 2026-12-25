@@ -643,15 +643,22 @@ function NetBanner({ onMore }) {
   const [hidden, setHidden] = useState(false);
   const [fixing, setFixing] = useState(false);
   const [note, setNote] = useState('');
+  const [done, setDone] = useState(false); // fixed: say so, so nobody restarts DropWave to be sure
+  const had = useRef(false);
   const last = useRef(0);
+  const show = useCallback((checks) => {
+    const bad = checks.find((c) => !c.ok && !c.info && c.fix && ['profile', 'firewall'].includes(c.id)) || null;
+    setIssue(bad); setDone(!bad && had.current); had.current = !!bad;
+  }, []);
+  useEffect(() => { if (!done) return undefined; const t = setTimeout(() => setDone(false), 8000); return () => clearTimeout(t); }, [done]);
+  useEffect(() => api.onNetChecks(show), [show]);
   const check = useCallback(async () => {
     if (Date.now() - last.current < 60000) return; // the check starts PowerShell: not on every focus
     last.current = Date.now();
     try {
-      const checks = await api.runChecks();
-      setIssue(checks.find((c) => !c.ok && !c.info && c.fix && ['profile', 'firewall'].includes(c.id)) || null);
+      show(await api.runChecks());
     } catch {}
-  }, []);
+  }, [show]);
   useEffect(() => {
     const t = setTimeout(check, 2500);
     const onFocus = () => check();
@@ -662,20 +669,31 @@ function NetBanner({ onMore }) {
     setFixing(true); setNote('');
     try {
       const r = await api.fixCheck(issue.id);
-      setIssue(r.checks.find((c) => !c.ok && !c.info && c.fix && ['profile', 'firewall'].includes(c.id)) || null);
+      show(r.checks);
       if (!r.ran) setNote('Click "Yes" when Windows asks for permission.');
     } catch {} finally { setFixing(false); }
   };
   return (
-    <AnimatePresence>
+    <AnimatePresence mode="wait">
+      {done && !issue && (
+        <motion.div key="done" role="status" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+          className="flex items-center gap-3 rounded-2xl border px-4 py-2.5"
+          style={{ borderColor: 'color-mix(in oklab, var(--good) 45%, transparent)', background: 'color-mix(in oklab, var(--good) 12%, var(--raised))' }}>
+          <Check className="h-4 w-4 shrink-0 text-good" />
+          <div className="min-w-0 flex-1">
+            <div className="text-[13px] font-medium">Phones and other PCs can reach this PC now</div>
+            <div className="truncate text-[11.5px] text-muted">Looking for your devices. No restart needed.</div>
+          </div>
+        </motion.div>
+      )}
       {issue && !hidden && (
-        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+        <motion.div key="issue" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
           className="flex items-center gap-3 rounded-2xl border px-4 py-2.5"
           style={{ borderColor: 'color-mix(in oklab, var(--warn) 45%, transparent)', background: 'color-mix(in oklab, var(--warn) 12%, var(--raised))' }}>
           <AlertTriangle className="h-4 w-4 shrink-0 text-warn" />
           <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-medium">Phones and other PCs can’t reach this PC: {issue.title}</div>
-            <div className="truncate text-[11.5px] text-faint">{note || issue.detail}</div>
+            <div className="text-[13px] font-medium">{`Phones and other PCs can’t reach this PC: ${issue.title}`}</div>
+            <div className="truncate text-[11.5px] text-muted">{note || issue.detail}</div>
           </div>
           <button onClick={onMore} className="shrink-0 text-[12px] font-medium text-accent hover:underline">Details</button>
           <Button variant="primary" className="h-8 shrink-0" onClick={fix} disabled={fixing}>

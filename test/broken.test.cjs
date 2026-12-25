@@ -35,6 +35,7 @@ const { app, BrowserWindow, ipcMain } = require('electron');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.on('browser-window-created', (_e, w) => { w.show = w.showInactive; w.focus = () => {}; w.on('show', () => w.setPosition(-9000, 60)); });
 app.setName('dropwave'); app.setPath('userData', path.join(app.getPath('appData'), 'dropwave'));
+require('../electron/ghar.cjs').TvFinder.prototype.start = () => {}; // never a real TV at home
 require(path.join(ROOT, 'electron', 'main.cjs'));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), bad = [];
 const ok = (what, yes) => { if (yes) console.log(`ok  ${what}`); else { bad.push(what); console.log(`NO  ${what}`); } };

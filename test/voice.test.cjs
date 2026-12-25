@@ -60,6 +60,7 @@ ${Object.entries(SPOKEN).map(([k, t]) => `$s=New-Object -ComObject SAPI.SpFileSt
   app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
   app.on('browser-window-created', (_e, w) => { w.show = w.showInactive; w.focus = () => {}; w.on('show', () => w.setPosition(-9000, 60)); w.webContents.on('dom-ready', () => { if (/orb\.html$/.test(w.webContents.getURL())) { w.webContents.setAudioMuted(true); w.webContents.executeJavaScript(MICS).catch((e) => console.log('mics', e.message)); } }); w.webContents.on('console-message', (e) => { if (e.level === 'error' && /orb/.test(e.sourceId || '')) { bad.push('orb error'); console.log('orb error:', e.message); } }); });
   app.setName('dropwave'); app.setPath('userData', path.join(app.getPath('appData'), 'dropwave'));
+  require('../electron/ghar.cjs').TvFinder.prototype.start = () => {}; // never a real TV at home
   require(path.join(ROOT, 'electron', 'main.cjs'));
   const ok = (what, yes, more) => { if (yes) console.log(`ok  ${what}`); else { bad.push(what); console.log(`NO  ${what}`, more ?? ''); } };
   const end = (code) => { setTimeout(() => process.exit(code), 3000); app.exit(code); };

@@ -15,6 +15,7 @@ if (!process.versions.electron) {
 }
 const { app, BrowserWindow } = require('electron');
 app.setName('dropwave'); app.setPath('userData', path.join(app.getPath('appData'), 'dropwave'));
+require('../electron/ghar.cjs').TvFinder.prototype.start = () => {}; // never a real TV at home
 require(path.join(ROOT, 'electron', 'main.cjs'));
 const PAGES = ['home', 'phone', 'photos', 'messages', 'files', 'contacts', 'apps', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'monitor', 'kit', 'chats', 'activity', 'settings'];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), bad = [], errors = [];

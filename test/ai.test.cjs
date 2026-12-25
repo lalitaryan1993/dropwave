@@ -96,6 +96,7 @@ else {
   app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
   app.on('browser-window-created', (_e, w) => { w.show = w.showInactive; w.focus = () => {}; w.on('show', () => w.setPosition(-9000, 60)); });
   app.setName('dropwave'); app.setPath('userData', path.join(app.getPath('appData'), 'dropwave'));
+  require('../electron/ghar.cjs').TvFinder.prototype.start = () => {}; // never a real TV at home
   require(path.join(ROOT, 'electron', 'main.cjs'));
   const bad = [], ok = (what, yes, more) => { if (yes) console.log(`ok  ${what}`); else { bad.push(what); console.log(`NO  ${what}`, more ?? ''); } };
   const end = (code) => { setTimeout(() => process.exit(code), 3000); app.exit(code); };
@@ -135,7 +136,9 @@ else {
     ok('the key is not in the app’s general state', !(await js('window.dropwave.getState?.().then((s) => JSON.stringify(s))') || '').includes(st.key));
     await wait(300); ok('the page hides the key', !(await js('document.body.innerText')).includes(st.key)); await shot('ai-on');
     const call = (name, args = {}) => ask(AI, st.key, 'tools/call', { name, arguments: args }, { modern: true }).then((r) => r.j.result || r.j.error);
-    const yes = async (what, re = /Allow once|एक बार/) => { for (let i = 0; i < 400 && !(await js(`!!document.querySelector('.ai-ask')`)); i++) await wait(50); await wait(750); const seen = await js(`document.querySelector('.ai-ask')?.parentElement.innerText || ''`); if (what) await shot(what); await click(re); return seen; };
+    const yes = async (what, re = /Allow once|एक बार/) => { for (let i = 0; i < 400 && !(await js(`!!document.querySelector('.ai-ask')`)); i++) await wait(50); await wait(750); const seen = await js(`document.querySelector('.ai-ask')?.parentElement.innerText || ''`); if (what) await shot(what);
+      // A click in the question's first 0.7 s is ignored on purpose; on a slow PC the first one can land there.
+      for (let i = 0; i < 12 && await js(`!!document.querySelector('.ai-ask')`); i++) { await click(re); await wait(300); } return seen; };
 
     // ---- the tools ----
     let r = (await call('list_devices')).structuredContent; ok('list_devices', r.phones[0]?.name === 'Demo phone' && r.phones[0].battery === 64, r);

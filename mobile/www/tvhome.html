@@ -357,7 +357,7 @@
     $('#bIc').innerHTML = svg(ic);
     $('#crumb').innerHTML = parts.map((p, i) => i === parts.length - 1 ? esc(p) : `<span>${esc(p)} › </span>`).join('');
     const counts = v.items.reduce((a, x) => (a[x.type] = (a[x.type] || 0) + 1, a), {});
-    $('#cnt').textContent = v.loading ? 'Loading…' : [counts.folder && `${counts.folder} folders`, counts.video && `${counts.video} videos`, counts.audio && `${counts.audio} songs`, counts.photo && `${counts.photo} photos`].filter(Boolean).join(' · ');
+    $('#cnt').textContent = v.loading ? 'Loading…' : [['folder', 'folder'], ['video', 'video'], ['audio', 'song'], ['photo', 'photo']].filter(([k]) => counts[k]).map(([k, w]) => `${counts[k]} ${w}${counts[k] === 1 ? '' : 's'}`).join(' · ');
     if (v.loading) { $('#grid').innerHTML = ''; return; }
     if (v.err) { $('#grid').innerHTML = `<div class="gmsg"><b>Couldn’t open this folder</b>${esc(v.err)}</div>`; return; }
     if (!v.items.length) { $('#grid').innerHTML = `<div class="gmsg"><b>Nothing to play here</b>Videos, songs and photos in this folder show up here.</div>`; return; }

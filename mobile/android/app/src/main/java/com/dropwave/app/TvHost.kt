@@ -197,6 +197,7 @@ object TvHost {
                         if (!Regex("^http://(10|172|192|169)\\.[0-9.]+:\\d{2,5}/.*").matches(url)) return reply(out, 400, "{\"error\":\"Bad request\"}")
                         TvPlayerActivity.open(ctx, JSONObject().put("url", url).put("title", req.optString("title", "Video").take(200))
                             .put("subs", req.optJSONArray("subs") ?: org.json.JSONArray()).put("key", req.optString("key").take(600)).put("from", req.optString("from").take(60))
+                            .put("kind", if (req.optString("kind") == "audio") "audio" else "video")
                             .put("thumb", req.optString("thumb").takeIf { it.startsWith("http://") }?.take(600) ?: ""))
                     }
                 }

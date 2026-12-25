@@ -162,7 +162,19 @@ class TvPlayerActivity : Activity() {
         root.addView(song, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         setContentView(root)
         view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> title.visibility = v })
-        start(intent)
+        // Android closed the app in between: the same film, where it was, and still paused if it was paused.
+        val kept = savedInstanceState?.getString("item")
+        start(if (kept != null) Intent().putExtra("item", kept) else intent)
+        if (kept != null) player?.let { p ->
+            p.seekTo(savedInstanceState.getLong("pos")); ui.post(hideNote); noteBusy = 0
+            if (!savedInstanceState.getBoolean("playing", true)) { resumeOnReturn = false; p.playWhenReady = false; view.showController() }
+        }
+    }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        val p = player ?: return
+        out.putString("item", item.toString()); out.putLong("pos", p.currentPosition); out.putBoolean("playing", resumeOnReturn)
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); remember(); start(intent) }
@@ -197,6 +209,11 @@ class TvPlayerActivity : Activity() {
                 pl.trackSelectionParameters = pl.trackSelectionParameters.buildUpon()
                     .setPreferredTextLanguages("en", "hi").setSelectUndeterminedTextLanguage(true).build()
                 pl.addListener(object : Player.Listener {
+                    // A song from an older PC app comes without its kind: it has sound and no picture.
+                    override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                        if (tracks.isEmpty || tracks.containsType(C.TRACK_TYPE_VIDEO) || song.visibility == View.VISIBLE) return
+                        song.visibility = View.VISIBLE; awake()
+                    }
                     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = awake()
                     override fun onPlaybackStateChanged(state: Int) {
                         awake()

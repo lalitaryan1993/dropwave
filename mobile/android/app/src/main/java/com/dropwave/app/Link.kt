@@ -110,6 +110,9 @@ object Link {
                 conn.readTimeout = 45000 // the PC pings every 15 s
                 BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { r ->
                     wait = 2000L
+                    HomeCam.send(app)
+                    // A PC that was restarted knows nothing of a camera whose screen is off: the page is asleep, so tell it here.
+                    if (HomeCam.lost(app) || HomeCamService.instance != null) thread(name = "dw-homecam-hello") { post("status", status()); post("homecam", HomeCam.state(app)) }
                     var event = ""
                     val data = StringBuilder()
                     while (g == gen) {
@@ -160,6 +163,43 @@ object Link {
         }
     }
 
+    /** Which PC this phone is linked to (or was, last time), to tell one PC from another. */
+    fun pcKey(ctx: Context): String = cfg?.key ?: runCatching { JSONObject(Access.prefs(ctx).getString("link", "")!!).optString("key") }.getOrDefault("")
+
+    /** Whether the PC wants this camera's clips now, asked before 20 MB are sent for nothing. */
+    fun clipOk(): Boolean {
+        val c = cfg ?: return false
+        return try {
+            val conn = open("/api/homecam?ask=1&from=${URLEncoder.encode(c.id, "UTF-8")}")
+            conn.requestMethod = "POST"; conn.doOutput = true; conn.connectTimeout = 8000; conn.readTimeout = 15000; conn.setFixedLengthStreamingMode(0)
+            conn.outputStream.close(); val ok = conn.responseCode == 200; conn.disconnect(); ok
+        } catch (e: Exception) { Log.i(TAG, "clip?: ${e.message}"); false }
+    }
+
+    /** One finished clip of the home camera. True only when the PC has saved the very same bytes. */
+    fun sendClip(f: java.io.File): Boolean {
+        val c = cfg ?: return false
+        return try {
+            val (start, ms) = HomeCam.parse(f.name) ?: return false
+            val sha = java.security.MessageDigest.getInstance("SHA-256").let { d -> f.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; d.update(b, 0, n) } }; d.digest().joinToString("") { "%02x".format(it) } }
+            val conn = open("/api/homecam?from=${URLEncoder.encode(c.id, "UTF-8")}&start=$start&ms=$ms&sha=$sha")
+            conn.requestMethod = "POST"; conn.doOutput = true; conn.connectTimeout = 10000; conn.readTimeout = 60000
+            conn.setRequestProperty("Content-Type", "video/mp4"); conn.setFixedLengthStreamingMode(f.length())
+            conn.outputStream.use { o -> f.inputStream().use { it.copyTo(o, 1 shl 16) } }
+            val ok = conn.responseCode == 200 && JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).optBoolean("ok")
+            conn.disconnect(); ok
+        } catch (e: Exception) { Log.i(TAG, "clip: ${e.message}"); false }
+    }
+
+    /** An open line to the PC for a live picture (the stream format of the webcam). */
+    fun stream(token: String): HttpURLConnection? {
+        val c = cfg ?: return null
+        return open("/api/mirror?token=${URLEncoder.encode(token, "UTF-8")}&from=${URLEncoder.encode(c.id, "UTF-8")}").apply {
+            requestMethod = "POST"; doOutput = true; connectTimeout = 10000; setChunkedStreamingMode(32 * 1024)
+            setRequestProperty("Content-Type", "application/octet-stream")
+        }
+    }
+
     /** The PC's name, for the tile and widget ("" before the first connection). */
     fun pcName(ctx: Context): String = Access.prefs(ctx).getString("pc_name", "").orEmpty()
 
@@ -199,7 +239,7 @@ object Link {
         "ring" to "ring", "media" to "notifs", "notif" to "notifs", "clip" to "clip", "photos" to "photos", "photo-get" to "photos",
         "call" to "calls", "dial" to "calls", "calllog" to "calls", "sms-threads" to "sms", "sms-thread" to "sms", "sms-send" to "sms",
         "files-list" to "files", "files-get" to "files", "mirror-start" to "mirror", "camera" to "camera", "app-apk" to "apps",
-        "webcam-start" to "camera", "webcam-set" to "camera", "mic-start" to "mic", "scan-start" to "camera",
+        "webcam-start" to "camera", "webcam-set" to "camera", "mic-start" to "mic", "scan-start" to "camera", "homecam" to "camera",
     )
 
     private fun strs(o: JSObject, k: String): List<String> = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
@@ -274,6 +314,7 @@ object Link {
             "mic-stop" -> { MicService.pending = null; MicService.stop(app) }
             "scan-start" -> DropWavePlugin.openFor(app, "scan", "Your PC wants to scan a document", "Tap to open the scanner")
                 .let { post("scan", JSObject().put("asked", it)) }
+            "homecam" -> HomeCam.command(app, c)
             "ghar-announce" -> c.optJSONObject("a")?.let { Ghar.notifyPhone(app, it) }
             "bills-state" -> c.optJSONArray("alerts")?.let { Bills.schedule(app, it) }
             "webcam-set" -> WebcamService.instance?.let { s -> if (c.has("front")) s.switchCamera(c.optBoolean("front")); if (c.has("torch")) s.setTorch(c.optBoolean("torch")) }
@@ -343,7 +384,7 @@ object Link {
     /** Called for every event the plugin passes to the page. */
     fun onEvent(event: String, data: JSObject) {
         if (cfg == null || !::app.isInitialized) return
-        val kinds = setOf("phoneNotifs", "phoneMedia", "battery", "volume", "access", "call", "appcall", "callaudio", "sms", "controls", "mirror", "camera", "webcam", "mic")
+        val kinds = setOf("phoneNotifs", "phoneMedia", "battery", "volume", "access", "call", "appcall", "callaudio", "sms", "controls", "mirror", "camera", "webcam", "mic", "homecam")
         if (event !in kinds || pageAwake()) return
         val n = synchronized(claimed) { ++probeN }
         val id = "ev$n"
@@ -370,7 +411,7 @@ object Link {
             "call", "appcall", "callaudio" -> if (on("calls")) post(event, d)
             "sms" -> if (on("sms")) post("sms", d)
             "controls" -> if (on("controls")) post("controls", d)
-            "mirror", "camera", "webcam", "mic" -> post(event, d)
+            "mirror", "camera", "webcam", "mic", "homecam" -> post(event, d)
         }
     }
 

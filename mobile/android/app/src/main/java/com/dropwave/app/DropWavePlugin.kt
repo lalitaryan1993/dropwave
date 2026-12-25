@@ -417,6 +417,16 @@ class DropWavePlugin : Plugin() {
     @PluginMethod
     fun webcamStop(call: PluginCall) { WebcamService.pending = null; WebcamService.stop(context); call.resolve() }
 
+    /** Home camera (HomeCam.kt): start, stop, how it is, and what the PC asks of it. */
+    @PluginMethod
+    fun homecamStart(call: PluginCall) = call.resolve(JSObject().put("result", HomeCam.ask(context, call.getString("mode", "home")!!, call.getBoolean("front", false) == true, call.getBoolean("sound", true) != false, onScreen, call.getBoolean("follow"))))
+    @PluginMethod
+    fun homecamStop(call: PluginCall) { HomeCam.stop(context); call.resolve() }
+    @PluginMethod
+    fun homecamState(call: PluginCall) = call.resolve(HomeCam.state(context))
+    @PluginMethod
+    fun homecamCommand(call: PluginCall) { scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { HomeCam.command(context, call.data) }; call.resolve() } }
+
     /** Phone as the PC's microphone: start (asks on screen or by notification), stop. */
     @PluginMethod
     fun micStart(call: PluginCall) {

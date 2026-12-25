@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Gauge,
-  LifeBuoy, Bot, Mic, Radar as RadarIcon, History, Settings as SettingsIcon, FolderOpen, Plus, Trash2, Sun, Moon, MonitorSmartphone,
+  LifeBuoy, Cctv, Bot, Mic, Radar as RadarIcon, History, Settings as SettingsIcon, FolderOpen, Plus, Trash2, Sun, Moon, MonitorSmartphone,
   ShieldCheck, X, Pencil, Check, ArrowUpRight, ArrowDownLeft, Inbox, UploadCloud, QrCode, RefreshCw,
   Stethoscope, Loader2, Info, AlertTriangle, Sparkles, RotateCw, MessagesSquare, House, Command, BellRing,
   Send, FolderUp, ClipboardCopy, Phone, Video, MessageSquare, Smartphone, Palette, Download, Images, MessageSquareText, FolderTree,
@@ -22,6 +22,7 @@ import { MonitorView, MonitorSettings } from './monitor.jsx';
 import { AiView, AiAsk } from './ai.jsx';
 import { VoiceView, VoicePill } from './voice.jsx';
 import { BrokenView } from './broken.jsx';
+import { HomeCamView } from './homecam.jsx';
 import { BillsView } from './bills.jsx';
 import { KitView, openKit } from './kit.jsx';
 import { KIT_TOOLS } from './kit/tools.js';
@@ -281,6 +282,7 @@ export default function App() {
       go('ghar', 'Family: intercom and family board', Megaphone, '“Food is ready” on every screen; one shopping list for the family'),
       go('hisab', 'Daily register: milk, maid, newspaper', NotebookPen, 'Mark the days from the phone, print the month’s bill here'),
       go('bills', 'Bills and recharges: reminders', ReceiptIndianRupee, 'Electricity, recharges, rent, EMIs: reminded before the date'),
+      go('homecam', 'Home camera: an old phone watches a room', Cctv, 'Watch it live here; recordings are kept on this PC, no cloud'),
       go('broken', 'Broken-screen kit: open a phone with a dead screen', LifeBuoy, 'Unlock it from here and copy everything to this PC'),
       go('voice', 'Talk to DropWave: voice commands', Mic, 'Say “DropWave, find my phone”, without touching anything'),
       go('ai', 'AI apps: let Claude, Cursor or VS Code use DropWave', Bot, 'Off until you turn it on; asks you before it sends or changes anything'),
@@ -462,6 +464,7 @@ export default function App() {
                 {view === 'tv' && <TvView toast={toast} />}
                 {view === 'print' && <PrintShopView toast={toast} />}
                 {view === 'collect' && <CollectView toast={toast} />}
+                {view === 'homecam' && <HomeCamView toast={toast} />}
                 {view === 'broken' && <BrokenView settings={state.settings} update={updateSettings} toast={toast} />}
                 {view === 'monitor' && <MonitorView settings={state.settings} />}
                 {view === 'ai' && <AiView />}
@@ -518,7 +521,7 @@ export default function App() {
   );
 }
 
-const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'monitor', 'ai', 'voice', 'broken', 'kit'];
+const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'monitor', 'ai', 'voice', 'broken', 'homecam', 'kit'];
 
 function RailButton({ on, label, badge, onClick, children }) {
   return (

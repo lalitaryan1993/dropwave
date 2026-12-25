@@ -111,9 +111,9 @@ function serveFile(file, req, extra = {}) {
   return new Response(body, { status, headers });
 }
 
-// dwfile://file/<encoded absolute path>  -> a received file (anything else: 403)
+// dwfile://file/<encoded absolute path>  -> a received file or a home camera clip (anything else: 403)
 // dwfile://app/pdfjs/<name>              -> the PDF viewer's library
-function handleProtocol(protocol, { getHistory, vendorDir }) {
+function handleProtocol(protocol, { getHistory, vendorDir, also }) {
   protocol.handle(SCHEME, (req) => {
     let u;
     try { u = new URL(req.url); } catch { return new Response('Bad request', { status: 400 }); }
@@ -124,7 +124,7 @@ function handleProtocol(protocol, { getHistory, vendorDir }) {
     }
     if (u.hostname !== 'file') return new Response('Not found', { status: 404 });
     const file = decodeURIComponent(u.pathname.replace(/^\//, ''));
-    if (!path.isAbsolute(file) || !isReceived(getHistory(), file)) return new Response('Forbidden', { status: 403 });
+    if (!path.isAbsolute(file) || !(isReceived(getHistory(), file) || also?.(file))) return new Response('Forbidden', { status: 403 });
     return serveFile(file, req);
   });
 }

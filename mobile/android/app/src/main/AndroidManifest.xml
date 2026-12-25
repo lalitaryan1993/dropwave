@@ -173,6 +173,16 @@
             android:name=".WebcamService"
             android:exported="false"
             android:foregroundServiceType="camera" />
+        <!-- Home camera: an old phone watches a room, with the screen off; clips go to the user's own PC -->
+        <activity
+            android:name=".HomeCamActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <service
+            android:name=".HomeCamService"
+            android:exported="false"
+            android:foregroundServiceType="camera|microphone" />
         <activity
             android:name=".MicActivity"
             android:exported="false"

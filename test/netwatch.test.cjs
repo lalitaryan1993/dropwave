@@ -17,6 +17,7 @@ const until = async (f, ms = 15000) => { for (const t = Date.now(); Date.now() -
   says = ''; await wait(100); says = 'Private'; await wait(100); assert.deepEqual(did, ['windows'], 'no answer from Windows is not a change');
   addr = ''; await wait(100); assert.deepEqual(did, ['windows'], 'the Wi-Fi went away: wait for the next');
   addr = 'Wi-Fi=10.0.0.7'; await wait(100); assert.deepEqual(did, ['windows', 'address']);
+  addr = 'Local Area Connection* 2=192.168.137.1 Wi-Fi=10.0.0.7'; await wait(100); addr = 'Wi-Fi=10.0.0.7'; await wait(100); assert.deepEqual(did, ['windows', 'address', 'address'], 'a hotspot that goes off is no reason'); did.pop();
   bad = false; await wait(100); const n = asked; await wait(200); assert.equal(asked, n, 'all is well: Windows is not asked any more'); w.stop();
   console.log('ok  opens again when Windows or the address changes, and only then');
   if (process.platform === 'win32') { const a = await windowsSays(process.execPath); assert.ok(a.length > 20); assert.equal(await windowsSays(process.execPath), a, 'the same answer twice'); console.log('ok  Windows answers, without an administrator'); }

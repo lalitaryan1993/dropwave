@@ -3,7 +3,7 @@
 // next), and on the right the phone at a glance: battery, its latest notifications, the print counter.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Gauge, LifeBuoy,
+import { Gauge, LifeBuoy, Cctv,
   Search, Bell, Images, MessageSquareText, Contact, LayoutGrid, FolderTree, MonitorSmartphone, AppWindow, Video, Camera, BellRing,
   Send, MessagesSquare, FolderOpen, History, Plus, Tv, Cast, Printer, Store, MousePointer2, Grid2x2Plus, Mic, Power,
   Heart, PartyPopper, FileSignature, Eraser, Megaphone, ListTodo, NotebookPen, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, ShieldCheck, Stethoscope, Sparkles, RotateCw,
@@ -35,6 +35,7 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
       { id: 'home', name: 'Family', hue: HUE.home, tools: [
         { id: 'intercom', name: 'Intercom', Icon: Megaphone, go: 'ghar', keys: 'ghar announce khana tayyar sabko bolo family call everyone voice' },
         { id: 'board', name: 'Family board', Icon: ListTodo, go: 'ghar', keys: 'shopping list saman todo notes family tv board' },
+        { id: 'homecam', name: 'Home camera', Icon: Cctv, go: 'homecam', keys: 'cctv camera security baby monitor pet dukaan shop old phone purana recording nigrani video' },
         { id: 'hisab', name: 'Daily register', Icon: NotebookPen, go: 'hisab', keys: 'hisab doodh milk maid kaamwali newspaper akhbaar water can tuition register bill month dairy' },
         { id: 'bills', name: 'Bills and recharges', Icon: ReceiptIndianRupee, go: 'bills', keys: 'bill bills recharge electricity bijli mobile jio airtel dth wifi rent kiraya emi loan insurance fees reminder due' },
       ] },

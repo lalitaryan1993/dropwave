@@ -156,7 +156,8 @@ class PhoneHub {
     const d = data && typeof data === 'object' ? data : {};
     switch (type) {
       case 'status': {
-        // Connected (again): catch up on photos taken meanwhile.
+        // Connected (again): catch up on photos taken meanwhile, and on its home camera.
+        if (d.app === 'android' && Date.now() - (p.camAsked || 0) > 20000) { p.camAsked = Date.now(); this.o.web()?.sendPhone(p.id, { type: 'homecam', do: 'state' }); }
         if (d.photosAccess === 'all' && Date.now() - (p.lastBackupCheck || 0) > 5 * 60 * 1000) setTimeout(() => this.backupCheck(p.id), 3000);
         p.status = {
           battery: num(d.battery), charging: !!d.charging, model: str(d.model, 60), android: str(d.android, 20),
@@ -214,6 +215,16 @@ class PhoneHub {
         else if (d.error) this.o.camState(p.id, { state: 'error', error: str(d.error, 200) });
         else if (d.on === true) this.o.camState(p.id, { state: 'live', front: !!d.front, stage: str(d.stage, 120) });
         else if (d.on === false) this.o.camState(p.id, { state: 'off' });
+        return;
+      }
+      case 'homecam': {
+        const was = p.homecam;
+        p.homecam = d.old ? { old: true } : {
+          on: d.on === true, mode: d.mode === 'video' ? 'video' : 'home', since: num(d.since) || 0, front: !!d.front, sound: !!d.sound, torch: !!d.torch, live: !!d.live,
+          problem: str(d.problem, 200), heat: num(d.heat) || 0, waiting: num(d.waiting) || 0, waitingBytes: num(d.waitingBytes) || 0, asked: d.asked === 'notified',
+          view: num(d.view) || 0, follow: !!d.follow, bright: num(d.bright) || 0, spin: num(d.spin) || 0, hold: !!d.hold,
+        };
+        this.o.homecam?.(p, was);
         return;
       }
       case 'mic': {
@@ -535,6 +546,29 @@ class PhoneHub {
     return true;
   }
   webcamStop(id) { this.o.web()?.sendPhone(id, { type: 'webcam-stop' }); }
+
+  /** Home camera (homecam.cjs): do = start | stop | set | state. */
+  homecamDo(id, what, more = {}) {
+    this.#need(id);
+    if (!this.o.web().sendPhone(id, { ...more, type: 'homecam', do: what })) throw new Error('The phone is not connected right now. Open DropWave on the phone.');
+    return true;
+  }
+  /** Watch it now: the picture comes to the main window until unwatch. */
+  homecamWatch(id) {
+    this.#need(id); this.homecamUnwatch(id);
+    const token = crypto.randomBytes(16).toString('hex');
+    (this.camLive ||= new Map()).set(id, token);
+    this.o.web().allowMirror(token, {
+      clientId: id,
+      onFrame: (type, pts, data) => { if (this.camLive.get(id) === token) this.o.homecamFrame(id, type, pts, data); },
+      onEnd: () => { if (this.camLive.get(id) === token) { this.camLive.delete(id); this.o.homecamFrame(id, -1, 0, Buffer.alloc(0)); } },
+    });
+    return this.homecamDo(id, 'live', { token });
+  }
+  homecamUnwatch(id) {
+    const token = this.camLive?.get(id); if (!token) return;
+    this.camLive.delete(id); this.o.web()?.endStream(token); this.o.web()?.sendPhone(id, { type: 'homecam', do: 'unwatch' });
+  }
 
   /** Opens the document scanner on the phone; its pages come back as a "scan" upload (see docs.cjs). */
   scanStart(id) {

@@ -98,6 +98,18 @@ contextBridge.exposeInMainWorld('dropwave', {
   voiceHelp: (what) => ipcRenderer.invoke('voice:help', what),
   onVoice: on('voice'),
   onVoiceLevel: on('voice-level'),
+  // home camera
+  homecamState: () => ipcRenderer.invoke('homecam:state'),
+  homecamDay: (cam, day) => ipcRenderer.invoke('homecam:day', cam, day),
+  homecamRemove: (cam, day) => ipcRenderer.invoke('homecam:remove', cam, day),
+  homecamDo: (id, what, more) => ipcRenderer.invoke('homecam:do', id, what, more),
+  homecamPhoto: (cam, jpg) => ipcRenderer.invoke('homecam:photo', cam, jpg),
+  homecamAllow: (id, yes) => ipcRenderer.invoke('homecam:allow', id, yes),
+  homecamKeep: (k) => ipcRenderer.invoke('homecam:keep', k),
+  homecamChoose: () => ipcRenderer.invoke('homecam:choose'),
+  homecamFolder: () => ipcRenderer.invoke('homecam:folder'),
+  onHomecam: on('homecam'),
+  onHomecamFrame: on('homecam-frame'),
   // broken-screen kit
   brokenStatus: () => ipcRenderer.invoke('broken:status'),
   brokenLock: () => ipcRenderer.invoke('broken:lock'),

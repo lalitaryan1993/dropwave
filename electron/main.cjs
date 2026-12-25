@@ -588,6 +588,38 @@ function openDocs(d) {
   docsUi.open(d);
 }
 
+// ---- home camera: an old phone watches a room, its clips are kept here (homecam.cjs) ----
+let homecams = null;
+function homecamStore() {
+  return (homecams ||= new (require('./homecam.cjs').HomeCam)({
+    root: () => settings.homecamDir || settings.saveDir, keep: () => ({ days: settings.homecamDays ?? 7, gb: settings.homecamGb ?? 50 }),
+    onChange: () => push('homecam', { clips: true }),
+  }));
+}
+/** The folder of a phone's clips. Two phones with the same name get one each. */
+function homecamName(id, name) { return require('./homecam.cjs').safe([...phoneHub.phones.values()].some((p) => p.id !== id && p.name === name) ? `${name} ${id.slice(0, 4)}` : name); }
+/** Cameras whose clips the user wants on this PC. false = said no. */
+function homecamAllow(id, yes) { settings.homecamPhones = { ...(settings.homecamPhones || {}), [id]: yes }; save('settings.json', settings); push('homecam', { cams: true }); }
+async function homecamClip(from, req, clip) {
+  if (settings.homecamPhones?.[from.id] !== true) return { ok: false, error: 'This PC hasn’t said yes to this camera yet' };
+  if (!req) return { ok: true }; // only asked whether clips are wanted
+  const r = await homecamStore().receive(req, homecamName(from.id, from.name), clip);
+  if (r.full && Date.now() - (homecams.told || 0) > 36e5) { homecams.told = Date.now(); push('homecam', { error: r.error }); notify('Home camera', r.error); }
+  return r;
+}
+async function homecamState() {
+  const o = await homecamStore().overview();
+  const phones = [...phoneHub.phones.values()].filter((p) => p.status?.app === 'android' || p.homecam)
+    .map((p) => ({ id: p.id, name: p.name, folder: homecamName(p.id, p.name), online: !!web?.clients.get(p.id)?.streams.size, battery: p.status?.battery ?? null, charging: !!p.status?.charging, allowed: settings.homecamPhones?.[p.id] ?? null, cam: p.homecam || null }));
+  return { ...o, phones, days: settings.homecamDays ?? 7, gb: settings.homecamGb ?? 50 };
+}
+function homecamNews(p, was) {
+  push('homecam', { cams: true });
+  const c = p.homecam;
+  if (c.on && !was?.on && c.mode === 'home' && settings.homecamPhones?.[p.id] === undefined) notify('Home camera', `${p.name} is a home camera now. Open DropWave to keep its recordings on this PC.`);
+  if (!c.on && c.problem && (was ? was.on : /by itself|restarted/.test(c.problem))) notify(`${p.name}: the camera stopped`, c.problem);
+}
+
 function showWindow() {
   if (!win) createWindow();
   if (win.isMinimized()) win.restore();
@@ -852,6 +884,7 @@ async function startWeb() {
     port,
     tls: webTls(),
     decide: askUser,
+    homecam: homecamClip,
     lanIp: () => localIPv4s()[0]?.address,
     ownWifi: () => ownWifi.state(),
     remote: (from, ev) => phoneHub.remote(from, ev),
@@ -1255,6 +1288,34 @@ function registerIpc() {
     for (const [id, win] of mirrorWins) if (win === w && appWins.has(id)) web?.mirrorSend(id, { t: 'refresh' });
   });
   screen2.ipc(ipcMain);
+  // Home camera (homecam.cjs). Only the main window may use it.
+  const cams = homecamStore();
+  for (const [name, fn] of Object.entries({
+    state: homecamState, day: (cam, day) => cams.day(String(cam), String(day)), remove: (cam, day) => cams.remove(String(cam), String(day)),
+    do: (id, what, more) => {
+      id = String(id);
+      if (what === 'watch') return phoneHub.homecamWatch(id);
+      if (what === 'unwatch') return phoneHub.homecamUnwatch(id);
+      if (!['start', 'stop', 'set', 'state'].includes(what)) throw new Error('Unknown');
+      if (what === 'start') homecamAllow(id, true); // asked for here, so its clips are wanted here
+      const m = {}; for (const k of ['front', 'torch', 'sound', 'follow', 'hold']) if (typeof more?.[k] === 'boolean') m[k] = more[k];
+      for (const k of ['z', 'x', 'y', 'bright', 'spin']) if (Number.isFinite(more?.[k])) m[k] = more[k];
+      return phoneHub.homecamDo(id, what, m);
+    },
+    photo: (cam, jpg) => cams.photo(String(cam), jpg),
+    allow: (id, yes) => { homecamAllow(String(id), !!yes); return homecamState(); },
+    keep: (k) => {
+      if ([1, 3, 7, 14, 30, 0].includes(k?.days)) settings.homecamDays = k.days;
+      if ([10, 25, 50, 100, 250, 500].includes(k?.gb)) settings.homecamGb = k.gb;
+      save('settings.json', settings); cams.prune(); return homecamState();
+    },
+    choose: async () => {
+      const r = await dialog.showOpenDialog(win, { title: 'Keep the recordings in', defaultPath: settings.homecamDir || settings.saveDir, properties: ['openDirectory', 'createDirectory'] });
+      if (!r.canceled && r.filePaths[0]) { settings.homecamDir = r.filePaths[0]; save('settings.json', settings); }
+      return homecamState();
+    },
+    folder: () => { fs.mkdirSync(cams.root, { recursive: true }); return shell.openPath(cams.root); },
+  })) ipcMain.handle(`homecam:${name}`, (e, ...a) => { if (!win || win.isDestroyed() || e.sender !== win.webContents) throw new Error('Not allowed'); return fn(...a); });
   // Broken-screen kit (broken.cjs). Only the main window may use it.
   const kit = new (require('./broken.cjs').BrokenKit)({ adb: () => usb?.adb, devices: () => usb?.devices || [], file: path.join(app.getPath('userData'), 'broken.json'), saveDir: () => settings.rescueDir || settings.saveDir });
   kit.on('job', (j) => push('broken-job', j));
@@ -1629,7 +1690,7 @@ app.whenReady().then(async () => {
   // Always write back, so settings added in a newer version (e.g. the identity key) persist.
   save('settings.json', settings);
   history = load('history.json', { items: [] });
-  received.handleProtocol(protocol, { getHistory: () => history.items, vendorDir: path.join(__dirname, 'web', 'vendor', 'pdfjs') });
+  received.handleProtocol(protocol, { getHistory: () => history.items, vendorDir: path.join(__dirname, 'web', 'vendor', 'pdfjs'), also: (f) => homecamStore().own(f) });
   chats = load('chats.json', { threads: {} });
   // load() merges objects, so a list is read as it is.
   try { vault = JSON.parse(fs.readFileSync(dataFile('vault.json'), 'utf8')); } catch { vault = []; }
@@ -1653,6 +1714,8 @@ app.whenReady().then(async () => {
     camState: (id, s) => { const w = camWins.get(id); if (w && !w.isDestroyed()) w.webContents.send('mirror-state', s); },
     micFrame: (id, type, pts, data) => { if (win && !win.isDestroyed()) win.webContents.send('mic-frame', { id, type, data: Buffer.from(data) }); }, // a copy: a view into the socket's buffer doesn't reach the window
     micState: (id, s) => push('phone-mic', { id, ...s }),
+    homecam: homecamNews,
+    homecamFrame: (id, type, pts, data) => { if (win && !win.isDestroyed()) win.webContents.send('homecam-frame', { id, type, pts, data: Buffer.from(data) }); },
     mirrorFrame: (id, type, pts, data) => { sendFrame(mirrorWins.get(id), type, pts, data); capture.video(id, type, pts, data); },
     // Always ask (newer phones then send stats and take changes live); the default is what the mirror always sent.
     mirrorQuality: () => settings.mirrorQuality || { res: '720p', fps: 60, quality: 'balanced', game: false },

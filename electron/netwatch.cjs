@@ -60,7 +60,8 @@ class NetWatch {
     try {
       let why = '';
       const addr = this.o.addresses();
-      if (addr !== this.addr) { this.addr = addr; if (addr) why = 'address'; }
+      // Only one that is new here counts: Windows' own hotspot goes off by itself every few minutes, and nothing is lost by that.
+      if (addr !== this.addr) { const had = this.addr.split(' '); if (addr.split(' ').some((a) => a.includes('=') && !had.includes(a))) why = 'address'; this.addr = addr; }
       if (Date.now() - this.from < this.o.startFor || this.o.trouble()) {
         const says = await this.o.says(this.o.exe);
         if (says && this.last && says !== this.last) why = 'windows';

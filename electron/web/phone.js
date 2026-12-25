@@ -251,7 +251,7 @@
     ring: 'ring', media: 'notifs', notif: 'notifs', clip: 'clip', photos: 'photos', 'photo-get': 'photos',
     call: 'calls', dial: 'calls', calllog: 'calls', 'sms-threads': 'sms', 'sms-thread': 'sms', 'sms-send': 'sms',
     'files-list': 'files', 'files-get': 'files', 'mirror-start': 'mirror', 'mirror-input': 'mirror',
-    camera: 'camera', 'app-apk': 'apps', 'webcam-start': 'camera', 'webcam-set': 'camera', 'mic-start': 'mic', 'scan-start': 'camera',
+    camera: 'camera', 'app-apk': 'apps', 'webcam-start': 'camera', 'webcam-set': 'camera', 'mic-start': 'mic', 'scan-start': 'camera', homecam: 'camera',
   };
   // Requests from the PC that expect one answer ({ type: 'rpc', rid, method, args } -> phone('rpc', { rid, ... })).
   const RPC = {
@@ -357,6 +357,7 @@
     DW.setShare({ json: JSON.stringify(share) }).catch(() => {});
     if (app.base) DW.linkStart({ base: app.base, key: app.key || '', id: P().myId, name: store.get('ld_name') || '', pcName: P().pcName?.() || '' }).catch(() => {});
     sendStatus();
+    DW.homecamState?.().then((s) => (s.on || s.problem) && phone('homecam', s)).catch(() => {});
     sendNotifs();
     sendMedia();
     sendCallLog();
@@ -381,6 +382,7 @@
     DW.addListener('camera', (d) => connected && phone('camera', d));
     DW.addListener('webcam', (d) => connected && phone('webcam', d));
     DW.addListener('mic', (d) => connected && phone('mic', d));
+    DW.addListener('homecam', (d) => { if (connected && on('camera')) phone('homecam', d); window.DWCamera?.state(d); });
     DW.addListener('photoUpload', (d) => { if (d.done === d.total) P().toast(`${d.total} sent to ${P().pcName?.() || 'the PC'}`); });
     DW.addListener('ring', (d) => connected && phone('ring', { on: !!d.on }));
     DW.addListener('clip', (d) => { if (connected && on('clip') && d.text && d.text !== lastClip && !d.sensitive) { lastClip = d.text; phone('clip', { text: d.text }); } });
@@ -459,6 +461,8 @@
       DW.webcamStart({ front: !!c.front, token: String(c.token || ''), base: app.base || '', key: app.key || '', from: P().myId })
         .then((r) => phone('webcam', { asked: r?.result || 'opened' }))
         .catch((e) => phone('webcam', { on: false, error: e?.message || 'Couldn’t start the camera' }));
+    } else if (c.type === 'homecam') {
+      DW.homecamCommand(c).catch(() => phone('homecam', { old: true }));
     } else if (c.type === 'webcam-stop') {
       DW.webcamStop().catch(() => {});
     } else if (c.type === 'webcam-set') {

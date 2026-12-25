@@ -463,6 +463,14 @@ class WebShare extends EventEmitter {
     }
     if (p === '/api/photo-upload' && req.method === 'POST') return this.#photoUpload(req, res, url, ip);
     if (p === '/api/mirror' && req.method === 'POST') return this.#mirror(req, res, url, ip);
+    // A finished clip from a phone that is a home camera (homecam.cjs). The PC's user has said yes to that camera.
+    if (p === '/api/homecam' && req.method === 'POST') {
+      const from = this.#liveClient(url.searchParams.get('from'), ip);
+      const r = !from || !this.o.homecam ? { ok: false, error: 'Not connected' }
+        : await this.o.homecam({ id: from.id, name: from.name }, url.searchParams.get('ask') ? null : req, { start: Number(url.searchParams.get('start')), ms: Number(url.searchParams.get('ms')), sha: String(url.searchParams.get('sha')) });
+      if (!r.ok) req.resume();
+      return json(res, r.ok ? 200 : 403, r);
+    }
     if (p === '/api/mirror-input' && req.method === 'GET') return this.#mirrorInput(req, res, url, ip);
     if (p === '/api/upload' && req.method === 'POST') return this.#upload(req, res, url);
     if (p === '/api/upload-status' && req.method === 'GET') {

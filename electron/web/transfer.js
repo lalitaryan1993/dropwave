@@ -6,6 +6,7 @@
 //   - iPhone: Safari saves downloads to Files › Downloads without saying so. Saving goes through the
 //     share sheet where the browser allows it (Save to Photos / Files), else a clear guide, and
 //     several files come as one ZIP.
+//   - offline (the app's screen without a PC): the same lists, from what this phone remembers.
 // Created by the page script: window.DWTransfers(ctx) -> { upload, offer, offerReady, offerClosed, hold, closed, show }
 (function () {
   'use strict';
@@ -245,14 +246,14 @@
       job.finished = Date.now();
       paint(job); badge();
       const h = { dir: job.dir, title: title(job), to: job.to.name, pc: !!job.to.pc && !job.purpose, bid: job.id, total: job.total, state: job.state, verified: job.verified, at: job.finished,
-        ms: job.finished - (job.since || job.at), n: job.names.length, names: job.names.slice(0, 60), sizes: job.sizes.slice(0, 60), uri: job.uri || '', error: job.error || '', thumb: job.thumb || '' };
+        ms: job.finished - (job.since || job.at), n: job.names.length, names: job.names.slice(0, 60), sizes: job.sizes.slice(0, 60), uri: job.uri || '', folder: job.folder || '', error: job.error || '', thumb: job.thumb || '' };
       hist = [h, ...hist].slice(0, 80);
       hist.forEach((x, k) => { if (k > 40) delete x.thumb; });
       keep(HIST_KEY, hist);
       if (job.state !== 'failed') setTimeout(() => { if (view === 'now') renderNow(); }, 900); // let the tick be seen, then it joins the list
       picture(job).then((t) => { if (t && !h.thumb) { h.thumb = t; keep(HIST_KEY, hist); if (view === 'now') renderNow(); } });
       paintStats();
-      if (job.state === 'done' && job.dir === 'in') { toast(`Saved to Download/DropWave${job.verified ? ' · verified' : ''}`); if (view === 'recv') renderReceived(); }
+      if (job.state === 'done' && job.dir === 'in') { toast(`Saved to ${job.folder || 'Download/DropWave'}${job.verified ? ' · verified' : ''}`); if (view === 'recv') renderReceived(); }
       else if (job.state === 'done') toast(job.purpose === 'print' ? `Open on ${job.to.name}: press Print there` : `Sent to ${job.to.name}${job.verified ? ' · verified' : ''}`);
       else if (job.state === 'failed' || job.state === 'declined') toast(job.error);
       return ok;
@@ -616,9 +617,9 @@
         const all = APP?.listSaved ? await APP.listSaved().catch(() => []) : [];
         const f = all.find((q) => (x.uri ? q.uri === x.uri : q.name === x.title && q.size === x.total));
         if (!f) { note(ok ? 'This file is no longer on this phone.' : x.error || 'This file was not saved.'); forget(); return; }
-        path('Saved on this phone', `Download/DropWave/${f.name}`);
+        path('Saved on this phone', `${f.folder || 'Download/DropWave'}/${f.name}`);
         act('open', 'Open', () => { const k = kindOf(f.name, f.type); if (window.DWViewer && k !== 'other') { s.close(); openItem([{ ...f, src: 'phone', saved: true }], 0); } else APP.openSaved(f.uri); });
-        if (APP.openFolder) act('folder', 'Open folder', () => APP.openFolder());
+        if (APP.openFolder) act('folder', 'Open folder', () => APP.openFolder(f.folder));
         act('share', 'Share', () => APP.shareSaved(f.uri));
         if (APP.deleteSaved) act('trash', 'Delete', async (b) => {
           if (!b.dataset.sure) { b.dataset.sure = '1'; b.lastChild.textContent = 'Tap again to delete'; setTimeout(() => { delete b.dataset.sure; b.lastChild.textContent = 'Delete'; }, 3500); return; }
@@ -631,7 +632,8 @@
       const say = (r, good) => toast(!r ? `${x.to} isn’t reachable right now` : r.ok ? good : r.error || 'Couldn’t open it');
       const openB = act('open', 'Open on PC', async () => say(await ask('open'), `Opened on ${x.to}`));
       const foldB = act('folder', 'Show in folder', async () => say(await ask('folder'), `Folder opened on ${x.to}`));
-      again(); forget();
+      if (!ctx.offline) again();
+      forget();
       openB.disabled = foldB.disabled = true;
       note('Looking on the PC…');
       const r = await ask('where');
@@ -684,7 +686,7 @@
         paused: `<span class="warn">Paused</span><span>·</span><span>${Math.floor(pct)}% ${j.dir === 'in' ? 'saved' : 'sent'}</span>`,
         held: `<span class="warn">Paused on ${to}</span><span>·</span><span>${Math.floor(pct)}% ${j.dir === 'in' ? 'saved' : 'sent'}</span>`,
         reconnecting: `<span class="warn">Connection lost — reconnecting…</span><span>·</span><span>${Math.floor(pct)}% safe</span>`,
-        done: j.dir === 'in' ? `<span class="ok">${j.verified ? 'Saved · verified' : 'Saved'}</span><span>·</span><span>${fmt(j.total)}</span><span>·</span><span>Download/DropWave</span>`
+        done: j.dir === 'in' ? `<span class="ok">${j.verified ? 'Saved · verified' : 'Saved'}</span><span>·</span><span>${fmt(j.total)}</span><span>·</span><span>${esc(j.folder || 'Download/DropWave')}</span>`
           : `<span class="ok">${j.verified ? 'Sent · verified' : 'Sent'}</span><span>·</span><span>${fmt(j.total)}</span><span>·</span><span>to ${to}</span>`,
         cancelled: `<span>${esc(j.error || 'Cancelled')}</span>`,
         declined: `<span class="bad">${esc(j.error || 'Declined')}</span>`,
@@ -742,6 +744,7 @@
       if (e.total > 0) { j.total = e.total; j.sizes = [e.total]; }
       j.have = [Math.max(0, e.done || 0)];
       if (e.uri) j.uri = e.uri;
+      if (e.folder) j.folder = e.folder;
       if (e.bps != null) { j.speed.bps = e.bps; (j.spark = j.spark || []).push(e.bps); if (j.spark.length > 48) j.spark.shift(); }
       // A last progress event can still arrive after a tap on Pause; the pause stands.
       const held = ['paused', 'held'].includes(j.state);
@@ -788,7 +791,7 @@
       const pane = root.querySelector('[data-pane="recv"]');
       const guide = pane.querySelector('[data-guide]');
       if (guide && !guide.dataset.done) { guide.dataset.done = '1'; guide.appendChild(iosGuideCard()); }
-      // Files the app already saved on this phone (Download/DropWave), when the app can list them.
+      // Files the app already saved on this phone, when the app can list them.
       const savedBox = pane.querySelector('[data-saved]');
       let saved = [];
       if (APP?.listSaved) { try { saved = (await APP.listSaved()) || []; } catch { saved = []; } }
@@ -797,20 +800,20 @@
       const chips = pane.querySelector('[data-chips]');
       chips.innerHTML = KINDS.filter(([k]) => k === 'all' || all.some((r) => groupOf(r) === k)).map(([k, l]) => `<button data-k="${k}" class="${filter === k ? 'on' : ''}">${l}</button>`).join('');
       chips.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.k; renderReceived(); }));
-      savedBox.innerHTML = APP?.openFolder ? `<button class="xf-place">${svg('folder')}<span>Download/DropWave<small>Everything you receive is saved here</small></span>${svg('right')}</button>` : '';
+      savedBox.innerHTML = APP?.openFolder ? `<button class="xf-place">${svg('folder')}<span>Download/DropWave<small>Photos and videos are in your gallery, everything else is here</small></span>${svg('right')}</button>` : '';
       savedBox.querySelector('button')?.addEventListener('click', () => APP.openFolder());
       const list = all.filter((r) => filter === 'all' || groupOf(r) === filter);
       const grid = pane.querySelector('[data-grid]');
       grid.innerHTML = '';
       list.forEach((r, n) => {
         const k = kindOf(r.name, r.type);
-        const t = el('button', `xf-tile ${k === 'image' ? '' : 'doc'} ${r.gone ? 'gone' : ''}`);
+        const t = el('button', `xf-tile ${k === 'image' && !away(r) ? '' : 'doc'} ${away(r) ? 'gone' : ''}`);
         t.style.animationDelay = `${Math.min(n, 12) * 25}ms`;
-        t.innerHTML = k === 'image' && !r.gone ? `<img loading="lazy" alt="">` : `<span class="k">${svg(k === 'pdf' ? 'pdf' : k === 'text' ? 'text' : ['image', 'video', 'audio'].includes(k) ? k : 'file')}</span>`;
-        if (k === 'image' && !r.gone) t.querySelector('img').src = r.src === 'phone' ? r.url : withKey(r.url + '?thumb');
+        t.innerHTML = k === 'image' && !away(r) ? `<img loading="lazy" alt="">` : `<span class="k">${svg(k === 'pdf' ? 'pdf' : k === 'text' ? 'text' : ['image', 'video', 'audio'].includes(k) ? k : 'file')}</span>`;
+        if (k === 'image' && !away(r)) t.querySelector('img').src = r.src === 'phone' ? r.url : withKey(r.url + '?thumb');
         if (k === 'video') {
           // First frame as the picture (?thumb: looking doesn't count as receiving it).
-          if (!r.gone) { const v = el('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = (r.src === 'phone' ? r.url : withKey(r.url + '?thumb')) + '#t=0.5'; v.addEventListener('loadeddata', () => { t.querySelector('.k')?.remove(); t.classList.remove('doc'); }); t.prepend(v); }
+          if (!away(r)) { const v = el('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = (r.src === 'phone' ? r.url : withKey(r.url + '?thumb')) + '#t=0.5'; v.addEventListener('loadeddata', () => { t.querySelector('.k')?.remove(); t.classList.remove('doc'); }); t.prepend(v); }
           t.insertAdjacentHTML('beforeend', `<span class="badge-v">${svg('play')}</span>`);
         }
         t.insertAdjacentHTML('beforeend', '<span class="cap"></span>');
@@ -822,11 +825,13 @@
       pane.querySelector('[data-recv-empty]').innerHTML = list.length ? '' : `<div class="xf-empty">${svg('down')}<b>No received files yet</b><span>Photos, videos, music and documents sent to this ${IOS ? 'iPhone' : 'device'} show up here. Tap one to open it.</span></div>`;
     }
 
+    const away = (r) => r.gone || (!!ctx.offline && r.src !== 'phone'); // still on the PC, which can't be asked
     const srcOf = (r) => (r.src === 'phone' ? r.url : withKey(r.url + '?view'));
     function openItem(list, n) {
       const r = list[n];
       if (r.gone) { toast('This file is no longer on the PC. Ask for it again.'); return; }
-      const viewable = list.filter((x) => !x.gone);
+      if (away(r)) { toast('This one is still on the PC. Connect to it to open it.'); return; }
+      const viewable = list.filter((x) => !away(x));
       const items = viewable.map((x) => ({ name: x.name, url: srcOf(x), type: x.type, size: x.size, _r: x }));
       const idx = viewable.indexOf(r);
       if (!window.DWViewer) { save(r); return; }

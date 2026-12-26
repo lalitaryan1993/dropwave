@@ -252,7 +252,7 @@
         </div>
         <div class="sec-h">Connection &amp; files</div><div class="st-list">
           ${OFF ? row('pc', '#7a4dff', 'pc', 'Connect a PC', 'Find it on this Wi-Fi, or scan its code') : row('pc', '#7a4dff', 'pc', 'Connected PC', `${esc(pc)}${APP ? ' · tap to switch' : ''}`)}
-          ${row('files', '#d4930b', 'folder', 'Received files', APP ? 'Download/DropWave on this phone' : 'Files the PC sent to this browser')}
+          ${row('files', '#d4930b', 'folder', 'Received files', APP ? 'In your gallery and Download/DropWave' : 'Files the PC sent to this browser')}
         </div>
         <div class="sec-h">About</div><div class="st-list">
           ${APP && window.DWNews?.entry('phone', U.current) ? row('news', '#6d5dfc', 'news', 'What’s new', `Version ${esc(U.current)}`) : ''}
@@ -329,7 +329,7 @@
       const list = (saved || []).slice(0, 100);
       return `${sub('Received files')}${!saved ? '' : list.length
         ? `<div class="st-list" data-no-translate>${list.map((f, i) => `<button class="st-row" data-file="${i}" style="--tone:#d4930b"><span class="ic">${I('folder')}</span><span class="tx"><b class="ellipsis">${esc(f.name)}</b><small>${[fmt(f.size), f.date || f.at ? day(f.date || f.at) : ''].filter(Boolean).join(' · ')}</small></span><span class="end">${I('chev')}</span></button>`).join('')}</div>`
-        : `<div class="st-upd"><div class="big">${I('inbox')}</div><h3>No received files yet</h3><p>Files from your PC are saved in Download/DropWave on this phone.</p></div>`}`;
+        : `<div class="st-upd"><div class="big">${I('inbox')}</div><h3>No received files yet</h3><p>Photos and videos from your PC go to your gallery, other files to Download/DropWave.</p></div>`}`;
     }
 
     // ---------- render ----------

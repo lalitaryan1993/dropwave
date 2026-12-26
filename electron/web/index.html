@@ -406,6 +406,8 @@
   .qsearch svg { width:18px; height:18px; flex:none; }
   .qsearch input { flex:1; min-width:0; height:100%; border:0; outline:0; background:transparent; color:#fff; font-size:15px; -webkit-appearance:none; appearance:none; }
   .qsearch { position:relative; }
+  /* While searching, the results come right under the search box: a keyboard covers the lower half of a phone. */
+  .finding #qTop, .finding #hero, .typing #tabbar { display:none !important; }
   .qph { position:absolute; left:42px; right:40px; top:50%; transform:translateY(-50%); font-size:15px; color:#ffffff8c; pointer-events:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .qsearch:has(input:not(:placeholder-shown)) .qph { display:none; }
   .qsearch input { color-scheme:dark; }
@@ -982,6 +984,7 @@
           flag(cat, 'empty', !hits.length);
           found += hits.length;
         }
+        flag(document.documentElement, 'finding', !!term);
         flag($('#sendTo'), 'nomatch', !!term);
         flag($('#noTools'), 'hidden', !(term && !found));
         flag($('#dash'), 'nomatch', !!term);
@@ -992,7 +995,10 @@
     let raf = 0;
     new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(refresh); })
       .observe(home, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
-    q.addEventListener('input', refresh);
+    q.addEventListener('input', () => { refresh(); if (q.value.trim()) scrollTo(0, 0); });
+    // (The bottom bar comes back a moment later, so it can't land under the finger that taps a result.)
+    q.addEventListener('focus', () => document.documentElement.classList.add('typing'));
+    q.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== q) document.documentElement.classList.remove('typing'); }, 350));
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter') q.blur(); });
     cats.forEach((cat) => cat.querySelector('.all')?.addEventListener('click', () => { if (open.has(cat)) open.delete(cat); else open.add(cat); refresh(); }));
     home.querySelectorAll('[data-soon]').forEach((b) => b.addEventListener('click', () => toast('Coming soon')));

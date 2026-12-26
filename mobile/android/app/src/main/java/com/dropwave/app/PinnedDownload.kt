@@ -28,7 +28,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.HttpsURLConnection
 
 /**
- * Downloads a file from a paired PC into Download/DropWave.
+ * Downloads a file from a paired PC: photos into Pictures/DropWave and videos into Movies/DropWave (so the
+ * gallery shows them), music into Music/DropWave, everything else into Download/DropWave.
  *  - HTTPS uses the pinned certificate (Android's DownloadManager only trusts certificate authorities).
  *  - A dropped connection is picked up again with a Range request, from the byte it stopped at.
  *  - The bytes are hashed while they arrive; when the PC sent a SHA-256 the file is checked against it
@@ -120,6 +121,7 @@ object PinnedDownload {
         var done = 0L
         var total = -1L
         var mime = mimeFor(name, null)
+        var folder = DOWNLOADS
         var tries = 0
         val shut = HashSet<String>() // fast ways that did not answer (a firewall): not again for this file
         var lastUi = 0L
@@ -156,13 +158,17 @@ object PinnedDownload {
                         mime = mimeFor(name, conn.contentType)
                     }
                     if (item == null) {
-                        val v = ContentValues().apply {
-                            put(MediaStore.Downloads.DISPLAY_NAME, name)
-                            put(MediaStore.Downloads.MIME_TYPE, mime)
-                            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/DropWave")
-                            put(MediaStore.Downloads.IS_PENDING, 1)
-                        }
-                        item = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: throw FatalException("Couldn't create the file in Downloads")
+                        fun place(as_: String) = runCatching { cr.insert(collection(as_), ContentValues().apply {
+                            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                            put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                            put(MediaStore.MediaColumns.RELATIVE_PATH, as_)
+                            put(MediaStore.MediaColumns.IS_PENDING, 1)
+                        }) }.onFailure { Log.w(TAG, "no place in $as_", it) }.getOrNull()
+                        folder = if (plain) DOWNLOADS else MediaSaver.folderFor(mime)
+                        item = place(folder)
+                        // (a kind of picture or video this phone's gallery doesn't take)
+                        if (item == null && folder != DOWNLOADS) { folder = DOWNLOADS; item = place(folder) }
+                        if (item == null) throw FatalException("Couldn't create the file on this phone")
                     }
                     event(id, name, "active", done, total)
                     conn.inputStream.use { input ->
@@ -209,7 +215,7 @@ object PinnedDownload {
             if (want != null && got != want) throw FatalException("The file arrived damaged (checksum didn't match). Try again.")
             cr.update(item!!, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
             val verified = want != null
-            event(id, name, "done", done, done) { put("verified", verified); put("uri", item.toString()); put("sha256", got) }
+            event(id, name, "done", done, done) { put("verified", verified); put("uri", item.toString()); put("folder", folder); put("sha256", got) }
 
             val view = Intent(Intent.ACTION_VIEW).setDataAndType(item, mime)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -217,7 +223,7 @@ object PinnedDownload {
             Notifs.post(c, nid, NotificationCompat.Builder(c, Notifs.CH_DOWNLOADS)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setContentTitle(name)
-                .setContentText(if (verified) "Saved to Download/DropWave · checked" else "Saved to Download/DropWave")
+                .setContentText(if (verified) "Saved to $folder · checked" else "Saved to $folder")
                 .setContentIntent(openIt)
                 .setAutoCancel(true))
             Log.i(TAG, "downloaded $name ($done bytes, verified=$verified)")
@@ -238,23 +244,50 @@ object PinnedDownload {
         }
     }
 
-    /** Files in Download/DropWave that this app saved, newest first (for "Received" on the phone). */
+    private const val DOWNLOADS = "Download/DropWave"
+    private val FOLDERS = listOf(DOWNLOADS, "Pictures/DropWave", "Movies/DropWave", "Music/DropWave")
+    // Go live and the camera save their own recordings in Movies/DropWave: those were not received.
+    private val OWN = Regex("^(Live|DropWave) \\d{4}-\\d\\d-\\d\\d \\d\\d-\\d\\d-\\d\\d.*\\.mp4$")
+
+    private fun collection(folder: String): Uri = when (folder.substringBefore('/')) {
+        "Pictures" -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        "Movies" -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        "Music" -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI
+    }
+
+    /** The files this app received and saved, newest first (for "Received" on the phone). */
     fun listSaved(c: Context, limit: Int = 300): JSArray {
-        val out = JSArray()
-        val cols = arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME, MediaStore.Downloads.SIZE,
-            MediaStore.Downloads.MIME_TYPE, MediaStore.Downloads.DATE_ADDED)
-        val sel = "${MediaStore.Downloads.RELATIVE_PATH} LIKE ? AND ${MediaStore.Downloads.IS_PENDING} = 0"
-        runCatching {
-            c.contentResolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cols, sel, arrayOf(Environment.DIRECTORY_DOWNLOADS + "/DropWave%"),
-                "${MediaStore.Downloads.DATE_ADDED} DESC")?.use { cur ->
-                while (cur.moveToNext() && out.length() < limit) {
-                    val uri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cur.getLong(0))
-                    out.put(JSObject().put("uri", uri.toString()).put("name", cur.getString(1) ?: "")
+        val all = ArrayList<JSObject>()
+        val cols = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.DATE_ADDED)
+        val sel = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND ${MediaStore.MediaColumns.IS_PENDING} = 0"
+        for (folder in FOLDERS) runCatching {
+            val from = collection(folder)
+            var n = 0
+            c.contentResolver.query(from, cols, sel, arrayOf("$folder/%"), "${MediaStore.MediaColumns.DATE_ADDED} DESC")?.use { cur ->
+                while (cur.moveToNext() && n < limit) {
+                    val name = cur.getString(1) ?: ""
+                    if (OWN.matches(name)) continue
+                    n++
+                    all.add(JSObject().put("uri", ContentUris.withAppendedId(from, cur.getLong(0)).toString()).put("name", name).put("folder", folder)
                         .put("size", cur.getLong(2)).put("type", cur.getString(3) ?: "").put("at", cur.getLong(4) * 1000))
                 }
             }
-        }.onFailure { Log.w(TAG, "listSaved failed", it) }
+        }.onFailure { Log.w(TAG, "listSaved $folder failed", it) }
+        val out = JSArray()
+        all.sortedByDescending { it.optLong("at") }.take(limit).forEach { out.put(it) }
         return out
+    }
+
+    /** Whether this address is one of the files listSaved can name (never any other content address). */
+    fun isSaved(c: Context, u: Uri): Boolean {
+        if (FOLDERS.none { u.toString().startsWith("${collection(it)}/") }) return false
+        return runCatching {
+            c.contentResolver.query(u, arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), null, null, null)?.use { cur ->
+                cur.moveToFirst() && FOLDERS.any { (cur.getString(0) ?: "").startsWith("$it/") }
+            } ?: false
+        }.getOrDefault(false)
     }
 
     private fun pct(done: Long, total: Long) = if (total > 0) (done * 100 / total).toInt() else 0

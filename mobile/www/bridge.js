@@ -15,7 +15,7 @@
     secure: !!cur.sbase,
     key: cur.key || '',
     saveKey(k) { this.key = k; cur.key = k; save(); },
-    // Saves into Download/DropWave. Progress, resume and the SHA-256 check run natively; the page
+    // Photos and videos go into the gallery, the rest into Download/DropWave. Progress, resume and the SHA-256 check run natively; the page
     // gets "download" events (window.dwDownload) to show them.
     download(url, name, sha) {
       return DW.download({ url, name, sha: sha || '' })
@@ -41,7 +41,7 @@
     },
     openSaved(uri) { return DW.openSaved({ uri }).catch((e) => window.dwToast?.(e.message || 'Couldn’t open it')); },
     shareSaved(uri) { return DW.shareSaved({ uri }).catch(() => {}); },
-    openFolder() { return DW.openSavedFolder().catch(() => window.dwToast?.('Open the Files app › Download › DropWave')); },
+    openFolder(folder) { return DW.openSavedFolder({ folder: folder || '' }).catch(() => window.dwToast?.('Open the Files app › Download › DropWave')); },
     deleteSaved(uri) { return DW.deleteSaved({ uri }).then(() => true, (e) => { window.dwToast?.(e.message || 'Couldn’t delete it'); return false; }); },
     thumb(uri) { return DW.fileThumb({ uri }).then((r) => (r.data ? `data:image/jpeg;base64,${r.data}` : ''), () => ''); },
     // "Send files": Android's picker. Answers files that are read (and sent) where they are.

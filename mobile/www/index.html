@@ -94,6 +94,9 @@
   .set-page .sec-h { font-size:11.5px; font-weight:760; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); margin:24px 6px 10px; }
   .set-page .ellipsis { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .set-page svg.i { flex:none; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; width:20px; height:20px; }
+  .xf-top { display:flex; align-items:center; gap:12px; margin:2px 0 18px; } .xf-top b { display:block; font-size:21px; font-weight:760; letter-spacing:-.02em; } .xf-top small { color:var(--faint); font-size:13px; }
+  .xf-top .back { width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:14px; background:var(--raised); border:1px solid var(--line); }
+  .set-page .faint { color:var(--faint); } .xf-sheet svg.i { flex:none; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; width:20px; height:20px; }
   .set-page .group { padding:14px; border-radius:22px; background:var(--panel); border:1px solid var(--line); }
   .set-page .btn { background:var(--raised); border:1px solid var(--line2); height:46px; font-size:14.5px; padding:0 12px; } .set-page .btn.primary { background:linear-gradient(120deg,var(--accent),var(--accent2)); border:0; }
   .qrow { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin-top:16px; }
@@ -172,6 +175,7 @@
       <button class="tile" id="musicTile" style="--tone:#6d5dfc" onclick="location.href='music.html'"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span></button>
       <button class="tile" id="liveTile" style="--tone:#e5304a" onclick="window.Capacitor?.Plugins?.DropWave?.liveOpen({ lang: localStorage.getItem('dw_lang') || 'en' })"><svg viewBox="0 0 24 24"><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/><circle cx="12" cy="12" r="2"/></svg><span>Go live</span></button>
       <button class="tile" id="p2pCard" onclick="location.href='p2p.html'"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="7" height="14" rx="2"/><rect x="15" y="5" width="7" height="14" rx="2"/><path d="M11 9.5q1 2.5 0 5M13 8q2 4 0 8"/></svg><span>Phone to phone</span></button>
+      <button class="tile" id="xferTile" style="--tone:#0ea5e9"><svg viewBox="0 0 24 24"><path d="M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4"/></svg><span>Transfers</span></button>
       <button class="tile" style="--tone:#7a4dff" onclick="location.href='tv.html'"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>TV remote</span></button>
       <button class="tile" style="--tone:#7a4dff" onclick="location.href='cast.html'"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M10 8.5v5l4-2.5z" fill="currentColor"/></svg><span>Show on TV</span></button>
       <button class="tile" id="codesCard" style="--tone:#d4930b" onclick="window.DWCodes && DWCodes.open()"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg><span>Scan codes</span></button>
@@ -217,6 +221,10 @@
   <div class="hint">Different network? With Tailscale, type the PC’s address from there (for example 100.101.102.103). With a USB cable, turn on USB in the PC’s Settings › Phones &amp; TVs, then Scan.</div>
 </div>
 
+<div id="xferPage" class="set-page hidden" role="dialog" aria-label="Transfers"><div>
+  <div class="xf-top"><button class="back" id="xferBack" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><div><b>Transfers</b><small>Sent and received</small></div></div>
+  <div id="xfers"></div>
+</div></div>
 <div id="setPage" class="tab set-page hidden" role="dialog" aria-label="Settings"><div id="settingsRoot"></div></div>
 
 <div id="wedSheet" class="sheet hidden"><div>
@@ -248,6 +256,8 @@
 <script src="exam.js"></script>
 <script src="examui.js"></script>
 <script src="phone.js"></script>
+<script src="viewer.js"></script>
+<script src="transfer.js"></script>
 <script src="settings.js"></script>
 <script>
 (() => {
@@ -316,11 +326,21 @@
     updateCheck: () => DW.updateCheck(), updateStart: (now) => DW.updateStart({ immediate: !!now }), updateComplete: () => DW.updateComplete(),
     downloadPublic: (url, name, sha) => DW.download({ url, name, sha: sha || '', public: true }).then((r) => r.id),
     cancelDownload: (id) => DW.cancelDownload({ id }).catch(() => {}),
-    listSaved: async () => (await DW.listSaved()).files || [],
-    openSaved: (uri) => DW.openSaved({ uri }),
+    listSaved: async () => ((await DW.listSaved()).files || []).map((f) => ({ ...f, url: window.Capacitor.convertFileSrc(f.uri) })),
+    openSaved: (uri) => DW.openSaved({ uri }).catch((e) => toast(e.message || 'Couldn’t open it')),
+    shareSaved: (uri) => DW.shareSaved({ uri }).catch(() => {}),
+    openFolder: (folder) => DW.openSavedFolder({ folder: folder || '' }).catch(() => toast('Open the Files app › Download › DropWave')),
+    deleteSaved: (uri) => DW.deleteSaved({ uri }).then(() => true, (e) => { toast(e.message || 'Couldn’t delete it'); return false; }),
+    thumb: (uri) => DW.fileThumb({ uri }).then((r) => (r.data ? `data:image/jpeg;base64,${r.data}` : ''), () => ''),
   };
+  // ---------- Transfers (no PC needed): the lists this phone remembers, and the files it saved ----------
+  const XF = window.DWTransfers?.({ mount: $('#xfers'), offline: true, APP, toast, myId: '', BASE: '', withKey: (u) => u, api: () => Promise.reject(new Error('No PC')) });
+  const xferOpen = () => !$('#xferPage').classList.contains('hidden');
+  const closeXfers = () => { $('#xferPage').classList.add('hidden'); XF?.show('now'); };
+  $('#xferTile').addEventListener('click', () => { $('#xferPage').classList.remove('hidden'); $('#xferPage').scrollTop = 0; XF?.show('now'); });
+  $('#xferBack').addEventListener('click', closeXfers);
   const setOpen = () => !$('#setPage').classList.contains('hidden');
-  const reading = () => setOpen() || !!window.DWNews?.isOpen(); // Settings or "What's new" is open: don't jump to a PC
+  const reading = () => setOpen() || xferOpen() || !!window.DWNews?.isOpen(); // Settings or "What's new" is open: don't jump to a PC
   function closeSettings() { $('#setPage').classList.add('hidden'); }
   function openSettings(page) { $('#setPage').classList.remove('hidden'); ST?.render(page); $('#setPage').scrollTop = 0; }
   const ST = window.DWSettings?.({
@@ -340,7 +360,7 @@
   $('#setBtn').addEventListener('click', () => openSettings('main'));
   $('#updNote').addEventListener('click', () => openSettings('updates'));
 
-  AppP?.addListener('backButton', () => { if (document.querySelector('.dwl-sheet.on, .dwl-sheet.open')) return window.DWLook?.close?.(); if (window.DWNews?.isOpen()) return DWNews.close(); if (setOpen() && $('#pinSheet').classList.contains('hidden')) return ST?.back() || closeSettings(); if (!$('#pinSheet').classList.contains('hidden')) return closePin(); DW?.minimize(); });
+  AppP?.addListener('backButton', () => { if (window.DWViewer?.isOpen()) return DWViewer.close(); const xs = document.querySelector('.xf-sheet'); if (xs) return xs.remove(); if (xferOpen()) return closeXfers(); if (document.querySelector('.dwl-sheet.on, .dwl-sheet.open')) return window.DWLook?.close?.(); if (window.DWNews?.isOpen()) return DWNews.close(); if (setOpen() && $('#pinSheet').classList.contains('hidden')) return ST?.back() || closeSettings(); if (!$('#pinSheet').classList.contains('hidden')) return closePin(); DW?.minimize(); });
 
   // GET /api/hello with a timeout; resolves null if nothing answers.
   async function hello(base, key, ms = 1500) {

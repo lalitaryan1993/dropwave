@@ -1789,7 +1789,7 @@ class DropWavePlugin : Plugin() {
     @PluginMethod
     fun resumeDownload(call: PluginCall) { PinnedDownload.resume(call.getInt("id") ?: -1); call.resolve() }
 
-    /** Received files this app saved in Download/DropWave. */
+    /** Received files this app saved: the gallery folders and Download/DropWave. */
     @PluginMethod
     fun listSaved(call: PluginCall) {
         scope.launch { call.resolve(JSObject().put("files", PinnedDownload.listSaved(context))) }
@@ -1814,10 +1814,11 @@ class DropWavePlugin : Plugin() {
             .onSuccess { call.resolve() }.onFailure { call.reject(it.message) }
     }
 
-    /** Download/DropWave in the phone's Files app. */
+    /** Download/DropWave (or another of our folders) in the phone's Files app. */
     @PluginMethod
     fun openSavedFolder(call: PluginCall) {
-        val dir = Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload%2FDropWave")
+        val top = call.getString("folder", "")!!.substringBefore('/').takeIf { it in setOf("Pictures", "Movies", "Music") } ?: "Download"
+        val dir = Uri.parse("content://com.android.externalstorage.documents/document/primary%3A$top%2FDropWave")
         val tries = listOf(
             Intent(Intent.ACTION_VIEW).setDataAndType(dir, "vnd.android.document/directory").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
             Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
@@ -1852,11 +1853,10 @@ class DropWavePlugin : Plugin() {
         }
     }
 
-    // Only items in the Downloads collection (what listSaved returns), never any other content uri.
+    // Only the files listSaved returns, never any other content uri.
     private fun savedUri(call: PluginCall): Uri? {
         val u = runCatching { Uri.parse(call.getString("uri") ?: "") }.getOrNull() ?: return null
-        val base = MediaStore.Downloads.EXTERNAL_CONTENT_URI.toString()
-        return u.takeIf { it.toString().startsWith("$base/") }
+        return u.takeIf { PinnedDownload.isSaved(context, it) }
     }
 
     @PluginMethod

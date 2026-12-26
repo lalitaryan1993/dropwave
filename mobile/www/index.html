@@ -331,7 +331,7 @@
     shareSaved: (uri) => DW.shareSaved({ uri }).catch(() => {}),
     openFolder: (folder) => DW.openSavedFolder({ folder: folder || '' }).catch(() => toast('Open the Files app › Download › DropWave')),
     deleteSaved: (uri) => DW.deleteSaved({ uri }).then(() => true, (e) => { toast(e.message || 'Couldn’t delete it'); return false; }),
-    thumb: (uri) => DW.fileThumb({ uri }).then((r) => (r.data ? `data:image/jpeg;base64,${r.data}` : ''), () => ''),
+    thumb: (uri, side) => DW.fileThumb({ uri, side: side || 120 }).then((r) => (r.data ? `data:image/jpeg;base64,${r.data}` : ''), () => ''),
   };
   // ---------- Transfers (no PC needed): the lists this phone remembers, and the files it saved ----------
   const XF = window.DWTransfers?.({ mount: $('#xfers'), offline: true, APP, toast, myId: '', BASE: '', withKey: (u) => u, api: () => Promise.reject(new Error('No PC')) });

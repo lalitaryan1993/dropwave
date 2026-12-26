@@ -150,7 +150,7 @@
   .xf-row:active { background:var(--line); }
   .xf-th { position:relative; width:46px; height:46px; flex:none; border-radius:13px; display:grid; place-items:center; color:var(--muted); background:var(--line); }
   .xf-th > svg { width:20px; height:20px; }
-  .xf-th img { width:100%; height:100%; object-fit:cover; border-radius:13px; display:block; }
+  .xf-th img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:13px; display:block; }
   .xf-th i { position:absolute; right:-4px; bottom:-4px; width:19px; height:19px; border-radius:50%; display:grid; place-items:center; color:#fff; background:var(--accent); box-shadow:0 0 0 2.5px var(--raised); }
   .xf-th i.in { background:#0e9f7e; } .xf-th i.no { background:var(--bad); } .xf-th i svg { width:11px; height:11px; stroke-width:3; }
   .xf-row .go { width:17px; height:17px; color:var(--faint); flex:none; }
@@ -813,7 +813,8 @@
         if (k === 'image' && !away(r)) t.querySelector('img').src = r.src === 'phone' ? r.url : withKey(r.url + '?thumb');
         if (k === 'video') {
           // First frame as the picture (?thumb: looking doesn't count as receiving it).
-          if (!away(r)) { const v = el('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = (r.src === 'phone' ? r.url : withKey(r.url + '?thumb')) + '#t=0.5'; v.addEventListener('loadeddata', () => { t.querySelector('.k')?.remove(); t.classList.remove('doc'); }); t.prepend(v); }
+          if (r.src === 'phone' && APP?.thumb) APP.thumb(r.uri, 320).then((d) => { if (!d) return; const i = el('img'); i.alt = ''; i.src = d; t.querySelector('.k')?.remove(); t.classList.remove('doc'); t.prepend(i); });
+          else if (!away(r)) { const v = el('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = (r.src === 'phone' ? r.url : withKey(r.url + '?thumb')) + '#t=0.5'; v.addEventListener('loadeddata', () => { t.querySelector('.k')?.remove(); t.classList.remove('doc'); }); t.prepend(v); }
           t.insertAdjacentHTML('beforeend', `<span class="badge-v">${svg('play')}</span>`);
         }
         t.insertAdjacentHTML('beforeend', '<span class="cap"></span>');

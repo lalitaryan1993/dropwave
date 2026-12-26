@@ -43,7 +43,7 @@
     shareSaved(uri) { return DW.shareSaved({ uri }).catch(() => {}); },
     openFolder(folder) { return DW.openSavedFolder({ folder: folder || '' }).catch(() => window.dwToast?.('Open the Files app › Download › DropWave')); },
     deleteSaved(uri) { return DW.deleteSaved({ uri }).then(() => true, (e) => { window.dwToast?.(e.message || 'Couldn’t delete it'); return false; }); },
-    thumb(uri) { return DW.fileThumb({ uri }).then((r) => (r.data ? `data:image/jpeg;base64,${r.data}` : ''), () => ''); },
+    thumb(uri, side) { return DW.fileThumb({ uri, side: side || 120 }).then((r) => (r.data ? `data:image/jpeg;base64,${r.data}` : ''), () => ''); },
     // "Send files": Android's picker. Answers files that are read (and sent) where they are.
     async pickFiles() {
       const r = await DW.pickToSend();

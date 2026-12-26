@@ -1840,13 +1840,14 @@ class DropWavePlugin : Plugin() {
     fun fileThumb(call: PluginCall) {
         val s = call.getString("uri", "")!!
         val uri = savedUri(call) ?: s.takeIf { sharedOpen.containsKey(it) }?.let { Uri.parse(it) } ?: return call.resolve(JSObject().put("data", ""))
+        val want = (call.getInt("side") ?: 120).coerceIn(60, 480)
         scope.launch {
             val data = runCatching {
-                val b = if (Build.VERSION.SDK_INT >= 29) context.contentResolver.loadThumbnail(uri, android.util.Size(160, 160), null) else throw IllegalStateException()
+                val b = if (Build.VERSION.SDK_INT >= 29) context.contentResolver.loadThumbnail(uri, android.util.Size(want * 4 / 3, want * 4 / 3), null) else throw IllegalStateException()
                 val side = minOf(b.width, b.height)
                 val sq = android.graphics.Bitmap.createBitmap(b, (b.width - side) / 2, (b.height - side) / 2, side, side)
                 val out = java.io.ByteArrayOutputStream()
-                android.graphics.Bitmap.createScaledBitmap(sq, 120, 120, true).compress(android.graphics.Bitmap.CompressFormat.JPEG, 72, out)
+                android.graphics.Bitmap.createScaledBitmap(sq, want, want, true).compress(android.graphics.Bitmap.CompressFormat.JPEG, 72, out)
                 android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
             }.getOrDefault("")
             call.resolve(JSObject().put("data", data))

@@ -48,7 +48,7 @@
   const CARDS = on(`.card, .group, .connrow, .pcard, .ptile, .pstat, .vault, .offer, .p2pcard, .dcard:not(.hot), .drop, .item, .msg, .bub.in, .target,
     .st-list, .st-dev, .st-tog, .st-upd, .st-notes, .st-seg button, .deck .g button, .rtabs, .rbtns button, .rkeys button, .prow, .mini,
     .xf-stat, .xf-card, .xf-list, .xf-place, .xf-tile, .dwr-g, .dwr-note, .dwr-it, .dwg-ph, .dwg-items, .dwg-seg, .dwg-add,
-    .dwb-card, .dwb-row, .dwb-mini div, .dwb-empty, .dwb-money, .dwh-card, .dwh-today, .dwh-bill, .dwh-empty, .dwh-big button, .dwx-big, .dwx-doc, .dwc .dwc-act,
+    .dwb-card, .dwb-row, .dwb-mini div, .dwb-empty, .dwb-money, .dwh-card, .dwh-today, .dwh-bill, .dwh-empty, .dwh-big button, .dwx-big:not(.dwx-pri), .dwx-doc, .dwc .dwc-act,
     .tile:not(.cat *), .tray, .opt, .move, .notice, .list, .how div, .face, .np-card, .other, .tips div, .rb, .vol, .app, .k, .dwl-styles button, .dwl-fonts button, .dwgd-lang button`);
   const GLASS_CSS = `
     ${G} { --edge:rgba(255,255,255,.13); --shine:rgba(255,255,255,.2); --drop:rgba(2,4,14,.55); --solid:#171b2c;

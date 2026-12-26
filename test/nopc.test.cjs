@@ -51,6 +51,7 @@ app.whenReady().then(async () => {
     for (const [t, s] of [['examTile', '.dwx'], ['docsTile', '.dwx'], ['codesCard', '.dwc'], ['longTile', '.dwh'], ['hisabTile', '.dwh'], ['billsTile', '.dwb']]) {
       await tap('#' + t); assert.ok(await js(`!!document.querySelector('${s}')`), `${t} opens`);
       if (t === 'longTile') { assert.ok(await js(`!document.querySelector('.dwh [data-a=start]').disabled`), 'a long video needs no PC'); await shot('2-long'); }
+      if (t === 'examTile') assert.match(await js(`(() => { const r = document.documentElement, was = r.dataset.glass; r.dataset.glass = '1'; const b = getComputedStyle(document.querySelector('.dwx-pri')).backgroundImage; if (was == null) delete r.dataset.glass; else r.dataset.glass = was; return b; })()`), /120deg/, 'the first card keeps its colour under white text');
       for (let i = 0; i < 2 && (await js(`!!document.querySelector('${s}')`)); i++) await back();
       assert.ok(!(await js(`!!document.querySelector('${s}')`)), `Back closes ${t}`); assert.ok(!(await minimized()), `Back in ${t} stays in the app`);
     }

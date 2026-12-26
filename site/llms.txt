@@ -29,6 +29,8 @@
 - Phone photos and files on the PC, photo auto-backup, clipboard both ways
 - Phone to phone sharing without internet (the other phone needs no app)
 - Go live (beta): stream the phone's camera or a game to YouTube, Twitch and others (needs the internet)
+- Home camera: an old Android phone watches a room, also with its screen off; live view and recordings on the PC, no cloud, follows people
+- PC Care: what uses the PC's memory, processor, graphics and disk, start-up apps, services, cache cleaning, with undo
 - Second screen: the phone's apps in a window on the PC while the phone stays free
 - Storage rescue: copy big photos and videos to the PC, check every copy, then free the phone's space
 - Android TV app: movie player, folders shared from the PC, files, USB drives and apps
@@ -51,6 +53,7 @@ Devices talk only to each other on the local network. PIN pairing, Accept before
 
 - Phone to PC file transfer without USB or internet: https://dropwave.lalitaryan.com/phone-to-pc-file-transfer/
 - बिना इंटरनेट फ़ोन से लैपटॉप में फ़ाइल कैसे भेजें (Hindi): https://dropwave.lalitaryan.com/bina-internet-file-bheje/
+- पुराने फ़ोन को CCTV कैमरा कैसे बनाएँ, turn an old phone into a home camera (Hindi): https://dropwave.lalitaryan.com/purane-phone-ko-cctv-kaise-banaye/
 - Free Phone Link alternative for any Android, with an honest comparison: https://dropwave.lalitaryan.com/phone-link-alternative/
 - ShareIt and Xender alternative without ads (phone to phone offline): https://dropwave.lalitaryan.com/shareit-alternative/
 - Install DropWave Hub TV on Android TV or Google TV: https://dropwave.lalitaryan.com/tv/

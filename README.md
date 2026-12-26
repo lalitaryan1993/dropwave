@@ -14,7 +14,7 @@
 
 **Windows, one command:** `winget install dropwave`
 
-[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-v1.17.4-6d5dfc?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
+[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-v1.18.0-6d5dfc?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
 &nbsp;
 [![Get the Android app](https://img.shields.io/badge/Android%20app-APK-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/lalitaryan1993/dropwave/releases/latest)
 &nbsp;
@@ -22,7 +22,7 @@
 
 🌐 **[dropwave.lalitaryan.com](https://dropwave.lalitaryan.com)** · [हिंदी में देखें](https://dropwave.lalitaryan.com/hi/)
 
-<sub>Guides: [Phone to PC without internet](https://dropwave.lalitaryan.com/phone-to-pc-file-transfer/) · [Phone Link alternative](https://dropwave.lalitaryan.com/phone-link-alternative/) · [ShareIt / Xender alternative](https://dropwave.lalitaryan.com/shareit-alternative/) · [बिना इंटरनेट फ़ाइल भेजें](https://dropwave.lalitaryan.com/bina-internet-file-bheje/)</sub>
+<sub>Guides: [Phone to PC without internet](https://dropwave.lalitaryan.com/phone-to-pc-file-transfer/) · [Phone Link alternative](https://dropwave.lalitaryan.com/phone-link-alternative/) · [ShareIt / Xender alternative](https://dropwave.lalitaryan.com/shareit-alternative/) · [बिना इंटरनेट फ़ाइल भेजें](https://dropwave.lalitaryan.com/bina-internet-file-bheje/) · [पुराने फ़ोन को CCTV बनाएँ](https://dropwave.lalitaryan.com/purane-phone-ko-cctv-kaise-banaye/)</sub>
 
 [![Release](https://img.shields.io/github/v/release/lalitaryan1993/dropwave?color=19b5d8&label=release)](https://github.com/lalitaryan1993/dropwave/releases)
 [![Downloads](https://img.shields.io/github/downloads/lalitaryan1993/dropwave/total?color=6d5dfc)](https://github.com/lalitaryan1993/dropwave/releases)
@@ -44,12 +44,12 @@
 ## 🚀 Install in 2 minutes
 
 ### 💻 On the Windows PC
-1. **Easiest:** get DropWave Hub from the [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct). No install warning, and the Store keeps it updated.<br />Or in Terminal / PowerShell: `winget install dropwave` (installs the Store version).<br />Or open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.17.4.exe`**.
+1. **Easiest:** get DropWave Hub from the [Microsoft Store](https://apps.microsoft.com/detail/9MT1LJ95VB1H?mode=direct). No install warning, and the Store keeps it updated.<br />Or in Terminal / PowerShell: `winget install dropwave` (installs the Store version).<br />Or open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Setup-1.18.0.exe`**.
 2. With the installer, Windows may show a blue box, **“Windows protected your PC”**: click **More info → Run anyway**. *([Why?](#trust))* The Store version never shows it.
 3. Click **Next → Install**. DropWave Hub opens and shows a QR code. It updates itself from then on.
 
 ### 📱 On the Android phone (Android 10+)
-1. On the phone, open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Android-1.17.4.apk`**. (Or send it from the PC with DropWave Hub.)
+1. On the phone, open the [latest release](https://github.com/lalitaryan1993/dropwave/releases/latest) and download **`DropWave-Android-1.18.0.apk`**. (Or send it from the PC with DropWave Hub.)
 2. Open the file. Android asks to **allow installs from this source** (Chrome / Files): turn it on, go back, tap **Install**.
 3. If **Play Protect** says it doesn't know the app: **More details → Install anyway**. *([Why?](#trust))*
 4. Open DropWave Hub. It finds your PC on the Wi-Fi by itself; enter the PIN shown on the PC once. Then, in **Privacy**, turn on only what you want to share.
@@ -76,11 +76,11 @@ The warnings are about **where the app comes from, not about what it does**:
 - 🏠 **No server, no account, no tracking.** DropWave Hub only talks to your own devices on your Wi-Fi. It has no analytics and no ads. (Internet is used only for: update checks on GitHub, the TV remote's voice search (the phone's Google speech service), and, if you use phone apps over a USB cable, a one-time download of Google's official adb tool.)
 - 🔐 **Encrypted, and you're asked first.** A PIN to pair, *Accept* before every file, phones ask before they send, TLS 1.3 with pinned certificates, X25519 + AES-256-GCM between PCs.
 - 🎚️ **Nothing is shared until you switch it on.** Every permission on the phone has its own switch in *Privacy*, and you can turn everything off in one tap. Banking and UPI apps are never shown on the PC.
-- ✅ **Check your download is the real one.** Each release lists SHA-256 checksums (`SHA256SUMS.txt`). On Windows: `certutil -hashfile DropWave-Setup-1.17.4.exe SHA256`. Every DropWave Hub APK is signed with the same key, SHA-256 fingerprint:<br />`c4:86:10:41:ec:a6:7c:dd:b8:a1:21:93:8e:bf:a5:7b:7e:bd:86:b9:b7:4c:51:64:72:30:73:6f:82:dc:87:c2`<br /><sub>Android itself refuses an update signed with a different key, so a tampered APK can't replace yours.</sub>
+- ✅ **Check your download is the real one.** Each release lists SHA-256 checksums (`SHA256SUMS.txt`). On Windows: `certutil -hashfile DropWave-Setup-1.18.0.exe SHA256`. Every DropWave Hub APK is signed with the same key, SHA-256 fingerprint:<br />`c4:86:10:41:ec:a6:7c:dd:b8:a1:21:93:8e:bf:a5:7b:7e:bd:86:b9:b7:4c:51:64:72:30:73:6f:82:dc:87:c2`<br /><sub>Android itself refuses an update signed with a different key, so a tampered APK can't replace yours.</sub>
 
 </details>
 
-## 🆕 New in 1.18.0: home camera
+## 🆕 New in 1.18.0: home camera, PC Care
 
 <table>
 <tr>
@@ -90,6 +90,10 @@ The warnings are about **where the app comes from, not about what it does**:
 <tr>
 <td width="50%" valign="top"><b>🎞️ Long videos, screen off</b><br />Record with the phone's screen dark, straight into its gallery.</td>
 <td width="50%" valign="top"><b>🖥️ Files into phone apps</b><br />On the second screen, put a file from the PC straight into a phone app.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>🩺 PC Care</b><br />See what really uses the memory, processor and disk. Close it, stop it starting with Windows, clear caches. Every switch can be undone.</td>
+<td width="50%" valign="top"><b>📖 Guide</b><br /><a href="https://dropwave.lalitaryan.com/purane-phone-ko-cctv-kaise-banaye/">Turn an old phone into a home camera</a> (Hindi)</td>
 </tr>
 </table>
 

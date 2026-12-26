@@ -11,6 +11,7 @@ What each release added. The newest release is in the [README](README.md#-new-in
 - **PC Care:** see what really uses this PC's memory, processor, graphics and disk, including memory that closed programs still hold. Close what you don't need, choose what starts with Windows, clear caches, and put every switch back.
 - **Second screen:** put files from the PC into the phone's apps.
 - **Devices are found again** when the network changes, without a restart.
+- **Lighter with a USB cable:** looking for phones on the cable no longer starts a program every few seconds.
 - **TV player:** a paused film stays paused, and songs show their name.
 
 Good to know: keep the camera phone on its charger. Some phones close apps soon after the screen goes off on battery; DropWave tells you when that happens.

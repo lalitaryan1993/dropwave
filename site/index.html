@@ -812,8 +812,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ---- hero entrance ----
   if (!reduce) {
-    gsap.from('.hero .kicker, .hero h1 .l, .hero .lede, .hero .cta > *, .hero .facts li, .hero .tip', {
-      y: 34, autoAlpha: 0, filter: 'blur(10px)', duration: 1.2, ease: 'expo.out', stagger: 0.07, delay: 0.1, clearProps: 'filter',
+    // (both ends are given: the buttons' own CSS transition made a plain from() stop 34 px too low, over the line below)
+    gsap.fromTo('.hero .kicker, .hero h1 .l, .hero .lede, .hero .cta > *, .hero .facts li, .hero .tip', { y: 34, autoAlpha: 0, filter: 'blur(10px)' }, {
+      y: 0, autoAlpha: 1, filter: 'blur(0px)', duration: 1.2, ease: 'expo.out', stagger: 0.07, delay: 0.1, clearProps: 'filter,transform',
     });
   }
 

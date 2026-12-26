@@ -30,6 +30,7 @@ if (!process.versions.electron) {
     window.DWLive = { call: (id, name, args) => { const a = JSON.parse(args); calls.push([name, a]); setTimeout(() => { let r = { id, ok: true, data: null }; try { r.data = run[name]?.(a) ?? null; } catch (e) { r = { id, ok: false, error: e.message }; } window.LiveUI.reply(r); if (window.__S && name !== 'ready') push(); }, 5); } };
     addEventListener('DOMContentLoaded', () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 34% at 52% 40%,#e8b48c,#8d5a4c 60%,transparent 61%),linear-gradient(160deg,#476a7d,#22303f 60%,#5c4636)'; document.body.append(d); });
   })();`;
+  app.setPath('userData', fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'dwlive-'))); // (the shared one can remember a zoom for localhost)
   app.on('window-all-closed', () => {});
   app.whenReady().then(async () => {
     const win = new BrowserWindow({ width: WIDE, height: 892, useContentSize: true, show: false, frame: false, webPreferences: { backgroundThrottling: false } });

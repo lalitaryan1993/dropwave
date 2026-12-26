@@ -143,7 +143,7 @@ function PcCard({ tools, hue, onOpen }) {
   return (
     <section data-pc style={{ '--h': hue }} className="hue-card rounded-[20px] border border-line bg-raised/70 px-2 pb-2 pt-3.5">
       <h2 className="mb-1 flex items-center gap-2 px-2.5 text-[13px] font-semibold"><span className="h-2 w-2 rounded-[3px]" style={{ background: hue }} />This PC</h2>
-      <div className="grid gap-x-2 gap-y-0.5 [grid-template-columns:repeat(2,minmax(0,1fr))] max-[760px]:[grid-template-columns:minmax(0,1fr)]">{tools.map((t) => (
+      <div className="grid gap-x-2 gap-y-0.5 [grid-template-columns:repeat(2,minmax(0,1fr))] max-[760px]:[grid-template-columns:minmax(0,1fr)] [&>:first-child:nth-last-child(odd)]:col-span-full">{tools.map((t) => (
         <button key={t.id} onClick={() => onOpen(t)} className="no-drag flex w-full items-center gap-3 rounded-2xl p-2 text-left outline-none transition hover:bg-[var(--line)] focus-visible:bg-[var(--line)]">
           <ToolIcon Icon={t.Icon} hue={hue} size={40} />
           <span className="min-w-0 flex-1">

@@ -44,7 +44,7 @@ app.whenReady().then(async () => {
   console.log('ok  settings and place');
 
   const good = windowApp('DW Test Notes'), stubborn = windowApp('DW Test Stubborn', true), quiet = windowApp('DW Test Quiet');
-  let saved = clean({ on: true, show: { gpu: true, disk: true } }), cursor = { x: 0, y: 0 }, opened = 0, lang = 'en';
+  let saved = clean({ on: true, show: { gpu: true, disk: true }, hideFull: false }), cursor = { x: 0, y: 0 }, opened = 0, lang = 'en';
   const area = { id: 1, workArea: { x: -6000, y: 0, width: 1600, height: 1000 } };
   const screen = { getAllDisplays: () => [area], getPrimaryDisplay: () => area, getDisplayMatching: () => area, getCursorScreenPoint: () => ({ ...cursor }), on() {} };
   const mon = createMonitor({ electron: { BrowserWindow: electron.BrowserWindow, ipcMain: electron.ipcMain, shell: electron.shell, app, screen }, exe, get: () => saved, set: (c) => { saved = c; }, language: () => lang, dark: () => true, openSettings: () => opened++ });

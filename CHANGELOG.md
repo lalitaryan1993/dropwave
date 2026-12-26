@@ -1,6 +1,19 @@
 # DropWave Hub changelog
 
-What each release added. The newest release is in the [README](README.md#-new-in-1174-talk-to-dropwave-ai-apps-broken-screen-kit); every download and its checksums are on the [releases page](https://github.com/lalitaryan1993/dropwave/releases).
+What each release added. The newest release is in the [README](README.md#-new-in-1180-home-camera); every download and its checksums are on the [releases page](https://github.com/lalitaryan1993/dropwave/releases).
+
+## 1.18.0: home camera
+
+- **Home camera:** an old Android phone watches a room and the PC keeps the recordings, also while the phone's screen is off. Watch and listen live on the PC, on your own Wi-Fi, with no account and no cloud. The PC must say yes to each camera first, and the phone always shows a notification while it records.
+- **Zoom and follow people:** zoom up to 8 times, look around, brightness, photos and saved views. The phone finds people by itself, without the internet, and keeps them in the picture.
+- **Recordings:** a line of 24 hours for each day, kept 7 days or 50 GB unless you choose otherwise. A full day is about 14 GB.
+- **Long videos:** record with the screen off into the phone's gallery, in parts of 10 minutes.
+- **PC Care:** see what really uses this PC's memory, processor, graphics and disk, including memory that closed programs still hold. Close what you don't need, choose what starts with Windows, clear caches, and put every switch back.
+- **Second screen:** put files from the PC into the phone's apps.
+- **Devices are found again** when the network changes, without a restart.
+- **TV player:** a paused film stays paused, and songs show their name.
+
+Good to know: keep the camera phone on its charger. Some phones close apps soon after the screen goes off on battery; DropWave tells you when that happens.
 
 ## 1.17.4: talk to DropWave, AI apps, broken-screen kit
 

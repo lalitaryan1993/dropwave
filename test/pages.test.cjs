@@ -17,7 +17,7 @@ const { app, BrowserWindow } = require('electron');
 app.setName('dropwave'); app.setPath('userData', path.join(app.getPath('appData'), 'dropwave'));
 require('../electron/ghar.cjs').TvFinder.prototype.start = () => {}; // never a real TV at home
 require(path.join(ROOT, 'electron', 'main.cjs'));
-const PAGES = ['home', 'phone', 'photos', 'messages', 'files', 'contacts', 'apps', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'monitor', 'kit', 'chats', 'activity', 'settings'];
+const PAGES = ['home', 'phone', 'photos', 'messages', 'files', 'contacts', 'apps', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'care', 'monitor', 'kit', 'chats', 'activity', 'settings'];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), bad = [], errors = [];
 const end = (code) => { setTimeout(() => process.exit(code), 3000); app.exit(code); };
 app.whenReady().then(async () => {
@@ -33,7 +33,7 @@ app.whenReady().then(async () => {
   for (const lang of ['en', 'hi']) {
     await js(`window.dropwave.updateSettings({ language: '${lang}' })`); await wait(900);
     const t = await card(), left = t.split('\n').filter((x) => /[A-Za-z]{4}/.test(x.replace(/Wi-Fi|DropWave|Claude|Cursor|VS Code/g, '')));
-    if (!/1\.17\.4/.test(t) || (lang === 'hi' && left.length)) bad.push(`What's new (${lang}): ${t ? left.join(' | ') : 'not shown'}`);
+    if (!/1\.18\.0/.test(t) || (lang === 'hi' && left.length)) bad.push(`What's new (${lang}): ${t ? left.join(' | ') : 'not shown'}`);
     if (process.env.SHOT) { fs.mkdirSync(process.env.SHOT, { recursive: true }); await win.webContents.capturePage(); await wait(500); fs.writeFileSync(path.join(process.env.SHOT, `news-${lang}.png`), (await win.webContents.capturePage()).toPNG()); }
   }
   await js(`[...document.querySelectorAll('[role=dialog] button')].pop()?.click(); 0`); await wait(900);

@@ -8,6 +8,8 @@ DropWave connects your own devices (PCs, phones, TVs) directly over your own Wi-
 
 Everything DropWave shows or moves (files, notifications, SMS, call details, contacts, photos, clipboard, screen and camera pictures) goes **only between devices you have paired**, on your own network, encrypted where the connection supports it. Settings, history, trusted devices and the Vault are stored on your own devices and can be deleted from the app or by uninstalling it.
 
+**Home camera.** When you start it, the phone's camera and microphone record until you stop it, also with the screen off, and a notification shows the whole time. The recordings go only to your own PC, which must first say yes to that phone, and are deleted from the phone once the PC has them. People are found on the phone itself; no picture leaves your network. Only record places and people you are allowed to record.
+
 ## When DropWave goes on the internet
 
 Only in these cases. Only the first two send anything of yours, and only when you turn them on:

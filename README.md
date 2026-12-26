@@ -54,7 +54,7 @@
 3. If **Play Protect** says it doesn't know the app: **More details → Install anyway**. *([Why?](#trust))*
 4. Open DropWave Hub. It finds your PC on the Wi-Fi by itself; enter the PIN shown on the PC once. Then, in **Privacy**, turn on only what you want to share.
 
-> 📺 **Android TV / Google TV (Android 9+):** on the TV, open **[dropwave.lalitaryan.com/tv](https://dropwave.lalitaryan.com/tv/)** in the free *Downloader* app and press **Download**. Or copy **`DropWave-TV-1.17.4.apk`** to a USB stick. It opens as DropWave Hub TV.
+> 📺 **Android TV / Google TV (Android 9+):** on the TV, open **[dropwave.lalitaryan.com/tv](https://dropwave.lalitaryan.com/tv/)** in the free *Downloader* app and press **Download**. Or copy **`DropWave-TV-1.18.0.apk`** to a USB stick. It opens as DropWave Hub TV.
 
 > Phone and PC on the **same Wi-Fi**, no internet needed. **No router?** On the PC choose *Connect a phone › No Wi-Fi here*: the PC makes its own Wi-Fi. **More PCs?** Install on each, they find each other. **iPhones and smart TVs** need nothing: click **Phone or TV** on the PC and scan the QR code.
 
@@ -80,20 +80,16 @@ The warnings are about **where the app comes from, not about what it does**:
 
 </details>
 
-## 🆕 New in 1.17.4: talk to DropWave, AI apps, broken-screen kit
+## 🆕 New in 1.18.0: home camera
 
 <table>
 <tr>
-<td width="50%" valign="top"><b>🎙️ Talk to DropWave (beta)</b><br />“DropWave, find my phone.” Hands free, in Hindi, Hinglish or English, on the PC itself and without the internet. An extra module: install it only if you want it.</td>
-<td width="50%" valign="top"><b>🤖 AI apps</b><br />Claude, Cursor, VS Code and other MCP apps can ring the phone, send files or play on the TV through DropWave. Off until you turn it on.</td>
+<td width="50%" valign="top"><b>📹 Old phone = home camera</b><br />A phone from the drawer watches a room, also with its screen off. Live on the PC, recordings on the PC. No account, no cloud.</td>
+<td width="50%" valign="top"><b>🔍 Zoom and follow people</b><br />Zoom, look around, save views. The phone finds people by itself, without the internet.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><b>🛟 Broken-screen kit (beta)</b><br />A phone with a dead screen, used from the PC with a mouse, and its files copied out.</td>
-<td width="50%" valign="top"><b>🏠 More on Home</b><br />Reply to notifications, see what moved between your devices, and find every PC tool in one card.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><b>📺 Install it on the TV</b><br />Open <a href="https://dropwave.lalitaryan.com/tv/">dropwave.lalitaryan.com/tv</a> on the TV: movies, PC library, files and apps on Android TV and Google TV.</td>
-<td width="50%" valign="top"><b>🖥️ Second screen</b><br />The phone’s apps on the PC now scroll with the mouse wheel and no longer flicker.</td>
+<td width="50%" valign="top"><b>🎞️ Long videos, screen off</b><br />Record with the phone's screen dark, straight into its gallery.</td>
+<td width="50%" valign="top"><b>🖥️ Files into phone apps</b><br />On the second screen, put a file from the PC straight into a phone app.</td>
 </tr>
 </table>
 
@@ -302,6 +298,7 @@ DropWave Hub covers what you would otherwise need several apps for:
 - **Print shop** counter QR, **Event photos** collection with a TV slideshow, **exam form** photo and signature sizes, **My documents** behind the fingerprint, finger signing of PDFs.
 - **File tools** (PDF merge, split, compress; photo resize, convert, remove location; ZIP; QR; unit converter; word counter), a **Photo studio**, a **built-in viewer** for photos, video, music, PDF and text.
 - **Home tools**: intercom and family board, daily register, bill and recharge reminders.
+- **PC Care**: what uses this PC's memory, processor, graphics and disk, what starts with Windows, and cleaning up, with an undo for every switch.
 - **PC monitor**, **dictation**, **phone battery alerts**, **code scanner**, **music player**, **game capture** of the phone's screen.
 </details>
 

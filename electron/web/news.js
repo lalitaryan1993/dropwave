@@ -7,6 +7,17 @@
      DWNews.open(version), close(), isOpen() */
 (function () {
   const LIST = [
+    { version: '1.18.0',
+      phone: [
+        ['cam', '#e5304a', 'Home camera', 'An old phone watches a room, also with its screen off. Your PC keeps the recordings.'],
+        ['live', '#0ea5e9', 'Long videos, screen off', 'Record for hours with the screen dark. It lands in this phone’s gallery.'],
+      ],
+      pc: [
+        ['cam', '#e5304a', 'Home camera', 'Turn an old phone into a camera for a room: live here, with recordings on this PC.'],
+        ['look', '#0ea37a', 'Zoom and follow people', 'Zoom, look around and save views. The phone finds people by itself, without the internet.'],
+        ['screens', '#0ea5e9', 'Files into phone apps', 'Put a file from this PC straight into a phone app on the second screen.'],
+        ['wifi', '#6d5dfc', 'Devices come back', 'Changed the Wi-Fi? Phones and TVs are found again without a restart.'],
+      ] },
     { version: '1.17.4',
       phone: [
         ['screens', '#0ea5e9', 'Second screen scrolls', 'Phone apps in the window on the PC now scroll with the mouse wheel and no longer flicker.'],
@@ -62,6 +73,7 @@
     mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
     bot: '<rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 4v4M8.500 13v2M15.500 13v2"/>',
     ring: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.500"/><path d="m5.700 5.700 3.800 3.800M14.500 14.500l3.800 3.800M14.500 9.500l3.800-3.800M5.700 18.300l3.800-3.800"/>',
+    cam: '<path d="m22 8-6 4 6 4z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
     chart: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;

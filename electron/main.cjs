@@ -178,6 +178,27 @@ async function ownWifiState() {
   return { ...s, qrWifi: ownQr.qrWifi, qrLink: ownQr.qrLink };
 }
 
+// PC Care: what slows this PC down, start-up, services, caches (care.cjs). Only the main window may use it.
+let care = null;
+function setupCare() {
+  const store = !!process.windowsStore;
+  care = require('./care.cjs').createCare({
+    exe: app.isPackaged ? path.join(process.resourcesPath, 'care', 'DropWaveCare.exe') : path.join(__dirname, '..', 'build', 'care', 'DropWaveCare.exe'),
+    file: dataFile('care.json'), store, push, trash: (p) => shell.trashItem(p),
+  });
+  const s = (v) => String(v ?? '').slice(0, 1200), names = (v) => (Array.isArray(v) ? v.slice(0, 40).map(s) : []);
+  for (const [name, fn] of Object.entries({
+    watch: (on) => care.watch(!!on), state: () => care.state(), startup: () => care.startup(), services: () => care.services(), junk: () => care.junk(),
+    program: (what, key, part) => care.program(s(what), s(key), s(part)), trim: () => care.trim(), restart: () => care.restart(),
+    drives: () => care.drives(), space: (d) => care.space(s(d)), 'space-stop': () => care.stopSpace(), folder: (p) => care.folder(names(p)), largest: () => care.largest(), 'to-bin': (p) => care.toBin(names(p)),
+    show: (p) => { const f = care.pathOfParts(names(p)); if (f) shell.showItemInFolder(f); }, search: () => care.search(),
+    'set-startup': (id, on) => care.setStartup(s(id), !!on), 'set-service': (n, to) => care.setService(s(n), s(to)), undo: (id) => care.undo(s(id)),
+    clean: (ids) => care.clean(Array.isArray(ids) ? ids.map(s) : []),
+    settings: (what) => shell.openExternal(what === 'storage' ? 'ms-settings:storagesense' : what === 'apps' ? 'ms-settings:appsfeatures' : 'ms-settings:startupapps'),
+    icon: async (id) => { const p = care.pathOf(s(id)); return p ? app.getFileIcon(p, { size: 'normal' }).then((i) => i.toDataURL()).catch(() => '') : ''; },
+  })) ipcMain.handle(`care:${name}`, (e, ...a) => { if (!win || win.isDestroyed() || e.sender !== win.webContents) throw new Error('Not allowed'); return fn(...a); });
+}
+
 // The floating PC monitor (RAM, network speed, which app uses what).
 const appDark = () => settings.theme === 'dark' || (settings.theme === 'system' && nativeTheme.shouldUseDarkColors);
 let monitor = null;
@@ -1772,11 +1793,12 @@ app.whenReady().then(async () => {
   createWindow();
   initUpdater();
   setupMonitor();
+  setupCare();
   createTray();
   monitor.begin();
 });
 
-app.on('before-quit', () => { quitting = true; netWatch?.stop(); ai?.stop(); talk?.stop(); orb?.stop(); screen2.stop(); ownWifi.stop(); monitor?.stop(); vcamStop(); controlOn = false; remoteInput.stop(); phoneHub?.stop(); usb?.stop(); ghar?.stop(); });
+app.on('before-quit', () => { quitting = true; netWatch?.stop(); ai?.stop(); talk?.stop(); orb?.stop(); screen2.stop(); ownWifi.stop(); monitor?.stop(); care?.stop(); vcamStop(); controlOn = false; remoteInput.stop(); phoneHub?.stop(); usb?.stop(); ghar?.stop(); });
 app.on('will-quit', (e) => {
   if (engine || web) {
     e.preventDefault();

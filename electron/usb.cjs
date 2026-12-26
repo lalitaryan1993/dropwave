@@ -6,12 +6,51 @@ const { execFile, spawn } = require('node:child_process');
 const { EventEmitter } = require('node:events');
 const fs = require('node:fs');
 const path = require('node:path');
+const net = require('node:net');
 
 const ADB_ZIP = 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip';
 
 function run(file, args, ms = 8000) {
   return new Promise((resolve) => {
     execFile(file, args, { timeout: ms, windowsHide: true }, (err, stdout, stderr) => resolve({ ok: !err, out: String(stdout || ''), err: String(stderr || err?.message || '') }));
+  });
+}
+
+/**
+ * Asks the adb server that is already running, over its own local port. The look for phones happens every few seconds,
+ * and starting adb.exe for it each time meant tens of thousands of programs a day, which some antivirus programs
+ * never let go of again. what = the same words adb.exe takes; null = not something this can ask.
+ */
+function direct(args, ms = 8000, port = +process.env.ANDROID_ADB_SERVER_PORT || 5037) {
+  let serial = '', a = args; if (a[0] === '-s') { serial = a[1]; a = a.slice(2); }
+  const [cmd, x, y] = a, rev = cmd === 'reverse';
+  const ask = cmd === 'devices' ? 'host:devices' : cmd === 'mdns' ? 'host:mdns:services' : cmd === 'connect' ? `host:connect:${x}` : cmd === 'shell' ? `shell:${a.slice(1).join(' ')}`
+    : rev && x === '--list' ? 'reverse:list-forward' : rev && x === '--remove' ? `reverse:killforward:${y}` : rev ? `reverse:forward:${x};${y}` : null;
+  if (!ask) return Promise.resolve(null);
+  const steps = [...(serial ? [`host:transport:${serial}`] : []), ask], sized = cmd !== 'shell' && !(rev && x !== '--list');
+  return new Promise((resolve) => {
+    const c = net.connect({ port, host: '127.0.0.1' }); let buf = Buffer.alloc(0), step = 0, okays = 0, over = false;
+    const done = (r) => { if (over) return; over = true; clearTimeout(t); c.destroy(); resolve({ ok: false, out: '', err: '', ...r }); };
+    const t = setTimeout(() => done({ err: 'timed out' }), ms);
+    const send = () => { const b = Buffer.from(steps[step]); c.write(Buffer.concat([Buffer.from(b.length.toString(16).padStart(4, '0')), b])); };
+    const text = () => { const n = parseInt(buf.toString('latin1', 0, 4), 16); return buf.length >= 4 && buf.length >= 4 + n ? buf.toString('utf8', 4, 4 + n) : null; };
+    c.on('connect', send); c.on('error', (e) => done({ err: String(e.message), down: e.code === 'ECONNREFUSED' }));
+    c.on('data', (d) => {
+      buf = Buffer.concat([buf, d]);
+      for (;;) {
+        const last = step === steps.length - 1;
+        if (last && okays && sized) { const s = text(); if (s != null) done({ ok: !/^(failed|cannot|unable)/i.test(s), out: s }); return; }
+        if (last && okays && cmd === 'shell') return; // what it prints, until it ends
+        if (buf.length < 4) return;
+        const word = buf.toString('latin1', 0, 4);
+        if (word === 'FAIL') { buf = buf.subarray(4); const s = text(); done({ err: s || 'failed' }); return; }
+        if (word !== 'OKAY') { done({ err: 'not adb' }); return; }
+        buf = buf.subarray(4);
+        if (!last) { step++; send(); continue; }
+        if (++okays === 2) { done({ ok: true }); return; } // a forward says it twice: heard, and done
+      }
+    });
+    c.on('close', () => done(cmd === 'shell' && okays ? { ok: true, out: buf.toString('utf8') } : { ok: okays > 0 && !sized, err: okays ? '' : 'closed' }));
   });
 }
 
@@ -51,6 +90,16 @@ class UsbLink extends EventEmitter {
     return { running: !!this.timer, adb: this.adb, downloading: this.downloading, error: this.error, devices: this.devices, pairable: this.services.filter((x) => x.type === 'pair') };
   }
 
+  /** Like run(), without starting a program. Only when no adb server runs is adb.exe started, once, to bring it up. */
+  async ask(args, ms) {
+    let r = await direct(args, ms, this.o.port); if (!r) return run(this.adb, args, ms);
+    if (r.down) {
+      if (Date.now() < (this.again || 0)) return r;
+      this.again = Date.now() + 30000; await run(this.adb, ['start-server'], 15000); r = await direct(args, ms, this.o.port);
+    }
+    return r;
+  }
+
   #emit() { this.emit('status', this.status()); }
 
   start() {
@@ -65,7 +114,7 @@ class UsbLink extends EventEmitter {
     clearInterval(this.timer);
     this.timer = null;
     // Undo our own port forwards (not another program's) so nothing is left behind on the phone.
-    if (this.adb) for (const d of this.devices.filter((x) => x.reversed)) for (const p of String(d.ports || '').split(',').filter(Boolean)) await run(this.adb, ['-s', d.serial, 'reverse', '--remove', `tcp:${p}`]);
+    if (this.adb) for (const d of this.devices.filter((x) => x.reversed)) for (const p of String(d.ports || '').split(',').filter(Boolean)) await this.ask(['-s', d.serial, 'reverse', '--remove', `tcp:${p}`]);
     this.devices = [];
     this.#emit();
   }
@@ -78,28 +127,28 @@ class UsbLink extends EventEmitter {
       // Wireless debugging: every ~12 s look for phones on the Wi-Fi and reconnect the paired ones
       // (their port changes after a reboot or a Wi-Fi change).
       if (this.ticks++ % 3 === 0) await this.scan();
-      const r = await run(this.adb, ['devices']);
+      const r = await this.ask(['devices']);
       if (!r.ok) { this.error = 'adb did not start'; return; }
       this.error = null;
-      const seen = r.out.split(/\r?\n/).slice(1).map((l) => l.trim().split(/\s+/)).filter((p) => p.length >= 2 && p[0]);
+      const seen = r.out.split(/\r?\n/).map((l) => l.trim().split(/\s+/)).filter((p) => p.length >= 2 && p[0]);
       const ports = this.o.ports().filter(Boolean);
       const next = [];
       for (const [serial, state] of seen) {
         const old = this.devices.find((d) => d.serial === serial);
         const d = { serial, state, wireless: serial.includes(':') || serial.includes('._adb-tls'), model: old?.model || '', tv: old?.tv, reversed: !!old?.reversed && old.state === 'device' && state === 'device' && old.ports === ports.join(','), ports: ports.join(',') };
         if (state === 'device') {
-          if (!d.model) d.model = (await run(this.adb, ['-s', serial, 'shell', 'getprop', 'ro.product.model'])).out.trim();
+          if (!d.model) d.model = (await this.ask(['-s', serial, 'shell', 'getprop', 'ro.product.model'])).out.trim();
           // A TV with adb on (e.g. to install DropWave TV) is not a phone: leave it alone.
-          if (d.tv == null) d.tv = /\btv\b/i.test((await run(this.adb, ['-s', serial, 'shell', 'getprop', 'ro.build.characteristics'])).out);
+          if (d.tv == null) d.tv = /\btv\b/i.test((await this.ask(['-s', serial, 'shell', 'getprop', 'ro.build.characteristics'])).out);
           if (d.tv) continue;
           // A cable that dropped for a moment (between two looks) takes the forwards with it: check they are still there.
           if (d.reversed) {
-            const l = await run(this.adb, ['-s', serial, 'reverse', '--list']);
+            const l = await this.ask(['-s', serial, 'reverse', '--list']);
             if (l.ok && !ports.every((p) => new RegExp(`tcp:${p}\\b`).test(l.out))) d.reversed = false;
           }
           if (!d.reversed && ports.length) {
             let ok = true;
-            for (const p of ports) ok = (await run(this.adb, ['-s', serial, 'reverse', `tcp:${p}`, `tcp:${p}`])).ok && ok;
+            for (const p of ports) ok = (await this.ask(['-s', serial, 'reverse', `tcp:${p}`, `tcp:${p}`])).ok && ok;
             d.reversed = ok;
             if (ok) this.emit('connected', d);
           }
@@ -137,14 +186,14 @@ class UsbLink extends EventEmitter {
 
   /** Phones with Wireless debugging on, seen over mDNS. Connects the ones already paired. */
   async scan() {
-    const r = await run(this.adb, ['mdns', 'services'], 6000);
+    const r = await this.ask(['mdns', 'services'], 6000);
     const list = r.out.split(/\r?\n/).map((l) => l.trim().split(/\s+/)).filter((p) => p.length >= 3 && /_adb-tls-(pairing|connect)\._tcp/.test(p[1]))
       .map(([name, t, addr]) => ({ name, type: t.includes('pairing') ? 'pair' : 'connect', addr }));
     const before = JSON.stringify(this.services);
     this.services = list;
     for (const c of list.filter((x) => x.type === 'connect')) {
       if (this.devices.some((d) => d.serial === c.addr || d.serial.startsWith(c.name))) continue;
-      await run(this.adb, ['connect', c.addr], 8000); // fails quietly for phones that never paired with this PC
+      await this.ask(['connect', c.addr], 8000); // fails quietly for phones that never paired with this PC
     }
     if (JSON.stringify(list) !== before) this.emit('status', this.status());
   }
@@ -237,4 +286,4 @@ class UsbLink extends EventEmitter {
   }
 }
 
-module.exports = { UsbLink };
+module.exports = { direct, UsbLink };

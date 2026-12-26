@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Gauge, LifeBuoy, Cctv,
-  Search, Bell, Images, MessageSquareText, Contact, LayoutGrid, FolderTree, MonitorSmartphone, AppWindow, Video, Camera, BellRing,
+  Search, HeartPulse, Bell, Images, MessageSquareText, Contact, LayoutGrid, FolderTree, MonitorSmartphone, AppWindow, Video, Camera, BellRing,
   Send, MessagesSquare, FolderOpen, History, Plus, Tv, Cast, Printer, Store, MousePointer2, Grid2x2Plus, Mic, Power,
   Heart, PartyPopper, FileSignature, Eraser, Megaphone, ListTodo, NotebookPen, QrCode, Smartphone, Upload, ChevronRight, Copy, Check, ShieldCheck, Stethoscope, Sparkles, RotateCw,
   ReceiptIndianRupee, Star, Bot,
@@ -80,6 +80,7 @@ export function useTools({ phones, selected, printNew, onGo, onConnect, onAdd, o
         { id: 'power', name: 'Lock & wake', Icon: Power, run: onPhone('Lock PC, Sleep, Wake PC'), keys: 'sleep wake lock shutdown' },
       ] },
       { id: 'pc', name: 'This PC', hue: HUE.pc, tools: [
+        { id: 'care', name: 'PC Care', Icon: HeartPulse, go: 'care', keys: 'slow fast speed up ram memory clean cleaner startup services junk cache temp boost hang optimise optimize saaf safai tez' },
         { id: 'monitor', name: 'PC monitor', Icon: Gauge, go: 'monitor', keys: 'ram memory cpu network speed internet task manager clean boost fast slow hang close apps widget floating' },
         { id: 'voice', name: 'Talk to DropWave', Icon: Mic, go: 'voice', keys: 'voice command speak mic hey hands free bolo awaaz alexa assistant' },
         { id: 'ai', name: 'AI apps', Icon: Bot, go: 'ai', keys: 'mcp claude cursor vs code chatgpt agent assistant connect ai' },
@@ -134,7 +135,7 @@ function Group({ g, cols, onOpen }) {
 }
 
 // What this PC itself can do. Rows, not tiles: these names alone do not say what you get.
-const PC_SUB = { monitor: 'RAM, network speed and heavy apps, always in sight', voice: 'Say it, and your phone or TV does it', ai: 'Let Claude, Cursor or VS Code use DropWave', check: 'Phone or TV not showing up? Find out why' };
+const PC_SUB = { care: 'What slows this PC down, and how to fix it', monitor: 'RAM, network speed and heavy apps, always in sight', voice: 'Say it, and your phone or TV does it', ai: 'Let Claude, Cursor or VS Code use DropWave', check: 'Phone or TV not showing up? Find out why' };
 function PcCard({ tools, hue, onOpen }) {
   const [voice, setVoice] = useState(null);
   useEffect(() => { api.voiceState().then(setVoice).catch(() => {}); return api.onVoice(setVoice); }, []);

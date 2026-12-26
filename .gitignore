@@ -25,6 +25,7 @@ build/kvm/
 build/splash/
 build/ownwifi/
 build/monitor/
+build/care/
 research_notes/
 reports/
 build/*.preview.png

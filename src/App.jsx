@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Gauge,
-  LifeBuoy, Cctv, Bot, Mic, Radar as RadarIcon, History, Settings as SettingsIcon, FolderOpen, Plus, Trash2, Sun, Moon, MonitorSmartphone,
+  LifeBuoy, HeartPulse, Cctv, Bot, Mic, Radar as RadarIcon, History, Settings as SettingsIcon, FolderOpen, Plus, Trash2, Sun, Moon, MonitorSmartphone,
   ShieldCheck, X, Pencil, Check, ArrowUpRight, ArrowDownLeft, Inbox, UploadCloud, QrCode, RefreshCw,
   Stethoscope, Loader2, Info, AlertTriangle, Sparkles, RotateCw, MessagesSquare, House, Command, BellRing,
   Send, FolderUp, ClipboardCopy, Phone, Video, MessageSquare, Smartphone, Palette, Download, Images, MessageSquareText, FolderTree,
@@ -23,6 +23,7 @@ import { AiView, AiAsk } from './ai.jsx';
 import { VoiceView, VoicePill } from './voice.jsx';
 import { BrokenView } from './broken.jsx';
 import { HomeCamView } from './homecam.jsx';
+import { CareView } from './care.jsx';
 import { BillsView } from './bills.jsx';
 import { KitView, openKit } from './kit.jsx';
 import { KIT_TOOLS } from './kit/tools.js';
@@ -286,6 +287,7 @@ export default function App() {
       go('broken', 'Broken-screen kit: open a phone with a dead screen', LifeBuoy, 'Unlock it from here and copy everything to this PC'),
       go('voice', 'Talk to DropWave: voice commands', Mic, 'Say “DropWave, find my phone”, without touching anything'),
       go('ai', 'AI apps: let Claude, Cursor or VS Code use DropWave', Bot, 'Off until you turn it on; asks you before it sends or changes anything'),
+      go('care', 'PC Care: memory, start-up, services, clean up', HeartPulse, 'See what really slows this PC down, and put it right'),
       go('monitor', 'PC monitor: RAM, network speed, apps', Gauge, 'A small window on your desktop; close heavy apps from it'),
       go('kit', 'File tools: PDF, photos, ZIP, QR', Wrench, 'Merge and compress PDFs, shrink photos, make QR codes, all offline'),
       ...KIT_TOOLS.map((t) => ({ id: `kit-${t.id}`, title: t.name, hint: t.sub, Icon: t.Icon, group: 'File tools', keywords: t.keys, run: () => openKit(setView, t.id) })),
@@ -466,6 +468,7 @@ export default function App() {
                 {view === 'collect' && <CollectView toast={toast} />}
                 {view === 'homecam' && <HomeCamView toast={toast} />}
                 {view === 'broken' && <BrokenView settings={state.settings} update={updateSettings} toast={toast} />}
+                {view === 'care' && <CareView toast={toast} />}
                 {view === 'monitor' && <MonitorView settings={state.settings} />}
                 {view === 'ai' && <AiView />}
                 {view === 'voice' && <VoiceView language={state.settings.language} onAi={() => setView('ai')} />}
@@ -521,7 +524,7 @@ export default function App() {
   );
 }
 
-const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'monitor', 'ai', 'voice', 'broken', 'homecam', 'kit'];
+const TOOL_PAGES = ['photos', 'messages', 'contacts', 'apps', 'files', 'nearby', 'tv', 'print', 'collect', 'exam', 'ghar', 'hisab', 'bills', 'care', 'monitor', 'ai', 'voice', 'broken', 'homecam', 'kit'];
 
 function RailButton({ on, label, badge, onClick, children }) {
   return (

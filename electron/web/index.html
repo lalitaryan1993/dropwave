@@ -739,7 +739,7 @@
   }
   window.dwToast = toast; // used by the Android app bridge
   // For phone.js (Control PC, and the phone's notifications/clipboard in the Android app)
-  window.DW_PAGE = { api, myId, toast, pcName: () => pc?.name || 'the PC', sendToPc: (files, purpose) => send(files, purpose),
+  window.DW_PAGE = { api, myId, toast, pcName: () => pc?.name || 'the PC', pcId: () => pc?.id || '', sendToPc: (files, purpose) => send(files, purpose),
     // Storage rescue: straight to the PC, never into the Vault, and the caller follows the transfer itself.
     copyToPc: async (files, onJob) => {
       await relinked();
@@ -845,6 +845,7 @@
       APP?.connected?.(d.pc?.name || pc.name);
       if (!APP && !window.DWGuide?.seen()) showGuide(); // in the app, the start screen has shown it
       window.dwPhone?.connected();
+      window.DWHisabUI?.sync(); // what was marked while the PC was away
       window.DWBillsUI?.sync(); // fresh reminders on this phone without opening the page
     });
     es.addEventListener('phone', (m) => { const c = JSON.parse(m.data); if (!window.DWGharUI?.command(c) && !window.DWHisabUI?.command(c) && !window.DWBillsUI?.command(c) && !window.DWExamUI?.command(c)) window.dwPhone?.command(c); });
@@ -1666,7 +1667,8 @@
 <script src="ghar.js?v=1.16.0"></script>
 <script src="gharui.js?v=1.16.0"></script>
 <script src="hisab.js?v=1.16.0"></script>
-<script src="hisabui.js?v=1.16.0"></script>
+<script src="later.js?v=1.18.0"></script>
+<script src="hisabui.js?v=1.18.0"></script>
 <script src="bills.js?v=1.16.0"></script>
 <script src="billsui.js?v=1.16.0"></script>
 <script src="rescue.js?v=1.18.0"></script>

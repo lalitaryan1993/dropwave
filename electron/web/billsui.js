@@ -49,6 +49,8 @@
   @keyframes dwbIn { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
   @media (prefers-reduced-motion:reduce) { .dwb, .dwb * { animation:none !important; transition:none !important; } }
   .dwb * { box-sizing:border-box; }
+  .dwb-away { display:flex; align-items:center; gap:10px; margin:0 0 12px; padding:10px 14px; border-radius:14px; font-size:13.5px; line-height:1.4; color:var(--muted,#a0a6bd); background:var(--raised,#1a1d27); border:1px solid var(--line,#ffffff1f); }
+  .dwb-away i { flex:none; width:9px; height:9px; border-radius:50%; background:#f59e0b; }
   .dwb svg { width:22px; height:22px; flex:0 0 auto; }
   .dwb button, .dwb input, .dwb select { font:inherit; color:inherit; cursor:pointer; }
   .dwb-hd { display:flex; align-items:center; gap:8px; padding:calc(10px + env(safe-area-inset-top)) 12px 6px; }
@@ -157,16 +159,19 @@
   const waiting = new Map();
   function ask(data, ms = 12000) {
     const rid = Math.random().toString(36).slice(2, 10);
+    if (!P().api) return Promise.reject(Object.assign(new Error('Connect to your PC first'), { away: true }));
     return new Promise((resolve, reject) => {
       const t = setTimeout(() => { waiting.delete(rid); reject(new Error(`${P().pcName?.() || 'The PC'} didn’t answer. Is DropWave open there?`)); }, ms);
       waiting.set(rid, (r) => { clearTimeout(t); r.ok ? resolve(r) : reject(Object.assign(new Error(r.error || 'Couldn’t do that'), { h: r.h })); });
       P().api('/api/phone', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: P().myId, type: 'bills', data: { ...data, rid } }) })
         .then((r) => { if (!r.ok) throw new Error('Not connected to the PC'); })
-        .catch((e) => { clearTimeout(t); waiting.delete(rid); reject(e); });
+        .catch((e) => { clearTimeout(t); waiting.delete(rid); reject(Object.assign(e, { away: true })); }); // (it never got there)
     });
   }
 
   // ---- state ----
+  let away = !P().api;
+  const later = window.DWLater('dw.bills.later', { lists: ['bills', 'paid'], seen: (r, e) => (e.op.op === 'pay' ? r.bills.some((b) => b.id === e.op.id && b.due !== e.was.due) : !!e.tried && e.op.op === 'add' && r.bills.some((b) => b.name === e.op.bill?.name && !b.archived)) });
   let root = null, sheet = null, prevBack = null;
   let h = B.sanitize(store.get('dw.bills.h', null));
   const lang = () => B.langOf(window.DWTranslate?.get?.() || 'en');
@@ -196,18 +201,36 @@
   }
   /** Fetches the list from the PC (also on connect, so reminders are fresh without opening the page). */
   async function sync() {
-    try { const r = await ask({ op: 'state' }); h = B.sanitize(r.h); save(); render(); }
-    catch (e) { if (root) toast(e.message); }
+    try {
+      const had = later.count(pcId());
+      const r = await later.flush(pcId(), (o) => ask({ op: 'change', change: o }), () => ask({ op: 'state' }).then((x) => x.h));
+      h = B.sanitize(r.h); away = false; store.set('dw.bills.pc', pcId()); save(); if (!sheet) render();
+      if (had) toast(r.lost ? 'Some changes no longer fitted the list on the PC' : `Your changes are on ${P().pcName?.() || 'the PC'} now`);
+    } catch (e) { if (e.away) { away = true; if (!sheet) render(); } else if (root) toast(e.message); }
   }
   /** A change: shown at once, then the PC's answer replaces it. */
   async function change(o) {
-    const r = B.applyOp(h, o, 'me', Date.now(), () => 'tmp' + Math.random().toString(36).slice(2, 8));
+    let tmp = '';
+    const r = B.applyOp(h, o, 'me', Date.now(), () => (tmp = 'tmp' + Math.random().toString(36).slice(2, 10)));
     if (r.error) { toast(r.error); return false; }
     const before = h;
     h = r.h; render();
-    try { const a = await ask({ op: 'change', change: o }); h = B.sanitize(a.h); save(); render(); return a; }
-    catch (e) { h = e.h ? B.sanitize(e.h) : before; render(); toast(e.message); return false; }
+    // No PC here, or older changes still wait: this one waits behind them.
+    const keep = (tried = false) => { if (r.changed) later.add({ op: o, tried, tmp, pc: pcId() || store.get('dw.bills.pc', ''), was: { due: before.bills.find((b) => b.id === o.id)?.due } }); save(); render(); return { h, later: true }; };
+    if (!P().api || later.count(pcId())) { const a = keep(); if (P().api) sync(); else away = true; render(); return a; }
+    try { const a = await ask({ op: 'change', change: o }); h = B.sanitize(a.h); away = false; save(); render(); return a; }
+    catch (e) {
+      if (e.away) { away = true; return keep(true); }
+      h = e.h ? B.sanitize(e.h) : before; render(); toast(e.message); return false; }
   }
+
+  /** The line under the title while the PC is away or changes wait for it. */
+  const pcId = () => P().pcId?.() || '';
+  const awayNote = () => {
+    const n = later.count(pcId() || null);
+    if (!n && (!away || !store.get('dw.bills.pc', ''))) return '';
+    return `<div class="dwb-away" role="status"><i></i><span>${n ? 'Saved on this phone. It goes to your PC when they’re connected.' : 'Your PC isn’t connected. You can carry on: changes go to it later.'}</span></div>`;
+  };
 
   // ---- render ----
   function render() {
@@ -216,7 +239,7 @@
     const list = B.upcoming(h, Date.now());
     root.innerHTML = `
       <div class="dwb-hd"><button class="dwb-ib" data-a="close" aria-label="Back">${I(IC.back)}</button><h2>Bills and recharges</h2>${list.length ? `<button class="dwb-ib pri" data-a="add" aria-label="Add a bill">${I(IC.plus)}</button>` : ''}</div>
-      <div class="dwb-bd">${list.length || h.paid.length ? main(list) : start()}</div>`;
+      <div class="dwb-bd">${awayNote()}${list.length || h.paid.length ? main(list) : start()}</div>`;
     root.querySelector('.dwb-bd').scrollTop = scroll;
   }
 
@@ -370,7 +393,7 @@
     (async () => {
       if (c.cid && DW?.linkClaim) { try { if (!(await DW.linkClaim({ id: String(c.cid) })).ok) return; } catch {} }
       if (c.type === 'bills-reply') { const w = waiting.get(c.rid); if (w) { waiting.delete(c.rid); w(c); } return; }
-      if (c.type === 'bills-state' && c.h) { h = B.sanitize(c.h); save(); if (root && !sheet) render(); }
+      if (c.type === 'bills-state' && c.h) { if (later.count(pcId())) return; h = B.sanitize(c.h); save(); if (root && !sheet) render(); } // (ours go first)
     })();
     return true;
   }

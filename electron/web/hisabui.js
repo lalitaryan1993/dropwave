@@ -42,6 +42,8 @@
   @keyframes dwhIn { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
   @media (prefers-reduced-motion:reduce) { .dwh, .dwh * { animation:none !important; transition:none !important; } }
   .dwh * { box-sizing:border-box; }
+  .dwh-away { display:flex; align-items:center; gap:10px; margin:0 0 12px; padding:10px 14px; border-radius:14px; font-size:13.5px; line-height:1.4; color:var(--muted,#a0a6bd); background:var(--raised,#1a1d27); border:1px solid var(--line,#ffffff1f); }
+  .dwh-away i { flex:none; width:9px; height:9px; border-radius:50%; background:#f59e0b; }
   .dwh svg { width:22px; height:22px; flex:0 0 auto; }
   .dwh button, .dwh input, .dwh select { font:inherit; color:inherit; cursor:pointer; }
   .dwh-hd { display:flex; align-items:center; gap:8px; padding:calc(10px + env(safe-area-inset-top)) 12px 6px; }
@@ -132,16 +134,20 @@
   const waiting = new Map();
   function ask(data, ms = 12000) {
     const rid = Math.random().toString(36).slice(2, 10);
+    if (!P().api) return Promise.reject(Object.assign(new Error('Connect to your PC first'), { away: true }));
     return new Promise((resolve, reject) => {
       const t = setTimeout(() => { waiting.delete(rid); reject(new Error(`${P().pcName?.() || 'The PC'} didn’t answer. Is DropWave open there?`)); }, ms);
       waiting.set(rid, (r) => { clearTimeout(t); r.ok ? resolve(r) : reject(Object.assign(new Error(r.error || 'Couldn’t do that'), { h: r.h })); });
       P().api('/api/phone', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: P().myId, type: 'hisab', data: { ...data, rid } }) })
         .then((r) => { if (!r.ok) throw new Error('Not connected to the PC'); })
-        .catch((e) => { clearTimeout(t); waiting.delete(rid); reject(e); });
+        .catch((e) => { clearTimeout(t); waiting.delete(rid); reject(Object.assign(e, { away: true })); }); // (it never got there)
     });
   }
 
   // ---- state ----
+  let away = !P().api;
+  const samePaid = (r, o) => r.paid.filter((p) => p.sid === o.sid && p.month === o.month && p.amount === Number(o.amount)).length;
+  const later = window.DWLater('dw.hisab.later', { lists: ['services', 'paid'], seen: (r, e) => !!e.tried && (e.op.op === 'pay' ? samePaid(r, e.op) > e.was.n : e.op.op === 'addService' && r.services.some((s) => s.name === e.op.service?.name && !s.archived)) });
   let root = null, sheet = null, prevBack = null;
   let h = H.sanitize(store.get('dw.hisab.h', null));
   let sel = store.get('dw.hisab.sel', '');
@@ -173,18 +179,36 @@
     window.dwBack = prevBack; prevBack = null;
   }
   async function refresh() {
-    try { const r = await ask({ op: 'state' }); h = H.sanitize(r.h); save(); render(); }
-    catch (e) { if (root) toast(e.message); }
+    try {
+      const had = later.count(pcId());
+      const r = await later.flush(pcId(), (o) => ask({ op: 'change', change: o }), () => ask({ op: 'state' }).then((x) => x.h));
+      h = H.sanitize(r.h); away = false; store.set('dw.hisab.pc', pcId()); save(); if (!sheet) render();
+      if (had) toast(r.lost ? 'Some changes no longer fitted the list on the PC' : `Your changes are on ${P().pcName?.() || 'the PC'} now`);
+    } catch (e) { if (e.away) { away = true; if (!sheet) render(); } else if (root) toast(e.message); }
   }
   /** A change: shown at once, then the PC's answer replaces it. */
   async function change(o) {
-    const r = H.applyOp(h, o, 'me', Date.now(), () => 'tmp' + Math.random().toString(36).slice(2, 8));
+    let tmp = '';
+    const r = H.applyOp(h, o, 'me', Date.now(), () => (tmp = 'tmp' + Math.random().toString(36).slice(2, 10)));
     if (r.error) { toast(r.error); return false; }
     const before = h;
     h = r.h; render();
-    try { const a = await ask({ op: 'change', change: o }); h = H.sanitize(a.h); save(); render(); return a; }
-    catch (e) { h = e.h ? H.sanitize(e.h) : before; render(); toast(e.message); return false; }
+    // No PC here, or older changes still wait: this one waits behind them.
+    const keep = (tried = false) => { if (r.changed) later.add({ op: o, tried, tmp, pc: pcId() || store.get('dw.hisab.pc', ''), was: { n: samePaid(before, o) } }); save(); render(); return { h, later: true }; };
+    if (!P().api || later.count(pcId())) { const a = keep(); if (P().api) refresh(); else away = true; render(); return a; }
+    try { const a = await ask({ op: 'change', change: o }); h = H.sanitize(a.h); away = false; save(); render(); return a; }
+    catch (e) {
+      if (e.away) { away = true; return keep(true); }
+      h = e.h ? H.sanitize(e.h) : before; render(); toast(e.message); return false; }
   }
+
+  /** The line under the title while the PC is away or changes wait for it. */
+  const pcId = () => P().pcId?.() || '';
+  const awayNote = () => {
+    const n = later.count(pcId() || null);
+    if (!n && (!away || !store.get('dw.hisab.pc', ''))) return '';
+    return `<div class="dwh-away" role="status"><i></i><span>${n ? 'Saved on this phone. It goes to your PC when they’re connected.' : 'Your PC isn’t connected. You can carry on: changes go to it later.'}</span></div>`;
+  };
 
   // ---- render ----
   const svcIcon = (s) => I(IC[s.icon] || IC.other);
@@ -196,12 +220,12 @@
     const scroll = root.querySelector('.dwh-bd')?.scrollTop || 0;
     root.innerHTML = `
       <div class="dwh-hd"><button class="dwh-ib" data-a="close" aria-label="Back">${I(IC.back)}</button><h2>Daily register</h2></div>
-      <div class="dwh-bd">${list.length ? today(list) + monthView(list, svc) : start()}</div>`;
+      <div class="dwh-bd">${awayNote()}${list.length ? today(list) + monthView(list, svc) : start()}</div>`;
     root.querySelector('.dwh-bd').scrollTop = scroll;
   }
 
   function start() {
-    return `<div class="dwh-empty"><h3>Start your register</h3><p>Tap what comes to your door. The PC keeps the register and prints the bill.</p>
+    return `<div class="dwh-empty"><h3>Start your register</h3><p>Tap what comes to your door. Count the days here; the PC prints the bill.</p>
       <div class="dwh-tpl">${H.TEMPLATES.slice(0, 6).map((t, i) => `<button data-tpl="${i}" style="--t:${HUE[t.icon]}"><span class="dwh-ic">${I(IC[t.icon])}</span><span><b>${esc(H.tplName(t, appLang()))}</b><small>${esc(t.kind === 'daily' ? `${H.rupees(t.rate)} per ${t.unit === 'L' ? 'litre' : t.unit}` : `${H.rupees(t.rate)} a month`)}</small></span></button>`).join('')}</div></div>`;
   }
 
@@ -393,10 +417,10 @@
     (async () => {
       if (c.cid && DW?.linkClaim) { try { if (!(await DW.linkClaim({ id: String(c.cid) })).ok) return; } catch {} }
       if (c.type === 'hisab-reply') { const w = waiting.get(c.rid); if (w) { waiting.delete(c.rid); w(c); } return; }
-      if (c.type === 'hisab-state' && c.h) { h = H.sanitize(c.h); save(); if (root && !sheet) render(); }
+      if (c.type === 'hisab-state' && c.h) { if (later.count(pcId())) return; h = H.sanitize(c.h); save(); if (root && !sheet) render(); } // (ours go first)
     })();
     return true;
   }
 
-  window.DWHisabUI = { open, command };
+  window.DWHisabUI = { open, command, sync: () => { if (later.count(pcId())) refresh(); } };
 })();

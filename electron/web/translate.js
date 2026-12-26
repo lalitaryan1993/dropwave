@@ -793,7 +793,7 @@
     'New rate counts from': 'नया रेट कब से', 'Comes on': 'किन दिनों आता है', 'Works on': 'किन दिनों आती है', 'Counting from': 'कब से गिनें',
     'Today': 'आज', 'Month': 'महीना', 'Share': 'शेयर', 'Didn’t come today': 'आज नहीं आया', 'Came today': 'आज आई', 'On leave today': 'आज छुट्टी पर',
     'Doesn’t come today': 'आज नहीं आता', 'Mark paid': 'दे दिए लिखें', 'Amount (₹)': 'रकम (₹)', 'Note': 'नोट', 'Free leaves': 'माफ़ छुट्टियाँ',
-    'Tap what comes to your door. The PC keeps the register and prints the bill.': 'जो घर आता है उस पर टैप करें। हिसाब PC रखता है और बिल प्रिंट करता है।',
+    'Tap what comes to your door. Count the days here; the PC prints the bill.': 'जो घर आता है उस पर टैप करें। दिन यहाँ गिनें, बिल PC छापेगा।',
     'The rate and days can be changed later on the PC.': 'रेट और दिन बाद में PC पर बदल सकते हैं।', 'All paid': 'सब दे दिया', 'so far': 'अब तक',
     'Milk, maid, paper: start the register': 'दूध, कामवाली, अख़बार: हिसाब शुरू करें', 'Previous month': 'पिछला महीना', 'Next month': 'अगला महीना',
     // ---- bills and recharges: PC and phone ----
@@ -949,6 +949,11 @@
     'Deleted from this phone': 'इस फ़ोन से डिलीट हुआ',
     'Saved on this phone': 'इस फ़ोन में सेव',
     'Photos and videos are in your gallery, everything else is here': 'फ़ोटो और वीडियो आपकी गैलरी में हैं, बाक़ी सब यहाँ', 'This one is still on the PC. Connect to it to open it.': 'यह अभी PC पर ही है। खोलने के लिए PC से जुड़ें।', 'Sent and received': 'भेजा और मिला',
+    'This phone isn’t on a Wi-Fi network.': 'यह फ़ोन किसी Wi-Fi पर नहीं है।',
+    'Photos & paperwork': 'फ़ोटो और काग़ज़', 'Music & TV': 'संगीत और TV', 'Long video': 'लंबा वीडियो',
+    'Saved on this phone. It goes to your PC when they’re connected.': 'इस फ़ोन पर सेव है। PC जुड़ते ही वहाँ पहुँच जाएगा।',
+    'Your PC isn’t connected. You can carry on: changes go to it later.': 'PC जुड़ा नहीं है। काम करते रहें, बदलाव बाद में PC पर पहुँच जाएँगे।',
+    'Some changes no longer fitted the list on the PC': 'कुछ बदलाव PC की सूची से मेल नहीं खाए',
     'Path copied': 'पाथ कॉपी हुआ',
     'Looking on the PC…': 'PC पर देख रहे हैं…',
     'This file is no longer on this phone.': 'यह फ़ाइल अब इस फ़ोन में नहीं है।',
@@ -1369,6 +1374,7 @@
     [/^Signature from (.+)$/, (m) => `${m[1]} से हस्ताक्षर`],
     [/^Sign for (.+)$/, (m) => `${m[1]} के लिए साइन करें`],
     [/^Signature sent to (.+)$/, (m) => `हस्ताक्षर ${m[1]} पर भेजा`],
+    [/^Your changes are on (.+) now$/, (m) => `आपके बदलाव ${m[1]} पर पहुँच गए`],
     [/^Saved to (.+)$/, (m) => `${m[1]} में सेव हुआ`],
     [/^Saved “(.+)” in My documents$/, (m) => `“${m[1]}” मेरे दस्तावेज़ में सेव हुआ`],
   ];

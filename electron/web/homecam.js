@@ -1,5 +1,5 @@
 // Home camera (Android app only): this phone watches a room for the PC, or records a long video, with the screen off.
-// The work is done by HomeCam.kt; this is its page. Exposes window.DWCamera = { open(), state(s) }.
+// The work is done by HomeCam.kt; this is its page. Exposes window.DWCamera = { open(mode?), state(s) }.
 (function () {
   const DW = window.Capacitor?.Plugins?.DropWave || null;
   const P = () => window.DW_PAGE || {};
@@ -41,7 +41,9 @@
   let pick = { mode: 'home', front: false, sound: true, follow: false };
   try { pick = { ...pick, ...JSON.parse(localStorage.getItem('dw_homecam') || '{}') }; } catch {}
 
-  async function open() {
+  /** mode: 'home' or 'video' (a recording needs no PC); left out, the last one used. */
+  async function open(mode) {
+    if (mode) pick.mode = mode;
     if (!DW?.homecamState) return P().toast?.('Update the DropWave app to use this');
     if (root) return;
     root = document.createElement('div'); root.className = 'dwh'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Home camera');

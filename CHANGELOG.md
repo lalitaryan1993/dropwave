@@ -13,6 +13,7 @@ What each release added. The newest release is in the [README](README.md#-new-in
 - **Devices are found again** when the network changes, without a restart.
 - **Lighter with a USB cable:** looking for phones on the cable no longer starts a program every few seconds.
 - **Photos and videos go to the gallery:** what the PC sends lands in Pictures/DropWave and Movies/DropWave, so you can find it later in the phone's gallery. Other files stay in Download/DropWave.
+- **More works without a PC:** the phone app's first screen now has the Daily register, Bills and recharges, long video and My documents. What you write there is kept on the phone and goes to the PC when they're connected.
 - **Transfers without a PC:** the phone app shows what you sent and received also when no PC is connected.
 - **Tool search on the phone** shows its results above the keyboard.
 - **TV player:** a paused film stays paused, and songs show their name.
